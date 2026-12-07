@@ -11,7 +11,7 @@ JSON-LD is parsed as data. Plain-text descriptions and evidence are rendered wit
 ## Bounds and failure handling
 
 - A snapshot accepts at most 48 JSON-LD elements, 256,000 structured-data characters, 5,000 traversal nodes, and 20 distinct postings. A single field is limited to 64,000 characters and a posting to 256 structured evidence entries.
-- Manual text, selection and pasted résumé input are limited to 64,000 characters. Local résumé files must be UTF-8 plain .txt and at most 64,000 bytes. Unsupported or malformed files leave saved data intact.
+- Manual text, selection and pasted résumé input are limited to 64,000 characters. The local reader accepts UTF-8 .txt up to 64,000 bytes and .pdf or .docx up to 5 MiB. Text-based PDFs are limited to 40 pages. Word import reads body text (including tables) with a 2 MiB decompression limit per parsed XML part. Extracted text is limited to 64,000 characters. The readers process local bytes and do not render the document or perform OCR. Unsupported or malformed files leave saved data intact.
 - Each profile list allows 100 entries of up to 100 characters each. Storage parsing allowlists known fields. A malformed or newer schema can be reviewed and replaced or cleared explicitly.
 - Inaccessible pages, changed tabs, ambiguous records and oversized data offer selected text or manual input as appropriate. Cross-origin frames are outside the snapshot.
 

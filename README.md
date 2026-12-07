@@ -30,6 +30,8 @@ Required skills: Python, SQL.
 
 The expected verdict is **Meets requirements**. Delete the pay sentence from a fresh paste and the same profile should receive **Needs verification**.
 
+In **Edit profile → Suggest skills from a résumé**, choose a text-based PDF or Word (.docx) file up to 5 MiB, upload a UTF-8 .txt file up to 64 KB, or paste text. Select **Find skill mentions**, accept the suggestions you want, then save. For scanned or password-protected documents, use a selectable-text export or paste the text.
+
 ## Development and verification
 
 | Command | Purpose |
@@ -49,7 +51,7 @@ The browser suite uses Chrome's extension debugging protocol to load the local b
 - The popup passes the source tab identity to the worksheet. The Chrome capture adapter injects a read-only top-frame snapshot on explicit request. No service worker or host permission is needed. The manifest grants only activeTab, scripting and storage.
 - The extractor accepts JobPosting JSON-LD, explicit selections and manual input. It walks arrays and @graph records, groups equivalent records only when their parsed JSON string representations match exactly, and requests a choice when distinct postings are identifiable.
 - The worksheet retains original fields and correction provenance. The pure evaluator accepts a typed profile and normalized listing without DOM, storage, time or network access. Each criterion produces a stable reason code and evidence. The profile module validates the versioned schema at both read and write.
-- The review and profile interfaces use vanilla TypeScript, semantic HTML, local icons and system fonts. The packaged application has no runtime package dependencies.
+- The review and profile interfaces use vanilla TypeScript, semantic HTML, local icons and system fonts. The PDF and DOCX readers are packaged locally and loaded on demand.
 
 ## Troubleshooting and limits
 

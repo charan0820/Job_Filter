@@ -58,13 +58,71 @@ try {
   assert.deepEqual(await storage(), {});
   await page.getByRole("button", { name: "Load demo values" }).click();
   await page.getByText("Suggest skills from a résumé").click();
-  await page.getByLabel("Or choose a local UTF-8 .txt file").setInputFiles({
+  await page.getByLabel("Or choose a résumé file").setInputFiles({
     name: "example.bin",
     mimeType: "application/octet-stream",
     buffer: Buffer.from("plain data"),
   });
   await page.getByRole("button", { name: "Find skill mentions" }).click();
-  await page.getByText("Choose a plain .txt file up to 64 KB.").waitFor();
+  await page.getByText("Choose a PDF, DOCX, or TXT file.").waitFor();
+  const template = await browser.newPage();
+  await template.setContent("<p>private-resume-marker Docker Rust</p>");
+  const pdf = await template.pdf();
+  await template.setContent("<main></main>");
+  const blankPdf = await template.pdf();
+  await template.close();
+  const { ZipWriter, Uint8ArrayWriter, TextReader } =
+    await import("@zip.js/zip.js/lib/zip-core-native.js");
+  const zip = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false });
+  await zip.add(
+    "[Content_Types].xml",
+    new TextReader(
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    ),
+  );
+  await zip.add(
+    "word/document.xml",
+    new TextReader(
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>private-resume-marker Dock</w:t></w:r><w:r><w:t>er Rust</w:t></w:r></w:p></w:body></w:document>',
+    ),
+  );
+  const docx = Buffer.from(await zip.close());
+  const picker = page.getByLabel("Or choose a résumé file");
+  for (const [name, buffer, message] of [
+    ["scan.pdf", blankPdf, /no selectable text/],
+    ["bad.docx", Buffer.from("unreadable"), /Word file could not be read/],
+    ["large.pdf", Buffer.alloc(5 * 1024 * 1024 + 1), /up to 5 MiB/],
+  ]) {
+    await picker.setInputFiles({
+      name,
+      mimeType: "application/octet-stream",
+      buffer,
+    });
+    await page.getByRole("button", { name: "Find skill mentions" }).click();
+    await page.getByRole("status").filter({ hasText: message }).waitFor();
+    assert.deepEqual(await storage(), {});
+  }
+  for (const upload of [
+    { name: "resume.pdf", mimeType: "application/pdf", buffer: pdf },
+    {
+      name: "resume.docx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: docx,
+    },
+    {
+      name: "resume.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("private-resume-marker Docker Rust"),
+    },
+  ]) {
+    await picker.setInputFiles(upload);
+    await page.getByRole("button", { name: "Find skill mentions" }).click();
+    await page.getByRole("button", { name: "Reject Rust" }).click();
+    await page.getByRole("button", { name: "Reject Docker" }).click();
+    assert.deepEqual(await storage(), {});
+  }
+  console.log("PASS local PDF, compressed DOCX and TXT résumé suggestions");
   await page
     .getByLabel("Paste résumé text")
     .fill("private-resume-marker Docker Rust");

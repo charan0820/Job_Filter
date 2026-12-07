@@ -24,6 +24,7 @@ import {
   type Mode,
 } from "./core/model";
 import { mentions } from "./core/skills";
+import { readResume } from "./resume";
 export function profileForm(
   current: CandidateProfile | undefined,
   done: (p: CandidateProfile | undefined) => void,
@@ -139,28 +140,24 @@ export function profileForm(
     resume.placeholder = "Up to 64,000 characters";
     const file = el("input");
     file.type = "file";
-    file.accept = ".txt,text/plain";
+    file.accept = ".pdf,.docx,.txt";
+    let revision = 0;
     const suggestions = el("div");
     const reset = () => {
+      revision++;
       resume.value = "";
       file.value = "";
       suggestions.replaceChildren();
     };
     const parse = action("Find skill mentions", async () => {
       const picked = file.files?.[0];
+      const start = revision;
+      const active = () =>
+        panel.isConnected && panel.open && revision === start;
       try {
-        if (
-          picked &&
-          (picked.size > 64000 ||
-            !picked.name.toLowerCase().endsWith(".txt") ||
-            (picked.type && picked.type !== "text/plain"))
-        )
-          throw Error("Choose a plain .txt file up to 64 KB.");
-        const text = picked
-          ? new TextDecoder("utf-8", { fatal: true }).decode(
-              await picked.arrayBuffer(),
-            )
-          : resume.value;
+        if (picked) notice("Reading résumé on this device…");
+        const text = picked ? await readResume(picked) : resume.value;
+        if (!active()) return;
         if (
           !text.trim() ||
           text.length > MAX_TEXT ||
@@ -200,19 +197,32 @@ export function profileForm(
             : "No new recognized skill mentions.",
         );
       } catch (e) {
+        if (!active()) return;
         reset();
         throw e;
       }
     });
+    file.onchange = resume.oninput = () => {
+      revision++;
+      suggestions.replaceChildren();
+      notice("");
+    };
     const panel = details(
       "Suggest skills from a résumé",
       label("Paste résumé text", resume),
-      label("Or choose a local UTF-8 .txt file", file),
+      label("Or choose a résumé file", file),
+      el(
+        "small",
+        "Text-based PDF or Word (.docx) up to 5 MiB, or UTF-8 text up to 64 KB. Read on this device.",
+      ),
       parse,
       suggestions,
     );
     panel.ontoggle = () => {
-      if (!panel.open) reset();
+      if (!panel.open) {
+        reset();
+        notice("");
+      }
     };
     skillSection.append(panel);
     const dirty = el("p", "", "hint");
