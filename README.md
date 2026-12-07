@@ -1,1 +1,70 @@
-"# Job_Filter" 
+# Job Lens
+
+Job Lens is a local Chrome extension for reviewing one job listing against a saved candidate profile. It separates mandatory compatibility, technical mentions, preference alignment and missing information. Open each requirement to inspect the exact listing evidence.
+
+## Try Milestone 1
+
+Use Node.js 24 and npm 11. From the repository root run:
+
+```sh
+npm ci
+npm run build
+```
+
+In desktop Chrome, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select **dist/** inside this repository. The generated manifest is **dist/manifest.json**. Pin Job Lens if desired.
+
+1. Open Job Lens and choose **Set up profile**. Select each criterion's priority, enter values, and save. To try the reference candidate, select **Load demo values**, then **Save profile**. A new installation starts empty.
+2. Open a job listing and select **Capture current listing** in the toolbar popup. The review opens in a dedicated extension tab. When structured data is unavailable, select the relevant text on the original page and capture again, or use **Paste a listing**. **Try a sample** works offline.
+3. Check the fields, make corrections, then select **Evaluate listing**. Inspect the most important reason, compensation, location and evidence. Switch back to the source tab as needed. Refreshing or closing the worksheet discards its draft.
+4. Use **Review another listing** to paste new text or use the toolbar on another site. The saved profile is reused. **Edit profile → Clear saved profile** deletes it after confirmation.
+
+For a quick manual test, use the demo profile and paste the following:
+
+```text
+Title: Backend Engineering Intern
+Employer: Example Circuits (synthetic)
+Work location: Hyderabad
+Paid internship.
+Required skills: Python, SQL.
+```
+
+The expected verdict is **Meets requirements**. Delete the pay sentence from a fresh paste and the same profile should receive **Needs verification**.
+
+## Development and verification
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Watch source files and rebuild dist. Reload the unpacked extension in Chrome after changes. |
+| `npm run typecheck` | Check strict TypeScript types. |
+| `npm run lint` | Run ESLint. |
+| `npm test` | Run unit, extraction, profile, and regression fixtures. |
+| `npm run build` | Type-check and build the packaged extension. |
+| `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
+| `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
+
+The browser suite uses Chrome's extension debugging protocol to load the local build and invoke the real toolbar action. The debug flag applies only to that disposable test process.
+
+## Architecture
+
+- The popup passes the source tab identity to the worksheet. The Chrome capture adapter injects a read-only top-frame snapshot on explicit request. No service worker or host permission is needed. The manifest grants only activeTab, scripting and storage.
+- The extractor accepts JobPosting JSON-LD, explicit selections and manual input. It walks arrays and @graph records, groups equivalent records only when their parsed JSON string representations match exactly, and requests a choice when distinct postings are identifiable.
+- The worksheet retains original fields and correction provenance. The pure evaluator accepts a typed profile and normalized listing without DOM, storage, time or network access. Each criterion produces a stable reason code and evidence. The profile module validates the versioned schema at both read and write.
+- The review and profile interfaces use vanilla TypeScript, semantic HTML, local icons and system fonts. The packaged application has no runtime package dependencies.
+
+## Troubleshooting and limits
+
+Chrome-internal pages, inaccessible frames, changed tabs and oversized structured data can require manual paste. A structured posting may omit pay or location. Capture success alone does not establish either fact. Use the review form to inspect the publisher's data.
+
+The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. Eligibility, years of experience, certifications and work authorization require independent review. Only a saved profile persists. Drafts and listing history are temporary.
+
+Desktop Chrome for Testing was exercised with synthetic listings. Real job-board coverage, other browsers, full screen-reader behavior and store distribution have not been verified. A malformed or unsupported saved profile can be replaced or cleared explicitly from Edit profile.
+
+## Project references
+
+- [Worksheet design system](DESIGN.md)
+- [Decision rules and fixture contribution guide](docs/decision-rules.md)
+- [Permissions, data lifecycle and input limits](docs/privacy.md)
+- [Verification results and remaining gaps](docs/verification.md)
+- [Proposed 20-listing benchmark](docs/benchmark.md)
+
+**Git checkpoint.** After reviewing the verification report and local diff, this milestone is ready for the owner's push decision. Remote pushes, publication and deployment require separate authorization.

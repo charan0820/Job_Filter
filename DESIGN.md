@@ -25,4 +25,3 @@ Use a white sheet on a quiet gray canvas. Use the system UI sans-serif, normal s
 - Keyboard focus follows screen navigation to the heading. Use native buttons, labels, select controls and details disclosures. Announce save and error feedback through the status region.
 - Keep screens static and transitions immediate. Controls work with reduced motion enabled. Keep capture progress visible while awaiting Chrome.
 - Use normal document flow at increased zoom. Long engineering titles, salary figures, and evidence paragraphs wrap inside the worksheet. Native disclosure controls keep a long result scannable.
-

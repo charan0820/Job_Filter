@@ -1,0 +1,29 @@
+# Milestone 1 verification
+
+Run on Windows with Node 24.14.0 and npm 11.9.0. The integration target was Playwright Chrome for Testing 159.0.8154.6 in a disposable headless profile. No installation in a personal browser or live-site capture was performed.
+
+| Check | Observed result |
+| --- | --- |
+| Strict TypeScript | Passed using npm run typecheck and the production build. |
+| Production package | Vite built both extension pages and packaged the manifest, local artwork and shared assets in dist. |
+| Lint | ESLint passed. |
+| Automated unit and fixture tests | 56 passed across four files. Covers mandatory verdict fixtures, extraction, profile validation, evidence attribution, conflicting claims and punctuation-sensitive terms. |
+| Packaged extension integration | npm run test:browser passed against loopback synthetic listing pages using the real toolbar action. |
+| Dependency inspection | npm reported zero known vulnerabilities at dependency installation. npm ls --omit=dev --depth=0 reported an empty production dependency tree. |
+| Runtime source inspection | No matches for remote request APIs, HTML insertion sinks, eval, console calls, synced storage or web localStorage in the extension source and public files. |
+| Local matcher timing | On a 4,465-character synthetic description and the reference profile, 100 warm Node evaluations took approximately 0.28 ms median and 0.38 ms at the 95th percentile. This measures only the pure matcher, excluding capture and rendering. |
+
+## Browser checks exercised
+
+- Fresh storage, explicit demo profile setup, local résumé suggestions, acceptance and rejection, invalid résumé file type, successful save, cancel of unsaved edits, confirmed deletion and replacement of a malformed profile.
+- Manual paste with literal markup, labelled-field review, evaluation, evidence expansion, refresh and reuse of the saved profile. The built-in sample was evaluated independently.
+- Two distinct source tabs with separate toolbar-initiated captures. Each worksheet retained the correct employer and the first retained its correction while the second was evaluated.
+- A source address changed before the worksheet could capture. The worksheet offered manual input.
+- Keyboard disclosure, narrow 420px layout with 200% root text size, and absence of horizontal overflow on the tested results screen.
+- Storage inspection showed only the explicitly saved profile, accepted skills and no raw résumé marker or rejected skill. Clearing the saved profile emptied storage. No external HTTP(S) requests originating in extension frames, page errors, or raw résumé marker in captured console output were observed during the tested flow.
+
+## Remaining verification
+
+The browser suite covers synthetic content in Chrome for Testing. Live job-board markup, changing same-URL applications, Chrome Stable variations, complex cross-origin frames, non-English terminology, Edge, Firefox, Safari and mobile remain unverified. Accessibility checks cover the listed interactions and layout. A full screen-reader, contrast and platform accessibility audit remains outstanding.
+
+The matcher can miss novel wording, misinterpret scope or assign a conservative Unknown. The verified fixtures cannot establish real-world accuracy. Run the proposed 20-listing benchmark before expanding role aliases, geographic logic, or supported-site claims. Keep cases where a human finds a false pass or false failure as regression fixtures.

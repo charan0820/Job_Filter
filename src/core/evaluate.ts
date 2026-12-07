@@ -327,10 +327,26 @@ function role(
       "iu",
     ).test(c.text.split(/\s[—–|]\s|[,;]/)[0]);
   const hits = candidates.filter((c) =>
-    p[key].some((t) =>
-      (roleAliases[clean(t)] ?? [t]).some((alias) => matches(c, alias)),
-    ),
+    p[key].some((term) => {
+      const category = clean(term);
+      const aliases = Object.hasOwn(roleAliases, category)
+        ? roleAliases[category]
+        : [term];
+      return aliases.some((alias) => matches(c, alias));
+    }),
   );
+  const known = candidates.filter((c) =>
+    Object.values(roleAliases)
+      .flat()
+      .some((t) => matches(c, t)),
+  );
+  if (hits.length && known.some((c) => !hits.includes(c)))
+    return out(
+      "unknown",
+      "ROLE_CONFLICT",
+      "The stated roles disagree. Verify the primary role.",
+      [...new Set([...hits, ...known])],
+    );
   if (hits.length)
     return key === "target"
       ? out(
@@ -345,11 +361,6 @@ function role(
           "The role matches an explicit exclusion.",
           hits,
         );
-  const known = candidates.filter((c) =>
-    Object.values(roleAliases)
-      .flat()
-      .some((t) => matches(c, t)),
-  );
   if (known.length)
     return key === "target"
       ? out(

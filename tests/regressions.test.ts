@@ -2,6 +2,24 @@ import { expect, it } from "vitest";
 import { emptyProfile } from "../src/profile";
 import { evaluate } from "../src/core/evaluate";
 import { extract, manual } from "../src/extraction";
+it("accepts a literal custom role whose name is also an object property", () => {
+  const p = emptyProfile();
+  p.target = ["constructor"];
+  p.modes.target = "required";
+  const r = evaluate(p, { ...manual("Title: Constructor"), corrections: {} });
+  expect(r.hardFilters[0].reasonCode).toBe("ROLE_TARGET_MATCH");
+});
+it("requires verification for contradictory explicit role titles", () => {
+  const p = emptyProfile();
+  p.target = ["backend"];
+  p.modes.target = "required";
+  const r = evaluate(p, {
+    ...manual("Title: Backend Engineer\nRole: Sales Executive"),
+    corrections: {},
+  });
+  expect(r.verdict).toBe("needs_verification");
+  expect(r.hardFilters[0].reasonCode).toBe("ROLE_CONFLICT");
+});
 it.each([
   ["Is this a paid internship?", "unknown"],
   ["Not a paid internship", "fail"],

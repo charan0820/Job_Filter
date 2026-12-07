@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+
+// Playwright creates and cleans a disposable profile for this process.
+const server = createServer((req, res) => {
+  const name =
+    req.url === "/second"
+      ? "Second synthetic employer"
+      : "Example Circuits (synthetic)";
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.end(
+    '<title>Synthetic listing</title><script type="application/ld+json">' +
+      JSON.stringify({
+        "@type": "JobPosting",
+        title: "Backend Engineering Intern",
+        hiringOrganization: { name },
+        description:
+          "Paid internship. Work mode: hybrid. Required skills: Python, SQL.",
+        jobLocation: { address: { addressLocality: "Hyderabad" } },
+      }) +
+      "</script><h1>Backend Engineering Intern</h1>",
+  );
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+let browser;
+try {
+  browser = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    headless: true,
+    args: ["--enable-unsafe-extension-debugging"],
+    ignoreDefaultArgs: ["--disable-extensions"],
+  });
+  const home = browser.pages()[0];
+
+  const cdp = await browser.browser().newBrowserCDPSession();
+  const { id } = await cdp.send("Extensions.loadUnpacked", {
+    path: resolve("dist"),
+  });
+  const root = "chrome-extension://" + id + "/";
+  const requests = [],
+    errors = [],
+    logs = [];
+  browser.on("request", (req) => {
+    try {
+      if (req.frame().url().startsWith(root) && /^https?:/.test(req.url()))
+        requests.push(req.url());
+    } catch {
+      /* frameless request */
+    }
+  });
+  browser.on("console", (msg) => logs.push(msg.text()));
+  browser.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
+  const page = await browser.newPage();
+  const storage = () => page.evaluate(() => chrome.storage.local.get(null));
+  await page.goto(root + "review.html#profile");
+  assert.deepEqual(await storage(), {});
+  await page.getByRole("button", { name: "Load demo values" }).click();
+  await page.getByText("Suggest skills from a résumé").click();
+  await page.getByLabel("Or choose a local UTF-8 .txt file").setInputFiles({
+    name: "example.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("plain data"),
+  });
+  await page.getByRole("button", { name: "Find skill mentions" }).click();
+  await page.getByText("Choose a plain .txt file up to 64 KB.").waitFor();
+  await page
+    .getByLabel("Paste résumé text")
+    .fill("private-resume-marker Docker Rust");
+  await page.getByRole("button", { name: "Find skill mentions" }).click();
+  await page.getByRole("button", { name: "Accept Docker" }).click();
+  await page.getByRole("button", { name: "Reject Rust" }).click();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByText("Profile saved on this device.").waitFor();
+  const data = await storage();
+  assert.deepEqual(Object.keys(data), ["profile"]);
+  assert.ok(data.profile.skills.includes("Docker"));
+  assert.ok(!JSON.stringify(data).match(/private-resume-marker|Rust/));
+  await page
+    .getByLabel("Listing text")
+    .fill(
+      "Title: Backend Engineer\nWork location: Hyderabad\nPaid internship.\n<script>example text only</script>",
+    );
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  assert.equal(
+    await page.getByLabel("Job title", { exact: true }).inputValue(),
+    "Backend Engineer",
+  );
+  assert.equal(await page.locator("main script, main [onerror]").count(), 0);
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page.getByRole("heading", { name: "Meets requirements" }).waitFor();
+  await page.getByText("View evidence", { exact: true }).first().click();
+  assert.ok((await page.locator("blockquote:visible").count()) > 0);
+  await page.reload();
+  await page.getByRole("heading", { name: "Paste a listing" }).waitFor();
+  assert.deepEqual(await storage(), data);
+  console.log(
+    "PASS profile creation, résumé decisions, manual evaluation, evidence, reload, storage minimization",
+  );
+  const base = "http://127.0.0.1:" + server.address().port;
+  async function captureSource(source, path, employer) {
+    await source.goto(base + path);
+    await source.bringToFront();
+    const targets = await cdp.send("Target.getTargets", {
+      filter: [{ type: "tab" }],
+    });
+    const targetInfo = targets.targetInfos.find((t) => t.url === source.url());
+    assert.ok(targetInfo, JSON.stringify(targets));
+    await cdp.send("Extensions.triggerAction", {
+      id,
+      targetId: targetInfo.targetId,
+    });
+    // Extension action popups are CDP targets, including in headless Chrome.
+    let popup;
+    for (let i = 0; i < 100 && !popup; i++) {
+      popup = (await cdp.send("Target.getTargets")).targetInfos.find(
+        (t) => t.url === root + "popup.html",
+      );
+      if (!popup) await new Promise((ok) => setTimeout(ok, 50));
+    }
+    assert.ok(popup, "Chrome opened the real toolbar popup");
+    const { sessionId } = await cdp.send("Target.attachToTarget", {
+      targetId: popup.targetId,
+    });
+    const pending = browser.waitForEvent("page", {
+      predicate: (p) =>
+        p.url().includes("review.html") || p.url() === "about:blank",
+      timeout: 10000,
+    });
+    await cdp.send("Target.sendMessageToTarget", {
+      sessionId,
+      message: JSON.stringify({
+        id: 1,
+        method: "Runtime.evaluate",
+        params: {
+          expression:
+            "(async()=>{for(let i=0;i<100;i++){const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Capture current listing');if(b){b.click();return}await new Promise(r=>setTimeout(r,50))}})()",
+          awaitPromise: true,
+        },
+      }),
+    });
+    const review = await pending;
+    await review
+      .getByRole("heading", { name: "Review listing", exact: true })
+      .waitFor({ timeout: 10000 });
+    assert.equal(
+      await review.getByLabel("Employer", { exact: true }).inputValue(),
+      employer,
+    );
+    return review;
+  }
+  const first = await captureSource(
+    home,
+    "/first",
+    "Example Circuits (synthetic)",
+  );
+  await first.getByLabel("Job title", { exact: true }).fill("Backend Engineer");
+  const second = await captureSource(
+    await browser.newPage(),
+    "/second",
+    "Second synthetic employer",
+  );
+  assert.equal(
+    await first.getByLabel("Job title", { exact: true }).inputValue(),
+    "Backend Engineer",
+  );
+  await second.getByRole("button", { name: "Evaluate listing" }).click();
+  await second.getByRole("heading", { name: "Meets requirements" }).waitFor();
+  const disclosure = second.getByText("View evidence", { exact: true }).first();
+  await disclosure.focus();
+  await second.keyboard.press("Enter");
+  assert.ok(
+    (await second.locator("details[open] blockquote:visible").count()) > 0,
+  );
+  await second.setViewportSize({ width: 420, height: 640 });
+  await second.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  assert.ok(
+    await second.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  console.log(
+    "PASS toolbar permission grant, originating-tab capture, independent drafts, narrow results layout",
+  );
+  // The address fingerprint must fail closed if the source navigates before capture.
+  const staleRoute = await first.evaluate(async (url) => {
+    const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(url),
+    );
+    return (
+      "capture/" +
+      tab.id +
+      "/" +
+      Array.from(new Uint8Array(digest), (b) =>
+        b.toString(16).padStart(2, "0"),
+      ).join("")
+    );
+  }, home.url());
+  await home.goto(base + "/changed");
+  const changed = await browser.newPage();
+  await changed.goto(root + "review.html#" + staleRoute);
+  await changed.getByRole("heading", { name: "Paste a listing" }).waitFor();
+  assert.match(
+    await changed.getByRole("status").innerText(),
+    /changed|unavailable/i,
+  );
+  await page.getByRole("button", { name: "Try a sample" }).click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page.getByRole("heading", { name: "Meets requirements" }).waitFor();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page
+    .getByLabel("Location (comma-separated)", { exact: true })
+    .fill("Pune");
+  await page.getByText("Unsaved profile changes", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  assert.deepEqual(await storage(), data);
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Clear saved profile" }).click();
+  await page.getByText("Saved profile cleared.").waitFor();
+  assert.deepEqual(await storage(), {});
+  await page.evaluate(() =>
+    chrome.storage.local.set({ profile: { version: 99 } }),
+  );
+  await page.goto("about:blank");
+  await page.goto(root + "review.html#profile");
+  await page.getByText(/saved profile could not be loaded/).waitFor();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByText("Profile saved on this device.").waitFor();
+  assert.equal((await storage()).profile.version, 1);
+  assert.deepEqual(requests, []);
+  assert.deepEqual(errors, []);
+  assert.ok(!logs.some((s) => s.includes("private-resume-marker")));
+  console.log(
+    "PASS deletion, no external requests from extension frames, no résumé marker logged, no page errors",
+  );
+} finally {
+  try {
+    await browser?.close();
+  } finally {
+    await new Promise((ok) => server.close(ok));
+  }
+}
