@@ -32,6 +32,8 @@ The expected verdict is **Meets requirements**. Delete the pay sentence from a f
 
 In **Edit profile → Suggest skills from a résumé**, choose a text-based PDF or Word (.docx) file up to 5 MiB, upload a UTF-8 .txt file up to 64 KB, or paste text. Select **Find skill mentions**, accept the suggestions you want, then save. For scanned or password-protected documents, use a selectable-text export or paste the text.
 
+In **Edit profile → Professional experience**, enter your total years (including zero or decimals) and choose Mandatory or Preferred. An explicit minimum of 18 months can be compared against 1.5 years. Employer preferences stay in Preference alignment. Missing minimums and skill-specific requirements such as “3 years of Java” need verification. Existing profiles start with this criterion ignored.
+
 ## Development and verification
 
 | Command | Purpose |
@@ -57,7 +59,7 @@ The browser suite uses Chrome's extension debugging protocol to load the local b
 
 Chrome-internal pages, inaccessible frames, changed tabs and oversized structured data can require manual paste. A structured posting may omit pay or location. Capture success alone does not establish either fact. Use the review form to inspect the publisher's data.
 
-The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. Eligibility, years of experience, certifications and work authorization require independent review. Only a saved profile persists. Drafts and listing history are temporary.
+The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. General eligibility, certifications and work authorization require independent review. Only a saved profile persists. Drafts and listing history are temporary.
 
 Desktop Chrome for Testing was exercised with synthetic listings. Real job-board coverage, other browsers, full screen-reader behavior and store distribution have not been verified. A malformed or unsupported saved profile can be replaced or cleared explicitly from Edit profile.
 

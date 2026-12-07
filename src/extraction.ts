@@ -89,7 +89,6 @@ function posting(obj: Record<string, unknown>): RawListingCapture {
     ["skills", "skills"],
     ["qualifications", "qualifications"],
     ["education", "educationRequirements"],
-    ["experience", "experienceRequirements"],
     ["compensation", "incentiveCompensation"],
   ] as const) {
     const values = obj[key];
@@ -99,6 +98,35 @@ function posting(obj: Record<string, unknown>): RawListingCapture {
   }
   if (plainRecord(obj.hiringOrganization))
     add("employer", "hiringOrganization.name", obj.hiringOrganization.name);
+  const exp = obj.experienceRequirements;
+  for (const [index, value] of (Array.isArray(exp) ? exp : [exp]).entries()) {
+    const path = Array.isArray(exp)
+      ? "experienceRequirements[" + index + "]"
+      : "experienceRequirements";
+    if (!plainRecord(value)) {
+      add("experience", path, value);
+      continue;
+    }
+    const months = value.monthsOfExperience;
+    if (
+      value["@type"] === "OccupationalExperienceRequirements" &&
+      typeof months === "number" &&
+      Number.isInteger(months) &&
+      months >= 0 &&
+      Object.keys(value).every((k) =>
+        ["@type", "monthsOfExperience"].includes(k),
+      )
+    ) {
+      add(
+        "experience",
+        path + ".monthsOfExperience",
+        months,
+        months + " months",
+      );
+    } else {
+      add("experience", path, JSON.stringify(value));
+    }
+  }
   for (const [i, loc] of [obj.jobLocation].flat().entries()) {
     if (plainRecord(loc) && plainRecord(loc.address))
       add(

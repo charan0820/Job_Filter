@@ -13,6 +13,7 @@ import {
 } from "./model";
 import { mentions, escapePattern } from "./skills";
 import { readableDescription } from "../extraction";
+import { experienceResults } from "./experience";
 
 interface Claim {
   e: Evidence;
@@ -382,7 +383,11 @@ function role(
     candidates,
   );
 }
-function assess(p: CandidateProfile, key: Filter, lines: Claim[]): Outcome {
+function assess(
+  p: CandidateProfile,
+  key: Exclude<Filter, "experience">,
+  lines: Claim[],
+): Outcome {
   if (p.modes[key] === "ignored")
     return out("not_applicable", "FILTER_IGNORED", "Ignored in your profile.");
   if (key === "compensation") return pay(p, lines);
@@ -436,17 +441,20 @@ export function evaluate(
   listing: NormalizedListing,
 ): EvaluationResult {
   const lines = claims(listing);
-  const results = filters.map((filter): FilterResult => {
+  const results = filters.flatMap((filter): FilterResult[] => {
+    if (filter === "experience") return experienceResults(p, listing);
     const [status, reasonCode, explanation, used] = assess(p, filter, lines);
     const evidence = [...new Set(used.map((c) => c.e))];
-    return {
-      filter,
-      mode: p.modes[filter],
-      status,
-      reasonCode,
-      explanation,
-      evidence,
-    };
+    return [
+      {
+        filter,
+        mode: p.modes[filter],
+        status,
+        reasonCode,
+        explanation,
+        evidence,
+      },
+    ];
   });
   const hardFilters = results.filter((r) => r.mode === "required"),
     preferences = results.filter((r) => r.mode === "preferred");

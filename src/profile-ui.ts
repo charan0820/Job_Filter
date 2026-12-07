@@ -47,7 +47,24 @@ export function profileForm(
         p.modes[key] = mode.value as Mode;
       };
       section.append(label(names[key] + " priority", mode));
-      if (key === "compensation") {
+      if (key === "experience") {
+        const years = el("input");
+        years.type = "number";
+        years.min = "0";
+        years.max = "100";
+        years.step = "any";
+        years.value = p.experienceYears?.toString() ?? "";
+        years.oninput = () => {
+          p.experienceYears = years.value === "" ? null : years.valueAsNumber;
+        };
+        section.append(
+          label("Total years of professional experience", years),
+          el(
+            "small",
+            "Enter 0 for no experience or a decimal such as 1.5. Skill-specific requirements need separate verification.",
+          ),
+        );
+      } else if (key === "compensation") {
         const policy = select(
           {
             any: "No requirement",

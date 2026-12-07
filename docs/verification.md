@@ -31,3 +31,7 @@ The matcher can miss novel wording, misinterpret scope or assign a conservative 
 ## Résumé import update
 
 The packaged extension browser suite also exercises an exported text PDF, compressed DOCX with a skill split across Word runs, UTF-8 TXT, and pasted text. It checks suggestions, rejection, empty storage before Save, and recovery from a textless PDF, unreadable Word file and oversized upload. The PDF and ZIP readers are now bundled runtime dependencies.
+
+## Experience requirements update
+
+All 80 unit and fixture tests passed. The packaged Chrome suite saved a 1.5-year profile, evaluated mandatory, preferred, skill-specific and 18-month statements, and opened each result's original excerpt. The legacy profile fixture verifies that the new criterion defaults to ignored. Build, strict type-check and lint passed.

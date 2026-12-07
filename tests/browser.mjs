@@ -293,6 +293,42 @@ try {
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.getByText("Profile saved on this device.").waitFor();
   assert.equal((await storage()).profile.version, 1);
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page
+    .getByLabel("Professional experience priority")
+    .selectOption("required");
+  await page.getByLabel("Total years of professional experience").fill("1.5");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  assert.equal((await storage()).profile.experienceYears, 1.5);
+  for (const [text, verdict] of [
+    [
+      "Entry level. Three years of professional experience required.",
+      "Incompatible",
+    ],
+    ["3 years preferred", "No applicable mandatory requirements"],
+    ["3 years of Java required", "Needs verification"],
+    ["18 months of experience required", "Meets requirements"],
+  ]) {
+    await page.getByLabel("Listing text").fill(text);
+    await page
+      .getByRole("button", { name: "Review listing", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Evaluate listing" }).click();
+    await page.getByRole("heading", { name: verdict, exact: true }).waitFor();
+    const row = page
+      .locator(".result-row")
+      .filter({
+        has: page.getByRole("heading", { name: "Professional experience" }),
+      });
+    await row.getByText("View evidence").click();
+    assert.ok(
+      text.includes(await row.locator("blockquote p").first().innerText()),
+    );
+    await page.getByRole("button", { name: "Review another listing" }).click();
+  }
+  console.log(
+    "PASS professional experience profile, required and preferred thresholds, scoped uncertainty and evidence",
+  );
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
   assert.ok(!logs.some((s) => s.includes("private-resume-marker")));

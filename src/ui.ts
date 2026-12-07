@@ -89,4 +89,5 @@ export const names = {
   workMode: "Work arrangement",
   compensation: "Compensation",
   employment: "Employment type",
+  experience: "Professional experience",
 };

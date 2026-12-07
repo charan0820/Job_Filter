@@ -14,6 +14,7 @@ export function emptyProfile(): CandidateProfile {
       workMode: "ignored",
       compensation: "ignored",
       employment: "ignored",
+      experience: "ignored",
     },
     target: [],
     excluded: [],
@@ -21,6 +22,7 @@ export function emptyProfile(): CandidateProfile {
     workMode: [],
     compensation: "any",
     employment: [],
+    experienceYears: null,
     remoteAnywhere: false,
     skills: [],
   };
@@ -79,15 +81,38 @@ export function parseProfile(input: unknown): CandidateProfile {
     throw Error("Choose a compensation policy.");
   p.compensation = input.compensation;
   p.remoteAnywhere = input.remoteAnywhere;
+  const years = input.experienceYears;
+  if (years !== undefined && years !== null) {
+    if (
+      typeof years !== "number" ||
+      !Number.isFinite(years) ||
+      years < 0 ||
+      years > 100
+    )
+      throw Error(
+        "Enter total professional experience between 0 and 100 years.",
+      );
+    p.experienceYears = years;
+  }
   if (p.workMode.some((v) => !["remote", "hybrid", "on-site"].includes(v)))
     throw Error("Choose a supported work arrangement.");
   for (const key of filters) {
-    const mode = input.modes[key];
+    // Profiles saved before experience tracking have neither field.
+    const mode =
+      key === "experience" &&
+      input.modes.experience === undefined &&
+      years === undefined
+        ? "ignored"
+        : input.modes[key];
     if (mode !== "ignored" && mode !== "required" && mode !== "preferred")
       throw Error("Choose a filter priority.");
     if (
       mode !== "ignored" &&
-      (key === "compensation" ? p.compensation === "any" : !p[key].length)
+      (key === "compensation"
+        ? p.compensation === "any"
+        : key === "experience"
+          ? p.experienceYears === null
+          : !p[key].length)
     )
       throw Error("Set a value for " + key + " or choose Ignore.");
     p.modes[key] = mode;

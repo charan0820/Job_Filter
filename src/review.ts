@@ -126,6 +126,10 @@ function review() {
     checks.location = profile.location;
     checks.modes.location = "required";
   }
+  if (profile && profile.modes.experience !== "ignored") {
+    checks.experienceYears = profile.experienceYears;
+    checks.modes.experience = profile.modes.experience;
+  }
   const evaluation = evaluate(checks, { ...listing, corrections });
   for (const r of evaluation.results.filter(
     (r) =>
@@ -135,13 +139,7 @@ function review() {
     app.append(el("p", r.explanation, "warning"));
   for (const field of fields) {
     if (
-      [
-        "education",
-        "experience",
-        "skills",
-        "qualifications",
-        "region",
-      ].includes(field) &&
+      ["education", "skills", "qualifications", "region"].includes(field) &&
       !listing.values[field] &&
       !corrections[field]
     )
@@ -225,16 +223,24 @@ const questions: Record<Filter, string> = {
   location: "Can you confirm the assigned work location?",
   workMode: "What is the regular work arrangement?",
   employment: "What type of employment is offered?",
+  experience:
+    "How much professional experience is required, and does it need to be in a particular skill or field?",
   compensation: "Can you confirm the pay and disclose the amount?",
 };
 function results() {
   if (!listing) return paste();
   const r = evaluate(profile ?? emptyProfile(), { ...listing, corrections });
+  const onlyEmployerPreference =
+    !r.hardFilters.length &&
+    profile?.modes.experience === "required" &&
+    r.preferences.some((x) => x.filter === "experience");
   const titles = {
     meets_requirements: "Meets requirements",
     needs_verification: "Needs verification",
     incompatible: "Incompatible",
-    no_requirements_configured: "No mandatory requirements configured",
+    no_requirements_configured: onlyEmployerPreference
+      ? "No applicable mandatory requirements"
+      : "No mandatory requirements configured",
   };
   screen(
     titles[r.verdict],
@@ -242,7 +248,9 @@ function results() {
       r.hardFilters.find((x) => x.status === "unknown")?.explanation ??
       (r.hardFilters.length
         ? "All configured mandatory requirements pass."
-        : "Set mandatory criteria in your profile to receive a compatibility verdict."),
+        : onlyEmployerPreference
+          ? "The listing describes experience as a preference. See Preference alignment for details."
+          : "Set mandatory criteria in your profile to receive a compatibility verdict."),
   );
   app.append(
     el("h2", "Mandatory requirements"),
@@ -294,7 +302,7 @@ function results() {
   app.append(
     el(
       "p",
-      "Eligibility, education and experience requirements are available for your own review.",
+      "Education and other eligibility conditions are available for your own review.",
       "hint",
     ),
     group(

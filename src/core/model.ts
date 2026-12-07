@@ -41,6 +41,7 @@ export const filters = [
   "workMode",
   "compensation",
   "employment",
+  "experience",
 ] as const;
 export type Filter = (typeof filters)[number];
 export interface CandidateProfile {
@@ -52,6 +53,7 @@ export interface CandidateProfile {
   workMode: string[];
   compensation: "any" | "must_be_paid" | "amount_required";
   employment: string[];
+  experienceYears: number | null;
   remoteAnywhere: boolean;
   skills: string[];
 }
