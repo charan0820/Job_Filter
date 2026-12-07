@@ -1,29 +1,88 @@
-export const fields = ['title','employer','location','region','workMode','compensation','employment','description','qualifications','skills','experience','education'] as const
-export type Field = typeof fields[number]
-export type Source = 'json_ld' | 'selected_text' | 'manual_text' | 'user_correction' | 'sample'
-export interface Evidence {source: Source; field: Field; path: string; excerpt: string}
-export interface RawListingCapture {source: Source; values: Partial<Record<Field,string>>; evidence: Evidence[]}
-export interface NormalizedListing extends RawListingCapture {corrections: Partial<Record<Field,string>>}
-export type CaptureResult = {kind:'success'; listing:RawListingCapture; warnings:string[]} | {kind:'ambiguous'; listings:RawListingCapture[]; warnings:string[]} | {kind:'failed'; reason:string}
-export type Mode = 'required'|'preferred'|'ignored'
-export const filters = ['target','excluded','location','workMode','compensation','employment'] as const
-export type Filter = typeof filters[number]
+export const fields = [
+  "title",
+  "employer",
+  "location",
+  "region",
+  "workMode",
+  "compensation",
+  "employment",
+  "description",
+  "qualifications",
+  "skills",
+  "experience",
+  "education",
+] as const;
+export type Field = (typeof fields)[number];
+export type Source =
+  "json_ld" | "selected_text" | "manual_text" | "user_correction" | "sample";
+export interface Evidence {
+  source: Source;
+  field: Field;
+  path: string;
+  excerpt: string;
+}
+export interface RawListingCapture {
+  source: Source;
+  values: Partial<Record<Field, string>>;
+  evidence: Evidence[];
+}
+export interface NormalizedListing extends RawListingCapture {
+  corrections: Partial<Record<Field, string>>;
+}
+export type CaptureResult =
+  | { kind: "success"; listing: RawListingCapture; warnings: string[] }
+  | { kind: "ambiguous"; listings: RawListingCapture[]; warnings: string[] }
+  | { kind: "failed"; reason: string };
+export type Mode = "required" | "preferred" | "ignored";
+export const filters = [
+  "target",
+  "excluded",
+  "location",
+  "workMode",
+  "compensation",
+  "employment",
+] as const;
+export type Filter = (typeof filters)[number];
 export interface CandidateProfile {
-  version:1; modes:Record<Filter,Mode>; target:string[]; excluded:string[]; location:string[];
-  workMode:string[]; compensation:'any'|'must_be_paid'|'amount_required'; employment:string[];
-  remoteAnywhere:boolean; skills:string[]
+  version: 1;
+  modes: Record<Filter, Mode>;
+  target: string[];
+  excluded: string[];
+  location: string[];
+  workMode: string[];
+  compensation: "any" | "must_be_paid" | "amount_required";
+  employment: string[];
+  remoteAnywhere: boolean;
+  skills: string[];
 }
-export type Status = 'pass'|'fail'|'unknown'|'not_applicable'
-export interface FilterResult {filter:Filter; mode:Mode; status:Status; reasonCode:string; explanation:string; evidence:Evidence[]}
-export interface SkillMention {name:string; evidence:Evidence; importance:'required'|'preferred'|'mentioned'}
+export type Status = "pass" | "fail" | "unknown" | "not_applicable";
+export interface FilterResult {
+  filter: Filter;
+  mode: Mode;
+  status: Status;
+  reasonCode: string;
+  explanation: string;
+  evidence: Evidence[];
+}
+export interface SkillMention {
+  name: string;
+  evidence: Evidence;
+  importance: "required" | "preferred" | "mentioned";
+}
 export interface EvaluationResult {
-  verdict:'meets_requirements'|'incompatible'|'needs_verification'|'no_requirements_configured';
-  hardFilters:FilterResult[]; preferences:FilterResult[]; results:FilterResult[];
-  technicalFit:{matched:SkillMention[]; unrecorded:SkillMention[]}
+  verdict:
+    | "meets_requirements"
+    | "incompatible"
+    | "needs_verification"
+    | "no_requirements_configured";
+  hardFilters: FilterResult[];
+  preferences: FilterResult[];
+  results: FilterResult[];
+  technicalFit: { matched: SkillMention[]; unrecorded: SkillMention[] };
 }
-export const MAX_TEXT = 64000
-export const clean = (value:string) => value.trim().replace(/\s+/g,' ').toLowerCase()
-export function plainRecord(value:unknown): value is Record<string,unknown> {
-  return typeof value==='object' && value!==null && !Array.isArray(value)
+export const MAX_TEXT = 64000;
+export const clean = (value: string) =>
+  value.trim().replace(/\s+/g, " ").toLowerCase();
+export function plainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-

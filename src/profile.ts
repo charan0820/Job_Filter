@@ -1,0 +1,103 @@
+import {
+  clean,
+  filters,
+  plainRecord,
+  type CandidateProfile,
+} from "./core/model";
+export function emptyProfile(): CandidateProfile {
+  return {
+    version: 1,
+    modes: {
+      target: "ignored",
+      excluded: "ignored",
+      location: "ignored",
+      workMode: "ignored",
+      compensation: "ignored",
+      employment: "ignored",
+    },
+    target: [],
+    excluded: [],
+    location: [],
+    workMode: [],
+    compensation: "any",
+    employment: [],
+    remoteAnywhere: false,
+    skills: [],
+  };
+}
+export function demoProfile(): CandidateProfile {
+  const p = emptyProfile();
+  Object.assign(p, {
+    target: ["backend", "full-stack", "applied ML"],
+    excluded: ["sales", "marketing"],
+    location: ["Hyderabad"],
+    compensation: "must_be_paid",
+    skills: ["Python", "Java", "SQL", "React"],
+  });
+  for (const key of ["target", "excluded", "location", "compensation"] as const)
+    p.modes[key] = "required";
+  return p;
+}
+export function parseProfile(input: unknown): CandidateProfile {
+  if (
+    !plainRecord(input) ||
+    input.version !== 1 ||
+    !plainRecord(input.modes) ||
+    typeof input.remoteAnywhere !== "boolean"
+  )
+    throw Error(
+      "Profile format is unsupported. Review or replace the saved profile.",
+    );
+  const p = emptyProfile();
+  for (const key of [
+    "target",
+    "excluded",
+    "location",
+    "workMode",
+    "employment",
+    "skills",
+  ] as const) {
+    const items = input[key];
+    if (
+      !Array.isArray(items) ||
+      items.length > 100 ||
+      !items.every(
+        (v: unknown) =>
+          typeof v === "string" && v.trim().length > 0 && v.length <= 100,
+      )
+    )
+      throw Error("Use up to 100 entries per field, each 1–100 characters.");
+    p[key] = Array.from(
+      new Map((items as string[]).map((v) => [clean(v), v.trim()])).values(),
+    );
+  }
+  if (
+    input.compensation !== "any" &&
+    input.compensation !== "must_be_paid" &&
+    input.compensation !== "amount_required"
+  )
+    throw Error("Choose a compensation policy.");
+  p.compensation = input.compensation;
+  p.remoteAnywhere = input.remoteAnywhere;
+  if (p.workMode.some((v) => !["remote", "hybrid", "on-site"].includes(v)))
+    throw Error("Choose a supported work arrangement.");
+  for (const key of filters) {
+    const mode = input.modes[key];
+    if (mode !== "ignored" && mode !== "required" && mode !== "preferred")
+      throw Error("Choose a filter priority.");
+    if (
+      mode !== "ignored" &&
+      (key === "compensation" ? p.compensation === "any" : !p[key].length)
+    )
+      throw Error("Set a value for " + key + " or choose Ignore.");
+    p.modes[key] = mode;
+  }
+  return p;
+}
+export async function loadProfile(): Promise<CandidateProfile | undefined> {
+  const data = await chrome.storage.local.get("profile");
+  return data.profile === undefined ? undefined : parseProfile(data.profile);
+}
+export const saveProfile = (p: CandidateProfile) =>
+  chrome.storage.local.set({ profile: parseProfile(p) });
+export const clearProfile = () => chrome.storage.local.remove("profile");
