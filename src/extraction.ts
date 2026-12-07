@@ -63,12 +63,13 @@ function posting(obj: Record<string, unknown>): RawListingCapture {
     values: {},
     evidence: [],
   };
-  function add(field: Field, path: string, v: unknown) {
+  function add(field: Field, path: string, v: unknown, display?: string) {
     if (typeof v !== "string" && typeof v !== "number") return;
     const raw = String(v);
     if (raw.length > MAX_TEXT)
       throw Error("Listing field exceeds the size limit.");
-    const value = field === "description" ? readable(raw) : raw.trim();
+    const value =
+      display ?? (field === "description" ? readable(raw) : raw.trim());
     if (!value) return;
     listing.values[field] = [listing.values[field], value]
       .filter(Boolean)
@@ -121,7 +122,27 @@ function posting(obj: Record<string, unknown>): RawListingCapture {
     typeof salary === "string"
   ) {
     const raw = JSON.stringify(salary);
-    add("compensation", "baseSalary", raw);
+    let display: string | undefined;
+    if (plainRecord(salary)) {
+      const quantity = salary.value;
+      const value = plainRecord(quantity) ? quantity.value : quantity;
+      if (typeof value === "number" || typeof value === "string") {
+        const currency =
+          typeof salary.currency === "string" ? salary.currency : "";
+        const unit =
+          plainRecord(quantity) && typeof quantity.unitText === "string"
+            ? quantity.unitText
+            : "";
+        display = [
+          currency,
+          String(value),
+          unit ? "per " + unit.toLowerCase() : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      }
+    }
+    add("compensation", "baseSalary", raw, display);
   }
   return listing;
 }

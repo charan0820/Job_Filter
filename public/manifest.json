@@ -3,16 +3,18 @@
   "name": "Job Lens",
   "description": "Review a job listing against your own requirements, locally.",
   "version": "0.1.0",
-  "permissions": [
-    "activeTab",
-    "scripting",
-    "storage"
-  ],
+  "permissions": ["activeTab", "scripting", "storage"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Job Lens"
   },
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+  },
+  "icons": {
+    "16": "lens-16.png",
+    "32": "lens-32.png",
+    "48": "lens-48.png",
+    "128": "lens-128.png"
   }
 }

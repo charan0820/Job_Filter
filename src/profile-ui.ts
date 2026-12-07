@@ -1,0 +1,265 @@
+import {
+  app,
+  action,
+  el,
+  label,
+  select,
+  group,
+  notice,
+  screen,
+  names,
+  details,
+} from "./ui";
+import {
+  demoProfile,
+  emptyProfile,
+  saveProfile,
+  clearProfile,
+  parseProfile,
+} from "./profile";
+import {
+  filters,
+  MAX_TEXT,
+  type CandidateProfile,
+  type Mode,
+} from "./core/model";
+import { mentions } from "./core/skills";
+export function profileForm(
+  current: CandidateProfile | undefined,
+  done: (p: CandidateProfile | undefined) => void,
+) {
+  const p = structuredClone(current ?? emptyProfile());
+  const original = JSON.stringify(p);
+  function render() {
+    screen(
+      "Candidate profile",
+      "Choose which requirements decide the verdict. Preferred criteria appear separately.",
+    );
+    for (const key of filters) {
+      const section = el("section", undefined, "setting");
+      section.append(el("h2", names[key]));
+      const mode = select(
+        { ignored: "Ignore", required: "Mandatory", preferred: "Preferred" },
+        p.modes[key],
+      );
+      mode.onchange = () => {
+        p.modes[key] = mode.value as Mode;
+      };
+      section.append(label(names[key] + " priority", mode));
+      if (key === "compensation") {
+        const policy = select(
+          {
+            any: "No requirement",
+            must_be_paid: "Must be confirmed paid",
+            amount_required: "Positive amount disclosed",
+          },
+          p.compensation,
+        );
+        policy.onchange = () => {
+          p.compensation = policy.value as CandidateProfile["compensation"];
+        };
+        section.append(label("Pay policy", policy));
+      } else if (key === "workMode") {
+        for (const v of ["on-site", "hybrid", "remote"]) {
+          const box = el("input");
+          box.type = "checkbox";
+          box.checked = p.workMode.includes(v);
+          box.onchange = () => {
+            p.workMode = box.checked
+              ? [...p.workMode, v]
+              : p.workMode.filter((s) => s !== v);
+          };
+          section.append(label(v, box));
+        }
+      } else {
+        const input = el("input");
+        input.value = p[key].join(", ");
+        input.maxLength = 10000;
+        input.oninput = () => {
+          p[key] = input.value
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+        };
+        section.append(label(names[key] + " (comma-separated)", input));
+      }
+      if (key === "location") {
+        const box = el("input");
+        box.type = "checkbox";
+        box.checked = p.remoteAnywhere;
+        box.onchange = () => {
+          p.remoteAnywhere = box.checked;
+        };
+        section.append(
+          label(
+            "Accept explicitly worldwide remote work in place of a city",
+            box,
+          ),
+        );
+      }
+      app.append(section);
+    }
+    const skillSection = el("section");
+    skillSection.append(
+      el("h2", "Skills"),
+      el("p", "Skill mentions contribute to technical alignment only."),
+    );
+    const skillList = el("div");
+    function drawSkills() {
+      skillList.replaceChildren();
+      p.skills.forEach((v, i) => {
+        const input = el("input");
+        input.value = v;
+        input.maxLength = 100;
+        input.oninput = () => {
+          p.skills[i] = input.value;
+        };
+        skillList.append(
+          group(
+            label("Skill " + (i + 1), input),
+            action("Remove skill " + (i + 1), () => {
+              p.skills.splice(i, 1);
+              drawSkills();
+            }),
+          ),
+        );
+      });
+    }
+    drawSkills();
+    skillSection.append(
+      skillList,
+      action("Add skill", () => {
+        if (p.skills.length >= 100) throw Error("Maximum 100 skills.");
+        p.skills.push("");
+        drawSkills();
+        skillList.querySelectorAll("input")[p.skills.length - 1]?.focus();
+      }),
+    );
+    const resume = el("textarea");
+    resume.placeholder = "Up to 64,000 characters";
+    const file = el("input");
+    file.type = "file";
+    file.accept = ".txt,text/plain";
+    const suggestions = el("div");
+    const reset = () => {
+      resume.value = "";
+      file.value = "";
+      suggestions.replaceChildren();
+    };
+    const parse = action("Find skill mentions", async () => {
+      const picked = file.files?.[0];
+      try {
+        if (
+          picked &&
+          (picked.size > 64000 ||
+            !picked.name.toLowerCase().endsWith(".txt") ||
+            (picked.type && picked.type !== "text/plain"))
+        )
+          throw Error("Choose a plain .txt file up to 64 KB.");
+        const text = picked
+          ? new TextDecoder("utf-8", { fatal: true }).decode(
+              await picked.arrayBuffer(),
+            )
+          : resume.value;
+        if (
+          !text.trim() ||
+          text.length > MAX_TEXT ||
+          /[\u0000-\u0008]/.test(text)
+        )
+          throw Error(
+            "Enter readable UTF-8 plain text up to 64,000 characters.",
+          );
+        const found = mentions([
+          {
+            source: "manual_text",
+            field: "skills",
+            path: "résumé",
+            excerpt: text,
+          },
+        ]).filter(
+          (s) =>
+            !p.skills.some((v) => v.toLowerCase() === s.name.toLowerCase()),
+        );
+        reset();
+        for (const { name } of found) {
+          const row = group(
+            el("span", name),
+            action("Accept " + name, () => {
+              if (p.skills.length >= 100) throw Error("Maximum 100 skills.");
+              p.skills.push(name);
+              drawSkills();
+              row.remove();
+            }),
+            action("Reject " + name, () => row.remove()),
+          );
+          suggestions.append(row);
+        }
+        notice(
+          found.length
+            ? "Review each suggestion before saving."
+            : "No new recognized skill mentions.",
+        );
+      } catch (e) {
+        reset();
+        throw e;
+      }
+    });
+    const panel = details(
+      "Suggest skills from a résumé",
+      label("Paste résumé text", resume),
+      label("Or choose a local UTF-8 .txt file", file),
+      parse,
+      suggestions,
+    );
+    panel.ontoggle = () => {
+      if (!panel.open) reset();
+    };
+    skillSection.append(panel);
+    const dirty = el("p", "", "hint");
+    const updateDirty = () => {
+      dirty.textContent =
+        JSON.stringify(p) === original ? "" : "Unsaved profile changes";
+    };
+    updateDirty();
+    app.oninput = updateDirty;
+    app.onchange = updateDirty;
+    app.onclick = updateDirty;
+    const save = action(
+      "Save profile",
+      async () => {
+        const validated = parseProfile(p);
+        await saveProfile(validated);
+        done(validated);
+        notice("Profile saved on this device.");
+      },
+      true,
+    );
+    app.append(
+      skillSection,
+      dirty,
+      group(
+        save,
+        action("Cancel", () => done(current)),
+      ),
+      group(
+        action("Load demo values", () => {
+          Object.assign(p, demoProfile());
+          render();
+          notice("Demo values loaded. Save to keep them.");
+        }),
+        action("Clear saved profile", async () => {
+          if (
+            !window.confirm(
+              "Delete your saved candidate profile from this device?",
+            )
+          )
+            return;
+          await clearProfile();
+          done(undefined);
+          notice("Saved profile cleared.");
+        }),
+      ),
+    );
+  }
+  render();
+}
