@@ -61,7 +61,7 @@ function readable(s: string) {
     .replace(/&amp;/gi, "&")
     .trim();
 }
-function posting(obj: Record<string, unknown>): RawListingCapture {
+export function posting(obj: Record<string, unknown>): RawListingCapture {
   const listing: RawListingCapture = {
     source: "json_ld",
     values: {},

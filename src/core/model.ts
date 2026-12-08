@@ -14,7 +14,12 @@ export const fields = [
 ] as const;
 export type Field = (typeof fields)[number];
 export type Source =
-  "json_ld" | "selected_text" | "manual_text" | "user_correction" | "sample";
+  | "json_ld"
+  | "page_card"
+  | "selected_text"
+  | "manual_text"
+  | "user_correction"
+  | "sample";
 export interface Evidence {
   source: Source;
   field: Field;

@@ -45,6 +45,7 @@ const fieldNames: Record<Field, string> = {
   education: "Education requirements",
 };
 const sources = {
+  page_card: "Publisher job card",
   json_ld: "Publisher structured data",
   manual_text: "Manually pasted text",
   selected_text: "Selected page text",

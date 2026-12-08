@@ -1,0 +1,117 @@
+// Standalone isolated-world entry. All page data is validated again by the worker.
+(() => {
+  if (location.origin !== "http://127.0.0.1:41739") return;
+  const scope = globalThis as typeof globalThis & { jobLensStop?: () => void };
+  scope.jobLensStop?.();
+  let timer = 0,
+    previous = "",
+    active = true;
+  const observer = new MutationObserver(schedule);
+  function schedule() {
+    clearTimeout(timer);
+    if (active && !document.hidden) timer = window.setTimeout(scan, 220);
+  }
+  function scan() {
+    if (
+      !active ||
+      document.hidden ||
+      !/^\/job-lens-pilot\/jobs(?:\/|$)/.test(location.pathname)
+    )
+      return;
+    const root =
+      document.querySelector("[data-job-results]") ??
+      document.querySelector("main") ??
+      document.body;
+    const scripts: string[] = [];
+    let size = 0;
+    for (const s of document.querySelectorAll(
+      'script[type="application/ld+json"]',
+    )) {
+      const v = s.textContent ?? "";
+      if (scripts.length >= 48 || (size += v.length) > 256000) break;
+      scripts.push(v);
+    }
+    const cards = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-job-card]"),
+    )
+      .slice(0, 200)
+      .map((card) => {
+        const read = (key: string) =>
+          card
+            .querySelector('[data-field="' + key + '"]')
+            ?.textContent?.trim()
+            .slice(0, 64000);
+        return {
+          identifier: card.dataset.jobId,
+          title: read("title"),
+          url: card.querySelector("a[data-posting]")?.getAttribute("href"),
+          applicationUrl: card
+            .querySelector("a[data-apply]")
+            ?.getAttribute("href"),
+          hiringOrganization: { name: read("company") },
+          jobLocation: { address: { addressLocality: read("location") } },
+          employmentType: read("employment"),
+          description: read("description"),
+          skills: read("skills"),
+          experienceRequirements: read("experience"),
+          jobLocationType: read("workMode"),
+          incentiveCompensation: read("pay"),
+          datePosted: read("posted"),
+          validThrough: read("deadline"),
+          closed: card.dataset.closed === "true" ? true : undefined,
+        };
+      });
+    const packet = { type: "discovery", page: location.href, scripts, cards };
+    const signature = JSON.stringify(packet);
+    if (signature === previous || signature.length > 1000000) return;
+    void chrome.runtime
+      .sendMessage(packet)
+      .then((response) => {
+        if (response?.ok) previous = signature;
+        else if (response?.disabled) stop();
+      })
+      .catch(stop);
+  }
+  function watch() {
+    observer.disconnect();
+    previous = "";
+    if (
+      !document.hidden &&
+      /^\/job-lens-pilot\/jobs(?:\/|$)/.test(location.pathname)
+    ) {
+      observer.observe(
+        document.querySelector("main")?.parentElement ??
+          document.documentElement,
+        {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ["href", "data-job-id", "data-closed"],
+        },
+      );
+      schedule();
+    }
+  }
+  const navigation = (window as Window & { navigation?: EventTarget })
+    .navigation;
+  navigation?.addEventListener("currententrychange", watch);
+  function stop() {
+    active = false;
+    observer.disconnect();
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", watch);
+    window.removeEventListener("popstate", watch);
+    navigation?.removeEventListener("currententrychange", watch);
+    chrome.runtime.onMessage.removeListener(message);
+    delete scope.jobLensStop;
+  }
+  function message(m: { type: string }) {
+    if (m.type === "stop-discovery") stop();
+  }
+  chrome.runtime.onMessage.addListener(message);
+  scope.jobLensStop = stop;
+  document.addEventListener("visibilitychange", watch);
+  window.addEventListener("popstate", watch);
+  watch();
+})();
