@@ -4,7 +4,8 @@ import {
   pilotPermission,
   observations,
 } from "./discovery";
-import { merge, mutate } from "./opportunity-store";
+import { clearJobs, merge, mutate, statuses } from "./opportunity-store";
+import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
 const access = { origins: [pilotPermission] };
 const enabled = async () =>
@@ -59,12 +60,98 @@ chrome.permissions.onRemoved.addListener((p) => {
       await configure();
     });
 });
-chrome.runtime.onStartup.addListener(() => void serial(configure));
-chrome.runtime.onInstalled.addListener(() => void serial(configure));
+chrome.runtime.onStartup.addListener(
+  () =>
+    void serial(async () => {
+      await configure();
+      await refresh();
+    }),
+);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.profile)
+    void serial(refresh).catch((e) =>
+      notifyDashboard(
+        "progress",
+        "Could not refresh opportunities. " + String(e),
+      ),
+    );
+});
+chrome.runtime.onInstalled.addListener(
+  () =>
+    void serial(async () => {
+      await chrome.storage.local.setAccessLevel({
+        accessLevel: "TRUSTED_CONTEXTS",
+      });
+      await configure();
+    }),
+);
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !msg || typeof msg !== "object")
     return;
   const internal = sender.url?.startsWith(chrome.runtime.getURL(""));
+  if (internal && msg.type === "edit-opportunity") {
+    serial(async () => {
+      if (msg.action === "clear") {
+        await clearJobs();
+      } else {
+        if (typeof msg.id !== "string") throw Error("Missing opportunity.");
+        const check =
+          msg.action === "corrections" ? await screener() : undefined;
+        await mutate(msg.id, (job) => {
+          if (!job) throw Error("This opportunity has been deleted.");
+          switch (msg.action) {
+            case "delete":
+              return undefined;
+            case "status":
+              if (!statuses.includes(msg.value))
+                throw Error("Unknown application status.");
+              job.status = msg.value;
+              break;
+            case "closed":
+              if (typeof msg.value !== "boolean")
+                throw Error("Unknown availability.");
+              job.manualClosed = msg.value;
+              break;
+            case "corrections": {
+              if (!plainRecord(msg.value) || !plainRecord(msg.original))
+                throw Error("Invalid worksheet changes.");
+              for (const [key, value] of Object.entries(msg.value)) {
+                const field = key as Field;
+                if (
+                  !fields.includes(field) ||
+                  (value !== null &&
+                    (typeof value !== "string" || value.length > MAX_TEXT))
+                )
+                  throw Error("Invalid corrected field.");
+                if (
+                  (job.corrections[field] ?? null) !==
+                  (msg.original[field] ?? null)
+                )
+                  throw Error(
+                    "Another worksheet changed this field. Reopen the opportunity to review it.",
+                  );
+                if (value === null) delete job.corrections[field];
+                else job.corrections[field] = value;
+              }
+              if (Object.keys(msg.value).length) {
+                delete job.profileKey;
+                check!.screen(job);
+              }
+              break;
+            }
+            default:
+              throw Error("Unknown opportunity action.");
+          }
+          return job;
+        });
+      }
+      notifyDashboard("updated");
+    }).then(
+      () => reply({ ok: true }),
+      (e) => reply({ error: String(e) }),
+    );
+    return true;
+  }
   if (msg.type === "refresh-opportunities" && internal) {
     serial(refresh).then(
       () => reply({ ok: true }),
@@ -74,7 +161,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   if (msg.type === "configure" && internal) {
     serial(async () => {
-      if (msg.enable === true && (await chrome.permissions.contains(access)))
+      if (msg.enable === true && !(await chrome.permissions.contains(access)))
+        throw Error("Allow access to the pilot before enabling discovery.");
+      if (msg.enable === true)
         await chrome.storage.local.set({ pilotDiscovery: true });
       else await chrome.storage.local.remove("pilotDiscovery");
       await configure();
@@ -89,7 +178,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     sender.frameId !== 0 ||
     !sender.tab?.id ||
     !sender.url ||
-    !pilotPage(sender.url) ||
+    new URL(sender.url).origin !== pilotOrigin ||
     !pilotPage(msg.page) ||
     new URL(msg.page).origin !== pilotOrigin
   )
@@ -112,6 +201,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }
     if (items.length) notifyDashboard("updated");
     return { ok: true };
-  }).then(reply, (e) => reply({ error: String(e) }));
+  }).then(reply, (e) => {
+    notifyDashboard(
+      "progress",
+      "Discovery could not save this page. " + String(e),
+    );
+    reply({ error: String(e) });
+  });
   return true;
 });

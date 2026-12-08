@@ -47,10 +47,15 @@ export function observations(input: unknown, page: string): Observation[] {
   )
     return [];
   const out: Observation[] = [];
+  const structured: Record<string, unknown>[] = [];
   const detail = /\/jobs\/[^/]+\/?$/.test(new URL(page).pathname);
   function add(obj: Record<string, unknown>, card = false) {
     const rawUrl = safeLink(obj.url, page);
-    const url = rawUrl || (detail ? page : undefined);
+    const url =
+      rawUrl ||
+      (!obj.url && (!detail || (!card && structured.length === 1))
+        ? page
+        : undefined);
     if (!url || !pilotPage(url)) return;
     const canonical = new URL(url);
     canonical.hash = "";
@@ -63,19 +68,26 @@ export function observations(input: unknown, page: string): Observation[] {
       typeof token === "string" && token.trim() && token.length <= 200
         ? token.trim()
         : undefined;
-    if (!platformId && canonical.pathname.replace(/\/$/, "").endsWith("/jobs"))
-      return;
     const capture = posting(obj);
     if (!capture.values.title) return;
+    const isSearch = canonical.pathname.replace(/\/$/, "").endsWith("/jobs");
+    const parts = [
+      capture.values.employer,
+      capture.values.title,
+      capture.values.location,
+    ].map((v) => v?.trim().toLowerCase().replace(/\s+/g, " "));
+    if (!platformId && isSearch && (!rawUrl || parts.some((v) => !v))) return;
+    const identity = platformId
+      ? "id:" + platformId
+      : isSearch
+        ? "composite:" + JSON.stringify([canonical.href, ...parts])
+        : "url:" + canonical.href;
     if (card) {
       capture.source = "page_card";
       for (const e of capture.evidence) e.source = "page_card";
     }
     out.push({
-      id:
-        pilotOrigin +
-        "|" +
-        (platformId ? "id:" + platformId : "url:" + canonical.href),
+      id: pilotOrigin + "|" + identity,
       url: canonical.href,
       apply: safeLink(obj.applicationUrl, page),
       posted:
@@ -89,20 +101,20 @@ export function observations(input: unknown, page: string): Observation[] {
       publisherClosed:
         card && typeof obj.closed === "boolean" ? obj.closed : undefined,
       capture,
-      detail: !card && detail,
+      detail: !card && detail && canonical.pathname === new URL(page).pathname,
     });
   }
   let count = 0;
   function walk(root: unknown) {
     const stack = [root];
-    while (stack.length && count++ < 5000 && out.length < 200) {
+    while (stack.length && count++ < 5000 && structured.length < 200) {
       const obj = stack.pop();
       if (Array.isArray(obj)) {
         for (const item of obj.slice(0, 500)) stack.push(item);
         continue;
       }
       if (!plainRecord(obj)) continue;
-      if ([obj["@type"]].flat().includes("JobPosting")) add(obj);
+      if ([obj["@type"]].flat().includes("JobPosting")) structured.push(obj);
       for (const key of ["@graph", "itemListElement", "item"])
         if (obj[key]) stack.push(obj[key]);
     }
@@ -122,6 +134,13 @@ export function observations(input: unknown, page: string): Observation[] {
       walk(JSON.parse(script));
     } catch {
       /* malformed structured record */
+    }
+  }
+  for (const record of structured) {
+    try {
+      add(record);
+    } catch {
+      /* Skip this malformed listing and retain its neighbors. */
     }
   }
   return out;

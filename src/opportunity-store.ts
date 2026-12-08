@@ -17,18 +17,28 @@ export interface Opportunity extends Observation {
   manualClosed: boolean;
   corrections: Partial<Record<Field, string>>;
   detailFields: Field[];
+  sourceKey?: string;
   profileKey?: string;
   evaluation?: EvaluationResult;
 }
 let database: Promise<IDBDatabase> | undefined;
 function open() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("job-lens-opportunities", 1);
+    const req = indexedDB.open("job-lens-opportunities", 2);
     req.onupgradeneeded = () => {
-      const store = req.result.createObjectStore("jobs", { keyPath: "id" });
-      store.createIndex("url", "url");
+      const store = req.result.objectStoreNames.contains("jobs")
+        ? req.transaction!.objectStore("jobs")
+        : req.result.createObjectStore("jobs", { keyPath: "id" });
+      if (!store.indexNames.contains("url")) store.createIndex("url", "url");
+      store.createIndex("sourceKey", "sourceKey", { unique: true });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      req.result.onversionchange = () => {
+        req.result.close();
+        database = undefined;
+      };
+      resolve(req.result);
+    };
     req.onerror = () => {
       database = undefined;
       reject(req.error);
@@ -74,15 +84,23 @@ export async function mutate(
     const read = store.get(id);
     read.onsuccess = () => {
       if (!read.result && url) {
-        const byUrl = store.index("url").getAll(url);
-        byUrl.onsuccess = () => {
-          const [match] = byUrl.result;
-          apply(
-            byUrl.result.length === 1 &&
-              (id.includes("|url:") || match.id.includes("|url:"))
-              ? match
-              : undefined,
-          );
+        const alias = store.index("sourceKey").get(id);
+        alias.onsuccess = () => {
+          if (alias.result) {
+            apply(alias.result);
+            return;
+          }
+          const byUrl = store.index("url").getAll(url);
+          byUrl.onsuccess = () => {
+            const [match] = byUrl.result;
+            apply(
+              byUrl.result.length === 1 &&
+                (id.includes("|url:") ||
+                  (match.id.includes("|url:") && !match.sourceKey))
+                ? match
+                : undefined,
+            );
+          };
         };
       } else apply(read.result);
     };
@@ -130,6 +148,18 @@ export function merge(
   };
   for (const field of fields) {
     if (
+      item.detail &&
+      old.detailFields.includes(field) &&
+      item.capture.values[field] === undefined
+    ) {
+      delete next.capture.values[field];
+      next.capture.evidence = next.capture.evidence.filter(
+        (e) => e.field !== field,
+      );
+      next.detailFields = next.detailFields.filter((f) => f !== field);
+      continue;
+    }
+    if (
       item.capture.values[field] === undefined ||
       (!item.detail && old.detailFields.includes(field))
     )
@@ -145,6 +175,7 @@ export function merge(
     next.detail = true;
     next.capture.source = item.capture.source;
   }
+  if (old.id !== item.id && item.id.includes("|id:")) next.sourceKey = item.id;
   for (const key of ["url", "posted", "deadline", "apply"] as const)
     if (item[key] && (item.detail || !old.detail || !old[key]))
       next[key] = item[key]!;
@@ -153,18 +184,26 @@ export function merge(
   const byField = (a: { field: Field }, b: { field: Field }) =>
     fields.indexOf(a.field) - fields.indexOf(b.field);
   next.capture.evidence.sort(byField);
-  if (
+  const evidenceChanged =
     JSON.stringify({
-      ...old,
-      lastSeen: now,
-      capture: {
-        ...old.capture,
-        evidence: [...old.capture.evidence].sort(byField),
-      },
-    }) !== JSON.stringify(next)
+      ...old.capture,
+      evidence: [...old.capture.evidence].sort(byField),
+    }) !== JSON.stringify(next.capture);
+  if (evidenceChanged) delete next.profileKey;
+  if (
+    evidenceChanged ||
+    (
+      [
+        "url",
+        "apply",
+        "posted",
+        "deadline",
+        "publisherClosed",
+        "detail",
+      ] as const
+    ).some((k) => old[k] !== next[k])
   ) {
     next.updated = now;
-    delete next.profileKey;
   }
   return next;
 }

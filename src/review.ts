@@ -30,6 +30,31 @@ let profile: CandidateProfile | undefined;
 let listing: RawListingCapture | undefined;
 let corrections: Partial<Record<Field, string>> = {};
 let warnings: string[] = [];
+let opportunityId: string | undefined;
+let savedEdits: Partial<Record<Field, string>> = {};
+function saveButton() {
+  if (!opportunityId) return [];
+  return [
+    action("Save corrections to opportunity", async () => {
+      const changes: Partial<Record<Field, string | null>> = {};
+      const submitted = { ...corrections };
+      for (const field of fields)
+        if (savedEdits[field] !== corrections[field])
+          changes[field] = corrections[field] ?? null;
+      const result = await chrome.runtime.sendMessage({
+        type: "edit-opportunity",
+        action: "corrections",
+        id: opportunityId,
+        value: changes,
+        original: savedEdits,
+      });
+      if (!result?.ok)
+        throw Error(result?.error ?? "Could not save worksheet corrections.");
+      savedEdits = submitted;
+      notice("Corrections saved to this opportunity.");
+    }),
+  ];
+}
 const fieldNames: Record<Field, string> = {
   title: "Job title",
   employer: "Employer",
@@ -68,6 +93,8 @@ function begin(
   review();
 }
 function paste(message = "", draft = { text: "", title: "", employer: "" }) {
+  if (opportunityId) history.replaceState(null, "", location.pathname);
+  opportunityId = undefined;
   screen(
     "Paste a listing",
     "Paste the listing. If the title or employer appears separately on the job page, you can enter it here.",
@@ -143,7 +170,9 @@ function review() {
   if (!listing) return paste();
   screen(
     "Review listing",
-    "Check the captured fields and correct extraction mistakes. Closing or reloading this tab discards the current listing.",
+    opportunityId
+      ? "Review publisher evidence. Save corrections to update this opportunity’s ranking."
+      : "Check the captured fields and correct extraction mistakes. Closing or reloading this tab discards the current listing.",
   );
   app.append(el("p", sources[listing.source], "source"));
   warnings.forEach((w) => app.append(el("p", w, "hint")));
@@ -232,6 +261,7 @@ function review() {
   app.append(
     group(
       action("Evaluate listing", results, true),
+      ...saveButton(),
       action(profile ? "Edit profile" : "Set up profile", editProfile),
       action("Paste different listing", () => paste()),
       action("Cancel review", () => {
@@ -358,6 +388,7 @@ function results() {
     ),
     group(
       action("Edit listing", review),
+      ...saveButton(),
       action("Edit profile", editProfile),
       action("Review another listing", () => {
         listing = undefined;
@@ -369,7 +400,8 @@ function results() {
 }
 async function start() {
   const route = location.hash.slice(1);
-  history.replaceState(null, "", location.pathname);
+  if (!route.startsWith("opportunity/"))
+    history.replaceState(null, "", location.pathname);
   let issue = "";
   try {
     profile = await loadProfile();
@@ -378,7 +410,20 @@ async function start() {
       "The saved profile could not be loaded. Open Edit profile to replace or clear it.";
   }
   if (route === "profile") editProfile();
-  else if (route === "sample") sample();
+  else if (route.startsWith("opportunity/")) {
+    try {
+      const { getJob } = await import("./opportunity-store");
+      const record = await getJob(
+        decodeURIComponent(route.slice("opportunity/".length)),
+      );
+      if (!record) throw Error("This opportunity is no longer saved.");
+      opportunityId = record.id;
+      savedEdits = { ...record.corrections };
+      begin(record.capture, { ...record.corrections });
+    } catch (e) {
+      paste(String(e));
+    }
+  } else if (route === "sample") sample();
   else if (route.startsWith("capture/")) {
     screen("Capturing listing", "Reading the source tab you selected.");
     const [, id, hash] = route.split("/");

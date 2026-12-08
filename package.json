@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:opportunities": "node tests/opportunities-browser.mjs",
+    "pilot": "node scripts/pilot.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",

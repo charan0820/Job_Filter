@@ -55,6 +55,19 @@ try {
   const page = await browser.newPage();
   const storage = () => page.evaluate(() => chrome.storage.local.get(null));
   await page.goto(root + "review.html#profile");
+  assert.equal(
+    await page.evaluate(() =>
+      chrome.permissions.contains({ origins: ["http://127.0.0.1/*"] }),
+    ),
+    false,
+  );
+  await page.evaluate(() =>
+    chrome.runtime.sendMessage({ type: "configure", enable: true }),
+  );
+  assert.deepEqual(
+    await page.evaluate(() => chrome.scripting.getRegisteredContentScripts()),
+    [],
+  );
   assert.deepEqual(await storage(), {});
   await page.getByRole("button", { name: "Load demo values" }).click();
   await page.getByText("Suggest skills from a résumé").click();

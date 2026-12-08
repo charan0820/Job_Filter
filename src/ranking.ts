@@ -47,7 +47,7 @@ export function compareRank(a: Opportunity, b: Opportunity) {
   }
   return a.id.localeCompare(b.id);
 }
-function salary(job: Opportunity): [string, number] | undefined {
+function salary(job: Opportunity): [string, number, number?] | undefined {
   if (job.corrections.compensation !== undefined) return;
   for (const ev of job.capture.evidence) {
     if (ev.path !== "baseSalary") continue;
@@ -62,11 +62,31 @@ function salary(job: Opportunity): [string, number] | undefined {
         typeof unit === "string" &&
         unit.trim()
       )
-        return [obj.currency + " " + unit.toUpperCase(), low];
+        return [
+          obj.currency + " " + unit.toUpperCase(),
+          low,
+          typeof obj.value.maxValue === "number" && obj.value.maxValue >= low
+            ? obj.value.maxValue
+            : undefined,
+        ];
     } catch {
       /* Incomparable pay */
     }
   }
+}
+export function payLabel(job: Opportunity) {
+  const range = salary(job);
+  if (!range)
+    return job.corrections.compensation ?? job.capture.values.compensation;
+  const [currency, unit] = range[0].split(" ");
+  return (
+    currency +
+    " " +
+    range[1].toLocaleString() +
+    (range[2] !== undefined ? "–" + range[2].toLocaleString() : "") +
+    " per " +
+    unit.toLowerCase()
+  );
 }
 export function compareSalary(a: Opportunity, b: Opportunity) {
   const x = salary(a),

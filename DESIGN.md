@@ -19,6 +19,8 @@ Use a white sheet on a quiet gray canvas. Use the system UI sans-serif, normal s
 
 ## Component behavior
 
+The popup links to **Opportunities**. Each dashboard row shows the job title, verdict, employer, location, source, disclosed terms, rank and tracking status. **Why this rank** exposes the tie-breakers. **Track application** contains progress, closure and deletion controls. Keep the original posting and evidence worksheet accessible directly from the row.
+
 - Short labels belong above editable fields. Values and evidence wrap at narrow widths. Preserve newlines in original excerpts.
 - A missing compensation field says **Missing** in review. If the listing also lacks pay evidence, the evaluated requirement says **Unknown** and gives a verification question.
 - When a description says “unpaid” and a structured field discloses pay, the compensation row shows **Unknown** and opens both sources. Edited fields expose the original value in a separate disclosure.

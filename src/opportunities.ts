@@ -4,8 +4,24 @@ import {
   statuses,
   type Opportunity,
 } from "./opportunity-store";
-import { compareRank, compareSalary, factors, verdictLabels } from "./ranking";
-import { el, app, screen, group, select, label, details, notice } from "./ui";
+import {
+  compareRank,
+  compareSalary,
+  factors,
+  verdictLabels,
+  payLabel,
+} from "./ranking";
+import {
+  el,
+  app,
+  screen,
+  group,
+  select,
+  label,
+  details,
+  notice,
+  action,
+} from "./ui";
 screen(
   "Opportunities",
   "Listings discovered on sites you enable are saved on this device.",
@@ -29,10 +45,30 @@ const sort = select(
   "rank",
 );
 const rows = el("section");
-filter.setAttribute("aria-label","Show");
-sort.setAttribute("aria-label","Sort by");
+filter.setAttribute("aria-label", "Show");
+sort.setAttribute("aria-label", "Sort by");
 app.append(group(label("Show", filter), label("Sort by", sort)), rows);
 let jobs: Opportunity[] = [];
+async function edit(command: string, id?: string, value?: unknown) {
+  const result = await chrome.runtime.sendMessage({
+    type: "edit-opportunity",
+    action: command,
+    id,
+    value,
+  });
+  if (!result?.ok)
+    throw Error(result?.error ?? "The opportunity could not be updated.");
+  await load();
+}
+app.append(
+  action("Clear opportunities", async () => {
+    if (
+      jobs.length &&
+      confirm("Delete all saved opportunities and their application statuses?")
+    )
+      await edit("clear");
+  }),
+);
 function link(text: string, url: string) {
   const a = el("a", text);
   a.href = url;
@@ -43,7 +79,9 @@ function link(text: string, url: string) {
 function paint() {
   const expanded = new Set(
     [...rows.querySelectorAll("details[open]")].map(
-      (d) => d.closest("article")?.dataset.id,
+      (d) =>
+        d.closest("article")?.dataset.id +
+        d.querySelector("summary")!.textContent,
     ),
   );
   rows.replaceChildren();
@@ -89,7 +127,7 @@ function paint() {
     row.append(
       el(
         "p",
-        [values.employment, values.compensation].filter(Boolean).join(" · ") ||
+        [values.employment, payLabel(j)].filter(Boolean).join(" · ") ||
           "Employment type and pay undisclosed",
       ),
     );
@@ -103,7 +141,7 @@ function paint() {
       "Why this rank",
       ...factors(r).map((f) => el("p", f.label + " · " + f.value)),
     );
-    if (expanded.has(j.id)) breakdown.open = true;
+    if (expanded.has(j.id + "Why this rank")) breakdown.open = true;
     if (j.posted) breakdown.append(el("p", "Posted " + j.posted));
     if (j.deadline)
       breakdown.append(el("p", "Application deadline " + j.deadline));
@@ -113,12 +151,52 @@ function paint() {
     row.append(
       breakdown,
       group(
-        link("Open original posting", j.url),
+        link(
+          "Review evidence",
+          "review.html#opportunity/" + encodeURIComponent(j.id),
+        ),
+        link(
+          new URL(j.url).pathname.replace(/\/$/, "").endsWith("/jobs")
+            ? "Open source results"
+            : "Open original posting",
+          j.url,
+        ),
         ...(j.apply && j.apply !== j.url
           ? [link("Open application", j.apply)]
           : []),
       ),
     );
+    const status = select(
+      Object.fromEntries(statuses.map((s) => [s, s])),
+      j.status,
+    );
+    status.setAttribute("aria-label", "Application status");
+    status.onchange = async () => {
+      status.disabled = true;
+      try {
+        await edit("status", j.id, status.value);
+      } catch (e) {
+        status.value = j.status;
+        notice(String(e));
+      } finally {
+        status.disabled = false;
+      }
+    };
+    const tracking = details(
+      "Track application",
+      label("Application status", status),
+      group(
+        action(j.manualClosed ? "Remove manual closure" : "Mark closed", () =>
+          edit("closed", j.id, !j.manualClosed),
+        ),
+        action("Delete opportunity", async () => {
+          if (confirm("Delete this opportunity and its application status?"))
+            await edit("delete", j.id);
+        }),
+      ),
+    );
+    tracking.open = expanded.has(j.id + "Track application");
+    row.append(tracking);
     rows.append(row);
   }
   if (!rows.childElementCount)

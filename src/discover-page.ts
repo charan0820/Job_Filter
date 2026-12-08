@@ -6,7 +6,11 @@
   let timer = 0,
     previous = "",
     active = true;
-  const observer = new MutationObserver(schedule);
+  let watched: Element | null = null;
+  const observer = new MutationObserver(() => {
+    if (watched !== document.querySelector("main")) watch();
+    else schedule();
+  });
   function schedule() {
     clearTimeout(timer);
     if (active && !document.hidden) timer = window.setTimeout(scan, 220);
@@ -34,6 +38,7 @@
     const cards = Array.from(
       root.querySelectorAll<HTMLElement>("[data-job-card]"),
     )
+      .filter((card) => card.checkVisibility())
       .slice(0, 200)
       .map((card) => {
         const read = (key: string) =>
@@ -58,7 +63,12 @@
           incentiveCompensation: read("pay"),
           datePosted: read("posted"),
           validThrough: read("deadline"),
-          closed: card.dataset.closed === "true" ? true : undefined,
+          closed:
+            card.dataset.closed === "true"
+              ? true
+              : card.dataset.closed === "false"
+                ? false
+                : undefined,
         };
       });
     const packet = { type: "discovery", page: location.href, scripts, cards };
@@ -74,14 +84,14 @@
   }
   function watch() {
     observer.disconnect();
+    watched = document.querySelector("main");
     previous = "";
     if (
       !document.hidden &&
       /^\/job-lens-pilot\/jobs(?:\/|$)/.test(location.pathname)
     ) {
       observer.observe(
-        document.querySelector("main")?.parentElement ??
-          document.documentElement,
+        document.querySelector("main") ?? document.documentElement,
         {
           childList: true,
           subtree: true,
@@ -90,6 +100,9 @@
           attributeFilter: ["href", "data-job-id", "data-closed"],
         },
       );
+      const main = document.querySelector("main");
+      if (main?.parentElement)
+        observer.observe(main.parentElement, { childList: true });
       schedule();
     }
   }

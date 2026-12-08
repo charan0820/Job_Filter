@@ -36,6 +36,17 @@ In **Edit profile → Suggest skills from a résumé**, choose a text-based PDF 
 
 In **Edit profile → Professional experience**, enter your total years (including zero or decimals) and choose Mandatory or Preferred. An explicit minimum of 18 months can be compared against 1.5 years. Employer preferences stay in Preference alignment. Missing minimums and skill-specific requirements such as “3 years of Java” need verification. Existing profiles start with this criterion ignored.
 
+## Try Opportunities with the local careers pilot
+
+Build and reload the unpacked extension. Run `npm run pilot` and open [the local careers page](http://127.0.0.1:41739/job-lens-pilot/jobs). Open the toolbar popup and choose **Enable discovery on this site**. Chrome requests optional loopback access. The collector checks the exact pilot origin, port and job-page path.
+
+1. Open **Opportunities** from the popup to see the discovered cards. Visit the backend posting to supply the details missing from its card. The dashboard updates its existing row.
+2. Expand **Why this rank** to inspect the tie-breakers. Mandatory verdict comes first, followed by confirmed preferences, target role, skill overlap, location and work arrangement, and compensation. Salary sort compares disclosed structured lower bounds within currency and pay-period groups.
+3. Select **Review evidence** to use the worksheet. **Save corrections to opportunity** updates its stored evidence overlay and rank. Ordinary paste and capture worksheets remain temporary.
+4. Expand **Track application** to record progress or mark a posting closed. Application progress survives closure, profile edits and browser restarts. Use **Delete opportunity** for one record or **Clear opportunities** for the whole list. Disabling discovery stops collection and preserves saved records.
+
+The pilot serves synthetic listings. LinkedIn, Indeed and Naukri currently use the manual workflow. A live adapter requires an authorized origin, agreed routes and a comparison of visible postings with discovered records.
+
 ## Development and verification
 
 | Command | Purpose |
@@ -47,12 +58,13 @@ In **Edit profile → Professional experience**, enter your total years (includi
 | `npm run build` | Type-check and build the packaged extension. |
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
+| `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. Stop the standalone pilot first so port 41739 is available. |
 
 The browser suite uses Chrome's extension debugging protocol to load the local build and invoke the real toolbar action. The debug flag applies only to that disposable test process.
 
 ## Architecture
 
-- The popup passes the source tab identity to the worksheet. The Chrome capture adapter injects a read-only top-frame snapshot on explicit request. No service worker or host permission is needed. The manifest grants only activeTab, scripting and storage.
+- Manual capture uses a read-only top-frame snapshot and an originating-tab check. Automatic discovery uses an MV3 worker and an optional local pilot grant. A bounded content script sends job-page observations to the worker. IndexedDB transactions merge observations and keep user edits and status separate.
 - The extractor accepts JobPosting JSON-LD, explicit selections and manual input. It walks arrays and @graph records, groups equivalent records only when their parsed JSON string representations match exactly, and requests a choice when distinct postings are identifiable.
 - The worksheet retains original fields and correction provenance. The pure evaluator accepts a typed profile and normalized listing without DOM, storage, time or network access. Each criterion produces a stable reason code and evidence. The profile module validates the versioned schema at both read and write.
 - The review and profile interfaces use vanilla TypeScript, semantic HTML, local icons and system fonts. The PDF and DOCX readers are packaged locally and loaded on demand.
@@ -61,7 +73,7 @@ The browser suite uses Chrome's extension debugging protocol to load the local b
 
 Chrome-internal pages, inaccessible frames, changed tabs and oversized structured data can require manual paste. A structured posting may omit pay or location. Capture success alone does not establish either fact. Use the review form to inspect the publisher's data.
 
-The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. General eligibility, certifications and work authorization require independent review. Only a saved profile persists. Drafts and listing history are temporary.
+The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. General eligibility, certifications and work authorization require independent review.
 
 Desktop Chrome for Testing was exercised with synthetic listings and a 20-posting benchmark. Eight real postings produced toolbar captures and twelve used manual paste. Broader job-board coverage, other browsers, full screen-reader behavior and store distribution remain unverified. A malformed or unsupported saved profile can be replaced or cleared explicitly from Edit profile.
 

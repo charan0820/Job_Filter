@@ -7,16 +7,19 @@ import { startPilot } from "../scripts/pilot.mjs";
 const server = await startPilot();
 let browser;
 const fixtureExtension = await mkdtemp(join(tmpdir(), "job-lens-test-"));
+const profileDir = await mkdtemp(join(tmpdir(), "job-lens-browser-"));
 try {
-  browser = await chromium.launchPersistentContext("", {
-    channel: "chromium",
-    headless: true,
-    args: [
-      "--enable-unsafe-extension-debugging",
-      "--extension-install-auto-confirm-for-tests=accept",
-    ],
-    ignoreDefaultArgs: ["--disable-extensions"],
-  });
+  const launch = () =>
+    chromium.launchPersistentContext(profileDir, {
+      channel: "chromium",
+      headless: true,
+      args: [
+        "--enable-unsafe-extension-debugging",
+        "--extension-install-auto-confirm-for-tests=accept",
+      ],
+      ignoreDefaultArgs: ["--disable-extensions"],
+    });
+  browser = await launch();
   const cdp = await browser.browser().newBrowserCDPSession();
   // Headless Chrome cannot approve its native optional-origin prompt.
   // Grant only the local fixture in this disposable copy of the built package.
@@ -32,6 +35,17 @@ try {
   });
   const root = "chrome-extension://" + id + "/",
     url = "http://127.0.0.1:41739/job-lens-pilot/jobs";
+  const outgoing = [];
+  browser.on("request", (req) => {
+    if (!/^https?:/.test(req.url())) return;
+    if (req.serviceWorker()?.url().startsWith(root)) outgoing.push(req.url());
+    else if (
+      !req.serviceWorker() &&
+      !req.isNavigationRequest() &&
+      req.frame().url().startsWith(root)
+    )
+      outgoing.push(req.url());
+  });
   const page = browser.pages()[0];
   await page.goto(root + "review.html");
   const source = await browser.newPage();
@@ -53,6 +67,26 @@ try {
     .getByRole("heading", { name: "Sales Executive", exact: true })
     .waitFor();
   assert.equal(await page.locator("article").count(), 2);
+  // Exercise the same document as a board appends results and changes filters.
+  await source.evaluate(() => {
+    const card = document.querySelector("[data-job-card]").cloneNode(true);
+    card.dataset.jobId = "dynamic";
+    const a = card.querySelector("a");
+    a.href += "-dynamic";
+    a.textContent = "Newly loaded role";
+    document.querySelector("[data-job-results]").append(card);
+    history.pushState({}, "", "?page=2");
+  });
+  const added = page
+    .locator("article")
+    .filter({ hasText: "Newly loaded role" });
+  await added.getByRole("heading", { name: "Newly loaded role" }).waitFor();
+  await added.getByText("Track application").click();
+  page.once("dialog", (d) => d.accept());
+  await added.getByRole("button", { name: "Delete opportunity" }).click();
+  await added.waitFor({ state: "detached" });
+  const sourcePeer = await browser.newPage();
+  await sourcePeer.goto(url + "/backend");
   await page.goto(root + "review.html#profile");
   await page.getByRole("button", { name: "Load demo values" }).click();
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -68,11 +102,112 @@ try {
   await page.getByText("Technical skills matched · 2").waitFor();
   await page.getByLabel("Show", { exact: true }).selectOption("incompatible");
   assert.equal(await page.locator("article h2").innerText(), "Sales Executive");
+  await sourcePeer.close();
+  console.log("PASS discovery, detail enrichment, verdict ranking and filters");
+  await page.getByLabel("Show", { exact: true }).selectOption("all");
+  const backend = page.locator("article").filter({
+    has: page.getByRole("heading", { name: "Backend Engineer", exact: true }),
+  });
+  await backend.getByText("Track application").click();
+  await backend
+    .getByLabel("Application status", { exact: true })
+    .selectOption("Applied");
+  await backend.getByText(/Rank .*Applied/).waitFor();
+  const worksheet = await browser.newPage();
+  await worksheet.goto(
+    await backend.getByText("Review evidence").evaluate((a) => a.href),
+  );
+  const secondWorksheet = await browser.newPage();
+  await secondWorksheet.goto(worksheet.url());
+  await secondWorksheet
+    .getByLabel("Job title", { exact: true })
+    .fill("Conflicting edit");
+  await worksheet
+    .getByLabel("Job title", { exact: true })
+    .fill("Sales Executive");
+  await worksheet.getByRole("button", { name: "Evaluate listing" }).click();
+  await worksheet
+    .getByRole("heading", { name: "Incompatible", exact: true })
+    .waitFor();
+  assert.equal(
+    await backend.locator("strong").innerText(),
+    "Meets requirements",
+  );
+  await worksheet
+    .getByRole("button", { name: "Save corrections to opportunity" })
+    .click();
+  await worksheet.getByText("Corrections saved to this opportunity.").waitFor();
+  await secondWorksheet
+    .getByRole("button", { name: "Save corrections to opportunity" })
+    .click();
+  await secondWorksheet
+    .getByRole("status")
+    .getByText(/Another worksheet changed this field/)
+    .waitFor();
+  await secondWorksheet.close();
+  await page.getByLabel("Show", { exact: true }).selectOption("Applied");
+  const applied = page.locator("article");
+  await applied.getByRole("heading", { name: "Sales Executive" }).waitFor();
+  assert.equal(await applied.locator("strong").innerText(), "Incompatible");
+  await applied.getByText("Mark closed", { exact: true }).click();
+  await applied.getByText(/Applied · Closed/).waitFor();
+  await worksheet.goto("about:blank");
+  await worksheet.goto(root + "review.html#profile");
+  worksheet.once("dialog", (d) => d.accept());
+  await worksheet.getByRole("button", { name: "Clear saved profile" }).click();
+  await applied
+    .locator("strong")
+    .getByText("No mandatory requirements", { exact: true })
+    .waitFor();
   console.log(
-    "PASS granted pilot discovery persists two distinct result cards",
+    "PASS temporary versus saved corrections, independent closure, and profile-change re-evaluation",
+  );
+  const profileKeys = await page.evaluate(() => chrome.storage.local.get(null));
+  assert.deepEqual(Object.keys(profileKeys), ["pilotDiscovery"]);
+  await page.evaluate(() =>
+    chrome.runtime.sendMessage({ type: "configure", enable: false }),
+  );
+  assert.deepEqual(
+    await page.evaluate(() => chrome.scripting.getRegisteredContentScripts()),
+    [],
+  );
+  assert.deepEqual(outgoing, []);
+  const extSession = await browser.newCDPSession(page);
+  await extSession.send("ServiceWorker.enable");
+  await extSession.send("ServiceWorker.stopAllWorkers");
+  await page.reload();
+  await page.getByText(/Applied · Closed/).waitFor();
+  await browser.close();
+  browser = await launch();
+  const restored = await browser.browser().newBrowserCDPSession();
+  await restored.send("Extensions.loadUnpacked", { path: fixtureExtension });
+  const dashboard = browser.pages()[0];
+  await dashboard.goto(root + "opportunities.html");
+  await dashboard.getByLabel("Show", { exact: true }).selectOption("Applied");
+  await dashboard.getByText(/Applied · Closed/).waitFor();
+  assert.equal(
+    await dashboard.locator("article h2").innerText(),
+    "Sales Executive",
+  );
+  dashboard.once("dialog", (d) => d.accept());
+  await dashboard.getByRole("button", { name: "Clear opportunities" }).click();
+  await dashboard.getByText(/No opportunities yet/).waitFor();
+  const unavailable = await browser.newPage();
+  await unavailable.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        throw new Error("Storage unavailable in this test");
+      },
+    });
+  });
+  await unavailable.goto(root + "opportunities.html");
+  await unavailable.getByText(/Opportunities could not be read/).waitFor();
+  console.log(
+    "PASS disable, browser restart, status retention and clearing saved opportunities",
   );
 } finally {
   await browser?.close();
   await new Promise((ok) => server.close(ok));
   await rm(fixtureExtension, { recursive: true, force: true });
+  await rm(profileDir, { recursive: true, force: true, maxRetries: 3 });
 }

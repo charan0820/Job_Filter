@@ -50,7 +50,7 @@ async function start() {
     action("Try a sample", () => open("sample")),
     el(
       "p",
-      "Your profile stays on this device. Capture reads the page only when you ask.",
+      "Your profile and discovered opportunities stay on this device.",
       "hint",
     ),
   );

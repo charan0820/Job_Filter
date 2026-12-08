@@ -1,5 +1,15 @@
 # Milestone 1 verification
 
+## Opportunities pilot verification
+
+The integrated extension passed 114 unit and fixture tests, lint, strict TypeScript, the Vite production build, the existing manual-workflow browser suite and the Opportunities browser suite. The local careers fixture displayed two initial postings. Both produced distinct dashboard rows. Visiting a detail page enriched the corresponding card and changed its verdict. A dynamically appended result appeared after a same-document navigation.
+
+The pilot browser suite exercised rank and verdict filtering, separate temporary and saved worksheet corrections, conflicting edits from two worksheets, status and closure, profile removal, individual deletion, service-worker interruption, browser restart, clear-all and a dashboard storage-read failure. The test observed no extension-initiated discovery HTTP requests. The production manifest starts without granted pilot access. The positive automated discovery run pregrants the loopback host in a disposable copy because headless Chrome cannot operate the native permission prompt.
+
+Live-site accuracy, native permission prompt approval and revocation through Chrome settings remain manual checks. Before enabling a live adapter, record the authorized origin and routes, compare visible postings with saved records, and report misses, duplicates, wrongly associated fields and verdict differences. The earlier 20-posting manual benchmark does not establish live discovery coverage.
+
+## Original milestone
+
 Run on Windows with Node 24.14.0 and npm 11.9.0. The original Milestone 1 integration target was Playwright Chrome for Testing 159.0.8154.6 in a disposable headless profile. That original run used synthetic listings in an isolated profile.
 
 | Check | Observed result |
