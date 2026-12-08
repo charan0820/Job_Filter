@@ -40,6 +40,12 @@ async function start() {
       true,
     ),
     action("Paste a listing", () => open("paste")),
+    action("Opportunities", async () => {
+      await chrome.tabs.create({
+        url: chrome.runtime.getURL("opportunities.html"),
+      });
+      window.close();
+    }),
     action(saved ? "Edit profile" : "Set up profile", () => open("profile")),
     action("Try a sample", () => open("sample")),
     el(

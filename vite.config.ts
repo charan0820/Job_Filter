@@ -6,6 +6,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         popup: "popup.html",
+        opportunities: "opportunities.html",
         review: "review.html",
         worker: "src/worker.ts",
         "discover-page": "src/discover-page.ts",

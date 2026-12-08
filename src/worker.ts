@@ -5,6 +5,7 @@ import {
   observations,
 } from "./discovery";
 import { merge, mutate } from "./opportunity-store";
+import { notifyDashboard, refresh, screener } from "./screen-opportunities";
 const access = { origins: [pilotPermission] };
 const enabled = async () =>
   !!(await chrome.storage.local.get("pilotDiscovery")).pilotDiscovery &&
@@ -64,6 +65,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !msg || typeof msg !== "object")
     return;
   const internal = sender.url?.startsWith(chrome.runtime.getURL(""));
+  if (msg.type === "refresh-opportunities" && internal) {
+    serial(refresh).then(
+      () => reply({ ok: true }),
+      (e) => reply({ error: String(e) }),
+    );
+    return true;
+  }
   if (msg.type === "configure" && internal) {
     serial(async () => {
       if (msg.enable === true && (await chrome.permissions.contains(access)))
@@ -91,9 +99,18 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!(await enabled())) return { disabled: true };
     const tab = await chrome.tabs.get(tabId);
     if (tab.url !== msg.page) return { ok: false };
-    for (const item of observations(msg, msg.page)) {
-      await mutate(item.id, (old) => merge(old, item, Date.now()), item.url);
+    const items = observations(msg, msg.page);
+    if (items.length)
+      notifyDashboard("progress", "Screening discovered listings…");
+    const { screen } = await screener();
+    for (const item of items) {
+      await mutate(
+        item.id,
+        (old) => screen(merge(old, item, Date.now())),
+        item.url,
+      );
     }
+    if (items.length) notifyDashboard("updated");
     return { ok: true };
   }).then(reply, (e) => reply({ error: String(e) }));
   return true;
