@@ -1,0 +1,1019 @@
+[
+  {
+    "id": 1,
+    "matcher": {
+      "verdict": "meets_requirements",
+      "filters": {
+        "target": {
+          "status": "pass",
+          "code": "ROLE_TARGET_MATCH"
+        },
+        "excluded": {
+          "status": "pass",
+          "code": "ROLE_EXCLUSION_CLEAR"
+        },
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "compensation": {
+          "status": "pass",
+          "code": "PAY_AMOUNT_DISCLOSED"
+        }
+      }
+    },
+    "http": 404,
+    "access": "HTTP 404",
+    "method": "manual excerpt",
+    "fields": {},
+    "descriptionLength": 170,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "LOCATION_INFORMATION_MISSING"
+        },
+        "compensation": {
+          "status": "pass",
+          "code": "PAY_AMOUNT_DISCLOSED"
+        }
+      }
+    }
+  },
+  {
+    "id": 2,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "LOCATION_ASSIGNMENT_AMBIGUOUS"
+        },
+        "compensation": {
+          "status": "pass",
+          "code": "PAY_AMOUNT_DISCLOSED"
+        }
+      }
+    },
+    "http": 429,
+    "access": "HTTP 429",
+    "method": "manual passage",
+    "fields": {
+      "Assigned location": "Hyderabad (Hybrid)"
+    },
+    "descriptionLength": 2345,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_INFORMATION_MISSING"
+        },
+        "compensation": {
+          "status": "pass",
+          "code": "required · PAY_AMOUNT_DISCLOSED"
+        }
+      }
+    }
+  },
+  {
+    "id": 3,
+    "matcher": {
+      "verdict": "incompatible",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "LOCATION_ASSIGNMENT_AMBIGUOUS"
+        },
+        "compensation": {
+          "status": "fail",
+          "code": "PAY_EXPLICITLY_UNPAID"
+        }
+      }
+    },
+    "http": 200,
+    "access": "Paste a listing",
+    "method": "manual passage",
+    "fields": {
+      "Assigned location": "Madhapur, Hyderabad, Telangana",
+      "Work arrangement": "On-site (Work from Office)",
+      "Employment type": "Internship (3 Months)"
+    },
+    "descriptionLength": 4827,
+    "end": {
+      "verdict": "incompatible",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_ASSIGNMENT_AMBIGUOUS"
+        },
+        "compensation": {
+          "status": "fail",
+          "code": "required · PAY_EXPLICITLY_UNPAID"
+        }
+      }
+    }
+  },
+  {
+    "id": 4,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "pass",
+          "code": "ROLE_TARGET_MATCH"
+        },
+        "excluded": {
+          "status": "pass",
+          "code": "ROLE_EXCLUSION_CLEAR"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "LOCATION_ASSIGNMENT_AMBIGUOUS"
+        },
+        "compensation": {
+          "status": "unknown",
+          "code": "PAY_INFORMATION_MISSING"
+        }
+      }
+    },
+    "http": 200,
+    "access": "Paste a listing",
+    "method": "manual passage",
+    "fields": {
+      "Assigned location": "Raidurg Main Road, Hyderabad.",
+      "Work arrangement": "On-site"
+    },
+    "descriptionLength": 2342,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "pass",
+          "code": "required · ROLE_TARGET_MATCH"
+        },
+        "excluded": {
+          "status": "pass",
+          "code": "required · ROLE_EXCLUSION_CLEAR"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_ASSIGNMENT_AMBIGUOUS"
+        },
+        "compensation": {
+          "status": "unknown",
+          "code": "required · PAY_INFORMATION_MISSING"
+        }
+      }
+    }
+  },
+  {
+    "id": 5,
+    "matcher": {
+      "verdict": "incompatible",
+      "filters": {
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "workMode": {
+          "status": "fail",
+          "code": "WORK_MODE_OUTSIDE"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        }
+      }
+    },
+    "http": 403,
+    "access": "HTTP 403",
+    "method": "manual passage",
+    "fields": {},
+    "descriptionLength": 5992,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_INFORMATION_MISSING"
+        },
+        "workMode": {
+          "status": "unknown",
+          "code": "required · WORK_MODE_UNKNOWN"
+        },
+        "employment": {
+          "status": "unknown",
+          "code": "required · EMPLOYMENT_UNKNOWN"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "required · EXPERIENCE_UNVERIFIED"
+        }
+      }
+    }
+  },
+  {
+    "id": 6,
+    "matcher": {
+      "verdict": "incompatible",
+      "filters": {
+        "location": {
+          "status": "unknown",
+          "code": "LOCATION_ASSIGNMENT_AMBIGUOUS"
+        },
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        },
+        "experience": {
+          "status": "fail",
+          "code": "EXPERIENCE_BELOW_MINIMUM"
+        }
+      }
+    },
+    "http": 403,
+    "access": "HTTP 403",
+    "method": "manual passage",
+    "fields": {
+      "Assigned location": "Bangalore (Work from Office)"
+    },
+    "descriptionLength": 1906,
+    "end": {
+      "verdict": "incompatible",
+      "filters": {
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_INFORMATION_MISSING"
+        },
+        "workMode": {
+          "status": "unknown",
+          "code": "required · WORK_MODE_UNKNOWN"
+        },
+        "employment": {
+          "status": "unknown",
+          "code": "required · EMPLOYMENT_UNKNOWN"
+        },
+        "experience": {
+          "status": "fail",
+          "code": "required · EXPERIENCE_BELOW_MINIMUM"
+        }
+      }
+    }
+  },
+  {
+    "id": 7,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "workMode": {
+          "status": "unknown",
+          "code": "WORK_MODE_UNKNOWN"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_MISSING"
+        }
+      }
+    },
+    "http": 403,
+    "access": "HTTP 403",
+    "method": "manual passage",
+    "fields": {},
+    "descriptionLength": 2321,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_INFORMATION_MISSING"
+        },
+        "workMode": {
+          "status": "unknown",
+          "code": "required · WORK_MODE_UNKNOWN"
+        },
+        "employment": {
+          "status": "unknown",
+          "code": "required · EMPLOYMENT_UNKNOWN"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "required · EXPERIENCE_MISSING"
+        }
+      }
+    }
+  },
+  {
+    "id": 8,
+    "matcher": {
+      "verdict": "incompatible",
+      "filters": {
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "workMode": {
+          "status": "fail",
+          "code": "WORK_MODE_OUTSIDE"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_MISSING"
+        }
+      }
+    },
+    "http": 403,
+    "access": "HTTP 403",
+    "method": "manual excerpt",
+    "fields": {
+      "Assigned location": "Bangalore",
+      "Work arrangement": "Hybrid"
+    },
+    "descriptionLength": 69,
+    "end": {
+      "verdict": "incompatible",
+      "filters": {
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "workMode": {
+          "status": "fail",
+          "code": "WORK_MODE_OUTSIDE"
+        },
+        "employment": {
+          "status": "unknown",
+          "code": "EMPLOYMENT_UNKNOWN"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_MISSING"
+        }
+      }
+    }
+  },
+  {
+    "id": 9,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "pass",
+          "code": "ROLE_TARGET_MATCH"
+        },
+        "excluded": {
+          "status": "pass",
+          "code": "ROLE_EXCLUSION_CLEAR"
+        },
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "compensation": {
+          "status": "unknown",
+          "code": "PAY_INFORMATION_MISSING"
+        }
+      }
+    },
+    "http": 200,
+    "access": "Paste a listing",
+    "method": "manual passage",
+    "fields": {},
+    "descriptionLength": 773,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_INFORMATION_MISSING"
+        },
+        "compensation": {
+          "status": "unknown",
+          "code": "required · PAY_INFORMATION_MISSING"
+        }
+      }
+    }
+  },
+  {
+    "id": 10,
+    "matcher": {
+      "verdict": "incompatible",
+      "filters": {
+        "target": {
+          "status": "fail",
+          "code": "ROLE_TARGET_DIFFERENT"
+        },
+        "excluded": {
+          "status": "fail",
+          "code": "ROLE_EXCLUDED"
+        },
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "compensation": {
+          "status": "pass",
+          "code": "PAY_AMOUNT_DISCLOSED"
+        }
+      }
+    },
+    "http": 200,
+    "access": "Paste a listing",
+    "method": "manual passage",
+    "fields": {},
+    "descriptionLength": 1501,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "required · ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_INFORMATION_MISSING"
+        },
+        "compensation": {
+          "status": "pass",
+          "code": "required · PAY_AMOUNT_DISCLOSED"
+        }
+      }
+    }
+  },
+  {
+    "id": 11,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "compensation": {
+          "status": "unknown",
+          "code": "PAY_INFORMATION_MISSING"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Software Development Engineer Internship",
+      "Employer": "Heizen",
+      "Assigned location": "India",
+      "Compensation": "INR Unpaid per year",
+      "Employment type": "Internship"
+    },
+    "descriptionLength": 77,
+    "end": {
+      "verdict": "incompatible",
+      "filters": {
+        "target": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "excluded": {
+          "status": "unknown",
+          "code": "ROLE_CLASSIFICATION_UNKNOWN"
+        },
+        "location": {
+          "status": "fail",
+          "code": "LOCATION_OUTSIDE_REQUIREMENT"
+        },
+        "compensation": {
+          "status": "fail",
+          "code": "PAY_EXPLICITLY_UNPAID"
+        }
+      }
+    }
+  },
+  {
+    "id": 12,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "target": {
+          "status": "pass",
+          "code": "ROLE_TARGET_MATCH"
+        },
+        "excluded": {
+          "status": "pass",
+          "code": "ROLE_EXCLUSION_CLEAR"
+        },
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "compensation": {
+          "status": "unknown",
+          "code": "PAY_INFORMATION_MISSING"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Backend Developer Internship",
+      "Employer": "DraconX",
+      "Assigned location": "India",
+      "Compensation": "INR Unpaid per year",
+      "Employment type": "Internship"
+    },
+    "descriptionLength": 64,
+    "end": {
+      "verdict": "incompatible",
+      "filters": {
+        "target": {
+          "status": "pass",
+          "code": "ROLE_TARGET_MATCH"
+        },
+        "excluded": {
+          "status": "pass",
+          "code": "ROLE_EXCLUSION_CLEAR"
+        },
+        "location": {
+          "status": "fail",
+          "code": "LOCATION_OUTSIDE_REQUIREMENT"
+        },
+        "compensation": {
+          "status": "fail",
+          "code": "PAY_EXPLICITLY_UNPAID"
+        }
+      }
+    }
+  },
+  {
+    "id": 13,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Backend Engineer — AI Coworkers Platform (Remote, India)",
+      "Employer": "Metaworkers.ai",
+      "Assigned location": "Sunnyvale",
+      "Applicant location restrictions": "India",
+      "Work arrangement": "TELECOMMUTE",
+      "Compensation": "{\"@type\":\"MonetaryAmount\",\"currency\":\"INR\",\"value\":{\"@type\":\"QuantitativeValue\",\"unitText\":\"YEAR\",\"minValue\":500000,\"maxValue\":800000}}",
+      "Employment type": "FULL_TIME",
+      "Experience requirements": "12 months"
+    },
+    "descriptionLength": 2499,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    }
+  },
+  {
+    "id": 14,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Principal Backend Engineer (Go)",
+      "Employer": "FunnelStory",
+      "Applicant location restrictions": "India",
+      "Work arrangement": "TELECOMMUTE",
+      "Compensation": "{\"@type\":\"MonetaryAmount\",\"currency\":\"INR\",\"value\":{\"@type\":\"QuantitativeValue\",\"unitText\":\"YEAR\",\"minValue\":4000000,\"maxValue\":7000000}}",
+      "Employment type": "FULL_TIME",
+      "Experience requirements": "84 months"
+    },
+    "descriptionLength": 1628,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    }
+  },
+  {
+    "id": 15,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "fail",
+          "code": "EMPLOYMENT_DIFFERENT"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Python Backend Engineer (Remote – India)",
+      "Employer": "Dumbl",
+      "Assigned location": "San Francisco",
+      "Applicant location restrictions": "India",
+      "Work arrangement": "TELECOMMUTE",
+      "Compensation": "{\"@type\":\"MonetaryAmount\",\"currency\":\"INR\",\"value\":{\"@type\":\"QuantitativeValue\",\"unitText\":\"YEAR\",\"minValue\":800000,\"maxValue\":2000000}}",
+      "Employment type": "FULL_TIME",
+      "Experience requirements": "36 months"
+    },
+    "descriptionLength": 2093,
+    "end": {
+      "verdict": "meets_requirements",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "pass",
+          "code": "EXPERIENCE_MEETS_MINIMUM"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH",
+          "proof": "FULL_TIME"
+        }
+      }
+    }
+  },
+  {
+    "id": 16,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Backend Engineer",
+      "Employer": "WeKnow Group",
+      "Applicant location restrictions": "India",
+      "Work arrangement": "TELECOMMUTE",
+      "Compensation": "{\"@type\":\"MonetaryAmount\",\"currency\":\"INR\",\"value\":{\"@type\":\"QuantitativeValue\",\"unitText\":\"YEAR\",\"minValue\":1200000,\"maxValue\":1500000}}",
+      "Employment type": "FULL_TIME",
+      "Experience requirements": "12 months"
+    },
+    "descriptionLength": 3043,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    }
+  },
+  {
+    "id": 17,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Senior Software Engineer, Backend",
+      "Employer": "Flex",
+      "Assigned location": "Remote / USA",
+      "Employment type": "Full-time"
+    },
+    "descriptionLength": 5593,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "unknown",
+          "code": "WORK_MODE_UNKNOWN"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    }
+  },
+  {
+    "id": 18,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "pass",
+          "code": "WORK_MODE_CONFIRMED"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    },
+    "http": 200,
+    "method": "toolbar",
+    "fields": {
+      "Job title": "Senior Backend Engineer",
+      "Employer": "TeamSnap",
+      "Assigned location": "Remote",
+      "Employment type": "Full-time"
+    },
+    "descriptionLength": 5642,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "workMode": {
+          "status": "unknown",
+          "code": "WORK_MODE_UNKNOWN"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        }
+      }
+    }
+  },
+  {
+    "id": 19,
+    "matcher": {
+      "verdict": "incompatible",
+      "filters": {
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "workMode": {
+          "status": "fail",
+          "code": "WORK_MODE_OUTSIDE"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        }
+      }
+    },
+    "http": 200,
+    "access": "Paste a listing",
+    "method": "manual passage",
+    "fields": {},
+    "descriptionLength": 3659,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "location": {
+          "status": "unknown",
+          "code": "required · LOCATION_INFORMATION_MISSING"
+        },
+        "workMode": {
+          "status": "unknown",
+          "code": "required · WORK_MODE_UNKNOWN"
+        },
+        "employment": {
+          "status": "unknown",
+          "code": "required · EMPLOYMENT_UNKNOWN"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "required · EXPERIENCE_UNVERIFIED"
+        }
+      }
+    }
+  },
+  {
+    "id": 20,
+    "matcher": {
+      "verdict": "needs_verification",
+      "filters": {
+        "location": {
+          "status": "pass",
+          "code": "LOCATION_CONFIRMED"
+        },
+        "workMode": {
+          "status": "unknown",
+          "code": "WORK_MODE_UNKNOWN"
+        },
+        "employment": {
+          "status": "pass",
+          "code": "EMPLOYMENT_MATCH"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "EXPERIENCE_UNVERIFIED"
+        }
+      }
+    },
+    "http": 200,
+    "access": "Paste a listing",
+    "method": "manual passage",
+    "fields": {
+      "Assigned location": "Bangalore"
+    },
+    "descriptionLength": 2602,
+    "end": {
+      "verdict": "needs_verification",
+      "filters": {
+        "location": {
+          "status": "pass",
+          "code": "required · LOCATION_CONFIRMED"
+        },
+        "workMode": {
+          "status": "unknown",
+          "code": "required · WORK_MODE_UNKNOWN"
+        },
+        "employment": {
+          "status": "unknown",
+          "code": "required · EMPLOYMENT_UNKNOWN"
+        },
+        "experience": {
+          "status": "unknown",
+          "code": "required · EXPERIENCE_UNVERIFIED"
+        }
+      }
+    }
+  }
+]

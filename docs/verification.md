@@ -1,6 +1,6 @@
 # Milestone 1 verification
 
-Run on Windows with Node 24.14.0 and npm 11.9.0. The original Milestone 1 integration target was Playwright Chrome for Testing 159.0.8154.6 in a disposable headless profile. No installation in a personal browser or live-site capture was performed.
+Run on Windows with Node 24.14.0 and npm 11.9.0. The original Milestone 1 integration target was Playwright Chrome for Testing 159.0.8154.6 in a disposable headless profile. That original run used synthetic listings in an isolated profile.
 
 | Check | Observed result |
 | --- | --- |
@@ -24,9 +24,9 @@ Run on Windows with Node 24.14.0 and npm 11.9.0. The original Milestone 1 integr
 
 ## Remaining verification
 
-The browser suite covers synthetic content in Chrome for Testing. Live job-board markup, changing same-URL applications, Chrome Stable variations, complex cross-origin frames, non-English terminology, Edge, Firefox, Safari and mobile remain unverified. Accessibility checks cover the listed interactions and layout. A full screen-reader, contrast and platform accessibility audit remains outstanding.
+The browser suite covers synthetic content in Chrome for Testing. Broader job-board coverage, changing same-URL applications, Chrome Stable variations, complex cross-origin frames, non-English terminology, Edge, Firefox, Safari and mobile remain unverified. Accessibility checks cover the listed interactions and layout. A full screen-reader, contrast and platform accessibility audit remains outstanding.
 
-The matcher can miss novel wording, misinterpret scope or assign a conservative Unknown. The verified fixtures cannot establish real-world accuracy. Run the proposed 20-listing benchmark before expanding role aliases, geographic logic, or supported-site claims. Keep cases where a human finds a false pass or false failure as regression fixtures.
+The matcher can miss novel wording, misinterpret scope or assign a conservative Unknown. The verified fixtures cannot establish real-world accuracy. The [20-listing benchmark](benchmarks/2026-12-08/README.md) records a first real-posting baseline, including the limits of indexed reference views and manual fallback. Keep cases where a human finds a false pass or false failure as regression fixtures.
 
 ## Résumé import update
 

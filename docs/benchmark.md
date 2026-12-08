@@ -1,6 +1,6 @@
 # Proposed 20-listing benchmark
 
-This is a protocol for the next evaluation. The completed integration checks use synthetic listings.
+The first real-listing run used commit `06b64ea` on 8 December 2026. [Read the results and 20-case ledger](benchmarks/2026-12-08/README.md). The protocol below describes how to repeat the evaluation.
 
 Select four legitimately accessible listings each from LinkedIn Jobs, Indeed, Naukri, internship platforms and employer career sites using different recruitment systems. Open them manually. Record substitutions when access is unavailable. Use several profiles, including the Hyderabad internship candidate, an on-site full-time candidate in another city and a remote candidate with distinct required and preferred filters.
 

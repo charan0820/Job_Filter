@@ -1,0 +1,296 @@
+[
+  {
+    "id": 1,
+    "profile": "H",
+    "url": "https://in.linkedin.com/jobs/view/flutter-backend-intern-ai-assisted-development-%E2%80%94-claude-codex-%E2%80%94-final-year-students-btech-at-podiem-app-4464204187",
+    "fields": {
+      "employer": "PODIEM App",
+      "title": "Flutter/Backend Intern",
+      "location": "Hyderabad",
+      "employment": "Part-time",
+      "compensation": "Pay: ₹10,000-12,000/month"
+    },
+    "expected": "PPPP",
+    "excerpt": "Flutter frontend from Figma specs, Node.js/MongoDB backend\n3-4 hrs/day, based in Hyderabad, final-year student\nPay: ₹10,000-12,000/month"
+  },
+  {
+    "id": 2,
+    "profile": "H",
+    "url": "https://in.linkedin.com/jobs/view/information-technology-software-engineer-intern-at-samvini-digital-pvt-ltd-4498894103",
+    "fields": {
+      "employer": "Samvini Digital Pvt. Ltd.",
+      "title": "Information Technology Software Engineer - Intern",
+      "location": "Hyderabad",
+      "workMode": "hybrid",
+      "employment": "Internship",
+      "compensation": "Stipend: INR 8000-15000"
+    },
+    "expected": "PPPP",
+    "excerpt": "Location: Hyderabad (Hybrid)\nStipend: INR 8000-15000\nacross front-end, back-end, and database layers"
+  },
+  {
+    "id": 3,
+    "profile": "H",
+    "url": "https://in.linkedin.com/jobs/view/software-engineering-intern-%E2%80%93-backend-frontend-qa-automation-3-month-internship-at-skylinx-global-solutions-4484317274",
+    "fields": {
+      "employer": "Skylinx Global Solutions",
+      "title": "Software Engineering Intern – Backend, Frontend & QA Automation",
+      "location": "Hyderabad",
+      "workMode": "on-site",
+      "employment": "Internship",
+      "compensation": "Stipend: Unpaid"
+    },
+    "expected": "UPPF",
+    "excerpt": "Location: Madhapur, Hyderabad, Telangana\nStipend: Unpaid\nCandidates can apply for one of the following technical specializations"
+  },
+  {
+    "id": 4,
+    "profile": "H",
+    "url": "https://in.linkedin.com/jobs/view/full-stack-developer-intern-at-stackular-4489554891",
+    "fields": {
+      "employer": "Stackular",
+      "title": "Full Stack Developer Intern",
+      "location": "Hyderabad",
+      "workMode": "on-site",
+      "employment": "Internship",
+      "compensation": "Stipend: 20,000/Month."
+    },
+    "expected": "PPPP",
+    "excerpt": "Location: Raidurg Main Road, Hyderabad.\nWork mode: On-site\nStipend: 20,000/Month."
+  },
+  {
+    "id": 5,
+    "profile": "B",
+    "url": "https://in.indeed.com/viewjob?jk=6216df001e737951",
+    "fields": {
+      "employer": "Mercari, Inc. (India)",
+      "title": "Software Engineer, Backend",
+      "location": "Bengaluru",
+      "workMode": "hybrid",
+      "employment": "Full-time",
+      "experience": "6-9 years of experience in backend design"
+    },
+    "expected": "PFPU",
+    "excerpt": "Office Location : Bengaluru\nHybrid Workstyle : 2 days Work From Office\nEmployment Status: Full-time\n6-9 years of experience in backend design"
+  },
+  {
+    "id": 6,
+    "profile": "B",
+    "url": "https://in.indeed.com/viewjob?jk=8a53f9f6088c1007",
+    "fields": {
+      "employer": "Noesis IT",
+      "title": "Software Development Engineer II – Full Stack",
+      "location": "Bengaluru",
+      "workMode": "on-site",
+      "employment": "Full-time",
+      "compensation": "Pay: ₹80,000.00 - ₹120,000.00 per month",
+      "experience": "Experience: 3+ Years"
+    },
+    "expected": "PPPF",
+    "excerpt": "Location: Bangalore (Work from Office)\nWork Type: Full-Time\nExperience: 3+ Years\nWork Location: In person"
+  },
+  {
+    "id": 7,
+    "profile": "B",
+    "url": "https://in.indeed.com/viewjob?jk=33eda0a0e8b3f90e",
+    "fields": {
+      "employer": "CSG",
+      "title": "SDE I -Mainframe Batch Developer",
+      "location": "Bengaluru",
+      "employment": "Full-time"
+    },
+    "expected": "PUPU",
+    "excerpt": "Bengaluru, Karnataka\nFull-time\nIn-office, or hybrid\nHands on experience on batch development"
+  },
+  {
+    "id": 8,
+    "profile": "B",
+    "url": "https://in.indeed.com/viewjob?jk=8099dc8636f0d82e",
+    "fields": {
+      "employer": "CSC",
+      "title": "Software Engineer",
+      "location": "Bengaluru",
+      "workMode": "hybrid",
+      "employment": "Full-time"
+    },
+    "expected": "PFPU",
+    "excerpt": "Location: Bangalore\nWork Mode: Hybrid\nFull-time"
+  },
+  {
+    "id": 9,
+    "profile": "H",
+    "url": "https://api.unstop.com/internships/full-stack-developer-internship-klanvision-1770413",
+    "fields": {
+      "employer": "Klanvision",
+      "title": "Full Stack Developer Internship",
+      "location": "Hyderabad",
+      "employment": "Internship"
+    },
+    "expected": "PPPU",
+    "excerpt": "Full Stack Developer Internship\nHyderabad\nFreshers looking to start their career in Java Development."
+  },
+  {
+    "id": 10,
+    "profile": "H",
+    "url": "https://api.unstop.com/internships/sales-marketing-internship-betweenbreaks-1842034",
+    "fields": {
+      "employer": "BetweenBreaks",
+      "title": "Sales & Marketing Intern",
+      "location": "Hyderabad",
+      "workMode": "on-site",
+      "employment": "Internship",
+      "compensation": "The monthly stipend is ₹9,000.",
+      "experience": "No prior professional experience is required"
+    },
+    "expected": "FFPP",
+    "excerpt": "Sales & Marketing Intern\nAvailable for a three-month, full-time, in-office internship in Hyderabad. The monthly stipend is ₹9,000."
+  },
+  {
+    "id": 11,
+    "profile": "H",
+    "url": "https://unstop.com/internships/software-development-engineer-internship-heizen-1750623/amp",
+    "fields": {
+      "employer": "Heizen",
+      "title": "Software Development Engineer Intern",
+      "location": "Hyderabad",
+      "workMode": "remote",
+      "employment": "Internship",
+      "compensation": "Salary: Not Disclosed"
+    },
+    "expected": "PPPU",
+    "excerpt": "Learn to architect systems and write scalable backend/frontend code under mentorship\nJob Location(s)\nHyderabad\nSalary: Not Disclosed\nJob Type: Work From Home"
+  },
+  {
+    "id": 12,
+    "profile": "H",
+    "url": "https://unstop.com/internships/backend-developer-internship-draconx-1594385/amp",
+    "fields": {
+      "employer": "DraconX",
+      "title": "Backend Developer Intern",
+      "location": "Hyderabad",
+      "workMode": "remote",
+      "employment": "Internship",
+      "compensation": "Salary: Not Disclosed"
+    },
+    "expected": "PPPU",
+    "excerpt": "Backend Developer Intern\nJob Location(s)\nHyderabad\nSalary: Not Disclosed\nJob Type: Work From Home"
+  },
+  {
+    "id": 13,
+    "profile": "R",
+    "url": "https://wellfound.com/jobs/5137561-backend-engineer-ai-coworkers-platform-remote-india",
+    "fields": {
+      "employer": "Metaworkers.ai",
+      "title": "Backend Engineer — AI Coworkers Platform (Remote, India)",
+      "workMode": "remote",
+      "employment": "Full Time",
+      "compensation": "₹5L – ₹8L",
+      "experience": "1+ year of professional backend engineering experience."
+    },
+    "expected": "PUP",
+    "excerpt": "Remote only\nFull Time\n1+ year of professional backend engineering experience."
+  },
+  {
+    "id": 14,
+    "profile": "R",
+    "url": "https://wellfound.com/jobs/3150036-principal-backend-engineer-go",
+    "fields": {
+      "employer": "FunnelStory",
+      "title": "Principal Backend Engineer (Go)",
+      "workMode": "remote",
+      "employment": "Full Time",
+      "compensation": "₹40L – ₹70L",
+      "experience": "7 years of exp\n7+ years as a senior/principal backend engineer"
+    },
+    "expected": "PFP",
+    "excerpt": "7 years of exp\nRemote only\nFull Time\n7+ years as a senior/principal backend engineer"
+  },
+  {
+    "id": 15,
+    "profile": "R",
+    "url": "https://wellfound.com/jobs/4962656-python-backend-engineer-remote-india",
+    "fields": {
+      "employer": "Dumbl",
+      "title": "Python Backend Engineer (Remote – India)",
+      "workMode": "remote",
+      "employment": "Full Time / initial contract",
+      "compensation": "₹8L – ₹20L",
+      "experience": "3 years of exp"
+    },
+    "expected": "PPU",
+    "excerpt": "Full Time\n3 years of exp\nFully remote opportunity within India.\nInitial paid contract with potential full-time transition."
+  },
+  {
+    "id": 16,
+    "profile": "R",
+    "url": "https://wellfound.com/jobs/3721618-backend-engineer",
+    "fields": {
+      "employer": "WeKnow Group",
+      "title": "Backend Engineer",
+      "workMode": "remote",
+      "employment": "Full Time",
+      "compensation": "₹12L – ₹15L",
+      "experience": "1–2 years of professional backend engineering experience."
+    },
+    "expected": "PUP",
+    "excerpt": "Onsite or remote\nJob Type: Full-time\nWork Location: Remote\n1–2 years of professional backend engineering experience."
+  },
+  {
+    "id": 17,
+    "profile": "R",
+    "url": "https://jobs.lever.co/Flex/151e09c6-398f-4fe0-8da7-8fd7814d1bae",
+    "fields": {
+      "employer": "Flex",
+      "title": "Senior Software Engineer, Backend",
+      "workMode": "remote",
+      "employment": "Full-time",
+      "compensation": "$150,000 - $220,000 a year",
+      "experience": "Four or more years of relevant industry experience"
+    },
+    "expected": "PUP",
+    "excerpt": "Remote / USA\nFull-time\nFour or more years of relevant industry experience"
+  },
+  {
+    "id": 18,
+    "profile": "R",
+    "url": "https://jobs.lever.co/teamsnap/c64f4d2c-8147-4f50-bd82-9182fdbca94e",
+    "fields": {
+      "employer": "TeamSnap",
+      "title": "Senior Backend Engineer",
+      "workMode": "remote",
+      "employment": "Full-time",
+      "experience": "5+ years of relevant experience, leading large projects"
+    },
+    "expected": "PUP",
+    "excerpt": "Full-time\nRemote\n5+ years of relevant experience, leading large projects on high-scale, distributed software systems as a software engineer"
+  },
+  {
+    "id": 19,
+    "profile": "B",
+    "url": "https://jobs.smartrecruiters.com/LinkedIn3/744000162220239-senior-software-engineer-systems-infrastructure",
+    "fields": {
+      "employer": "LinkedIn",
+      "title": "Senior Software Engineer, Systems Infrastructure",
+      "location": "Bengaluru",
+      "workMode": "hybrid",
+      "employment": "Full-time",
+      "experience": "4+ years industry experience in software design"
+    },
+    "expected": "PFPU",
+    "excerpt": "Full-time\nWorkplace Type: Hybrid\nThis role will be based in Bangalore, India.\n4+ years industry experience in software design"
+  },
+  {
+    "id": 20,
+    "profile": "B",
+    "url": "https://jobs.smartrecruiters.com/Eurofins/744000097294047-software-engineer",
+    "fields": {
+      "employer": "Eurofins",
+      "title": "Software Engineer",
+      "location": "Bengaluru",
+      "employment": "Full-time",
+      "experience": "Experience: 2–5 Years"
+    },
+    "expected": "PUPF",
+    "excerpt": "Location: Bangalore\nPosition Type: Full-time\nExperience: 2–5 Years"
+  }
+]

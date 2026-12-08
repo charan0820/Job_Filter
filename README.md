@@ -61,7 +61,7 @@ Chrome-internal pages, inaccessible frames, changed tabs and oversized structure
 
 The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. General eligibility, certifications and work authorization require independent review. Only a saved profile persists. Drafts and listing history are temporary.
 
-Desktop Chrome for Testing was exercised with synthetic listings. Real job-board coverage, other browsers, full screen-reader behavior and store distribution have not been verified. A malformed or unsupported saved profile can be replaced or cleared explicitly from Edit profile.
+Desktop Chrome for Testing was exercised with synthetic listings and a 20-posting benchmark. Eight real postings produced toolbar captures and twelve used manual paste. Broader job-board coverage, other browsers, full screen-reader behavior and store distribution remain unverified. A malformed or unsupported saved profile can be replaced or cleared explicitly from Edit profile.
 
 ## Project references
 
@@ -69,6 +69,6 @@ Desktop Chrome for Testing was exercised with synthetic listings. Real job-board
 - [Decision rules and fixture contribution guide](docs/decision-rules.md)
 - [Permissions, data lifecycle and input limits](docs/privacy.md)
 - [Verification results and remaining gaps](docs/verification.md)
-- [Proposed 20-listing benchmark](docs/benchmark.md)
+- [20-listing benchmark results](docs/benchmarks/2026-12-08/README.md) and [repeat-run protocol](docs/benchmark.md)
 
 **Git checkpoint.** After reviewing the verification report and local diff, this milestone is ready for the owner's push decision. Remote pushes, publication and deployment require separate authorization.

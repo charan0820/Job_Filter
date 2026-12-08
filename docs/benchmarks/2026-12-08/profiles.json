@@ -1,0 +1,72 @@
+{
+  "H": {
+    "hard": [
+      "target",
+      "excluded",
+      "location",
+      "compensation"
+    ],
+    "preferred": [],
+    "settings": {
+      "target": [
+        "backend",
+        "full-stack",
+        "applied ML"
+      ],
+      "excluded": [
+        "sales",
+        "marketing"
+      ],
+      "location": [
+        "Hyderabad"
+      ],
+      "compensation": "must_be_paid",
+      "skills": [
+        "Python",
+        "Java",
+        "SQL",
+        "React"
+      ]
+    }
+  },
+  "B": {
+    "hard": [
+      "location",
+      "workMode",
+      "employment",
+      "experience"
+    ],
+    "preferred": [],
+    "settings": {
+      "location": [
+        "Bengaluru",
+        "Bangalore"
+      ],
+      "workMode": [
+        "on-site"
+      ],
+      "employment": [
+        "full-time"
+      ],
+      "experienceYears": 1.5
+    }
+  },
+  "R": {
+    "hard": [
+      "workMode",
+      "experience"
+    ],
+    "preferred": [
+      "employment"
+    ],
+    "settings": {
+      "workMode": [
+        "remote"
+      ],
+      "experienceYears": 5,
+      "employment": [
+        "full-time"
+      ]
+    }
+  }
+}
