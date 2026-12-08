@@ -315,11 +315,9 @@ try {
       .click();
     await page.getByRole("button", { name: "Evaluate listing" }).click();
     await page.getByRole("heading", { name: verdict, exact: true }).waitFor();
-    const row = page
-      .locator(".result-row")
-      .filter({
-        has: page.getByRole("heading", { name: "Professional experience" }),
-      });
+    const row = page.locator(".result-row").filter({
+      has: page.getByRole("heading", { name: "Professional experience" }),
+    });
     await row.getByText("View evidence").click();
     assert.ok(
       text.includes(await row.locator("blockquote p").first().innerText()),
@@ -328,6 +326,80 @@ try {
   }
   console.log(
     "PASS professional experience profile, required and preferred thresholds, scoped uncertainty and evidence",
+  );
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page
+    .getByRole("combobox", { name: /^Location priority/ })
+    .selectOption("required");
+  await page
+    .getByLabel("Location (comma-separated)", { exact: true })
+    .fill("Hyderabad");
+  await page.getByLabel("Employment type priority").selectOption("preferred");
+  await page.getByLabel("Employment type (comma-separated)").fill("full-time");
+  await page.getByLabel("Compensation priority").selectOption("required");
+  await page.getByLabel("Pay policy").selectOption("amount_required");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page
+    .getByLabel("Listing text")
+    .fill(
+      [
+        "Location: India",
+        "7 years of professional experience required.",
+        "4 years of Go required.",
+        "Employment type: FULL_TIME",
+        "This is an initial paid contract position.",
+        "Conversion to full-time employment is possible.",
+        "Stipend: 18,000/Month.",
+      ].join("\n"),
+    );
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page
+    .getByRole("heading", { name: "Incompatible", exact: true })
+    .waitFor();
+  for (const [criterion, status, code, quotes] of [
+    ["Location", "Unknown", "required · LOCATION_COUNTRY_ONLY", ["India"]],
+    [
+      "Professional experience",
+      "Fail",
+      "required · EXPERIENCE_BELOW_MINIMUM",
+      ["7 years of professional experience required."],
+    ],
+    [
+      "Employment type",
+      "Unknown",
+      "preferred · EMPLOYMENT_CONVERSION_CONFLICT",
+      [
+        "FULL_TIME",
+        "This is an initial paid contract position.",
+        "Conversion to full-time employment is possible.",
+      ],
+    ],
+    [
+      "Compensation",
+      "Unknown",
+      "required · PAY_CURRENCY_UNSPECIFIED",
+      ["Stipend: 18,000/Month."],
+    ],
+  ]) {
+    const row = page
+      .locator(".result-row")
+      .filter({
+        has: page.getByRole("heading", { name: criterion, exact: true }),
+      });
+    assert.ok(
+      (await row.locator(".row-title strong").innerText()).includes(status),
+    );
+    assert.equal(await row.locator(":scope > small").innerText(), code);
+    await row.getByText("View evidence", { exact: true }).click();
+    const excerpts = await row.locator("blockquote p").allTextContents();
+    for (const quote of quotes)
+      assert.ok(excerpts.some((excerpt) => excerpt.includes(quote)));
+  }
+  console.log(
+    "PASS benchmark fixes, verdict, filter priorities and cited evidence",
   );
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);

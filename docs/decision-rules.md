@@ -21,6 +21,13 @@ An ignored criterion is not applicable. Preferences and technical alignment have
 - **Skills.** Match the bounded vocabulary plus user-entered skills using case-insensitive, punctuation-aware boundaries and longest match first. Required and preferred designations need an explicit skill-list label. Technical fit reports matched mentions and listing terms absent from the saved profile. A mention does not establish proficiency.
 - **Corrections.** Preserve original publisher evidence and mark each edit as a user correction. Evaluate pay, location, work-mode and description evidence conservatively alongside edits. Editing one field cannot erase competing evidence in another. Eligibility and education remain information for the candidate to inspect.
 
+## Benchmark-driven clarifications
+
+- A country-only assignment leaves a city requirement Unknown. An explicit city and its country qualifier can be evaluated together; a separate possible assignment with only a country still needs verification.
+- A missed, independent total-experience minimum fails even when an additional skill-specific duration is unresolved. If the total is met, the outstanding skill-specific requirement still needs verification. Conflicting floors and alternative pathways remain Unknown.
+- A full-time header paired with an initial contract and possible full-time conversion requires verification of current terms. A contract can explicitly be full-time; the word “contract” alone leaves its hours open.
+- A positive stipendiary figure such as “Stipend: 18,000/Month” confirms pay. Without currency it leaves the amount-disclosure policy Unknown. Zero pay, conditional wording and contrary evidence have their own outcomes.
+
 ## Extending the rules
 
 Start with an anonymized synthetic fixture, define its configuration, status, reason code, verdict and exact source excerpt, then change the narrowest rule. Run the full matrix. For extraction changes, add an independent structured-input fixture before testing the end-to-end outcome.

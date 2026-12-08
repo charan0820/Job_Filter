@@ -128,12 +128,14 @@ function posting(obj: Record<string, unknown>): RawListingCapture {
     }
   }
   for (const [i, loc] of [obj.jobLocation].flat().entries()) {
-    if (plainRecord(loc) && plainRecord(loc.address))
-      add(
-        "location",
-        "jobLocation[" + i + "].address.addressLocality",
-        loc.address.addressLocality,
-      );
+    if (!plainRecord(loc) || !plainRecord(loc.address)) continue;
+    const prefix = "jobLocation[" + i + "].address.";
+    const { addressLocality, addressCountry } = loc.address;
+    if (typeof addressLocality === "string" && addressLocality.trim())
+      add("location", prefix + "addressLocality", addressLocality);
+    else if (plainRecord(addressCountry))
+      add("location", prefix + "addressCountry.name", addressCountry.name);
+    else add("location", prefix + "addressCountry", addressCountry);
   }
   for (const [i, region] of [obj.applicantLocationRequirements]
     .flat()

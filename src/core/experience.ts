@@ -8,6 +8,7 @@ import type {
 
 interface Requirement {
   months: number | null;
+  independentScoped?: boolean;
   preferred: boolean;
   evidence: Evidence;
 }
@@ -42,6 +43,9 @@ function parseLine(
 ): number | null | undefined {
   const text = line
     .toLowerCase()
+    .replace(/\byears? of exp\.?$/i, (match) =>
+      match.replace(/exp\.?$/i, "experience"),
+    )
     .replace(/\bpreferred\s*,?\s*(?:but\s+)?not required\b/g, "preferred")
     .replace(/^[-•*\s]+/, "")
     .replace(/[.!;:]$/, "")
@@ -151,7 +155,11 @@ export function experienceResults(
         section = /\bexperience\b/i.test(line) ? line : "";
         continue;
       }
-      const months = parseLine(line, e.field === "experience", !!section);
+      const continuation =
+        requirements.length > 0 && /^(?:or\b|alternatively\b)/i.test(line);
+      const months = continuation
+        ? null
+        : parseLine(line, e.field === "experience", !!section);
       if (months === undefined) continue;
       const inherited =
         optional.test(section) && !/\b(?:required|must)\b/i.test(line);
@@ -164,6 +172,14 @@ export function experienceResults(
       const scopedSection = section !== "" && !sections.test(section);
       requirements.push({
         months: mixed || scopedSection ? null : months,
+        independentScoped:
+          !mixed &&
+          !continuation &&
+          !/\b(?:or|instead|equivalent|unless|may|might|if|suffice|waived|not)\b/i.test(
+            line,
+          ) &&
+          (scopedSection ||
+            /\b(?:years?|months?)\s+(?:of|in|with|as)\s+\w/i.test(line)),
         preferred: preferred && !mixed,
         evidence: {
           ...e,
@@ -198,7 +214,13 @@ export function experienceResults(
     const thresholds = new Set(
       group.map((r) => r.months).filter((n) => n !== null),
     );
-    const months = group[0].months;
+    const [months] = thresholds;
+    const unresolved = group.filter((r) => r.months === null);
+    const missedIndependentMinimum =
+      months !== undefined &&
+      p.experienceYears !== null &&
+      p.experienceYears * 12 < months &&
+      unresolved.every((r) => r.independentScoped);
     if (thresholds.size > 1)
       results.push({
         ...common,
@@ -208,8 +230,8 @@ export function experienceResults(
           "The listing gives different experience minimums. Verify which applies.",
       });
     else if (
-      months === null ||
-      group.some((r) => r.months === null) ||
+      months === undefined ||
+      (unresolved.length > 0 && !missedIndependentMinimum) ||
       p.experienceYears === null
     )
       results.push({

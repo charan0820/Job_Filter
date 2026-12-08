@@ -14,6 +14,7 @@ import {
 import { mentions, escapePattern } from "./skills";
 import { readableDescription } from "../extraction";
 import { experienceResults } from "./experience";
+import { countryNames } from "./countries";
 
 interface Claim {
   e: Evidence;
@@ -86,6 +87,7 @@ function structuredAmount(text: string): number | undefined {
 }
 function pay(profile: CandidateProfile, lines: Claim[]): Outcome {
   const amounts: Claim[] = [],
+    missingCurrency: Claim[] = [],
     paid: Claim[] = [],
     unpaid: Claim[] = [],
     uncertain: Claim[] = [];
@@ -100,7 +102,7 @@ function pay(profile: CandidateProfile, lines: Claim[]): Outcome {
       continue;
     if (
       t.includes("?") ||
-      /\b(?:may|might|conditional|performance[- ](?:based|dependent)|up to|commission.only|not guaranteed|no (?:pay|stipend|salary) (?:information|details|disclos\w*)|(?:previously|formerly) unpaid)\b/i.test(
+      /\b(?:may|might|if|subject to|contingent|conditional|performance[- ](?:based|dependent)|up to|commission.only|not guaranteed|no (?:pay|stipend|salary) (?:information|details|disclos\w*)|(?:previously|formerly) unpaid)\b/i.test(
         t,
       )
     ) {
@@ -130,6 +132,14 @@ function pay(profile: CandidateProfile, lines: Claim[]): Outcome {
           ? Number(match[1].replaceAll(",", ""))
           : undefined;
     if (amount !== undefined) (amount > 0 ? amounts : unpaid).push(c);
+    const stipend =
+      /^stipend\s*:\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*(?:\/|per\s+)(?:month|week|hour|year)\.?$/i.exec(
+        t,
+      );
+    if (stipend) {
+      const positive = /[1-9]/.test(stipend[1] + (stipend[2] ?? ""));
+      (positive ? missingCurrency : unpaid).push(c);
+    }
     if (
       /\b(?:unpaid|no (?:pay|stipend|salary)|without (?:pay|a stipend)|not (?:a |an )?paid|zero[- ]pay|stipend provided\s*:\s*no)\b/i.test(
         t,
@@ -144,12 +154,15 @@ function pay(profile: CandidateProfile, lines: Claim[]): Outcome {
     )
       paid.push(c);
   }
-  if (unpaid.length && (amounts.length || paid.length))
+  if (
+    unpaid.length &&
+    (amounts.length || paid.length || missingCurrency.length)
+  )
     return out(
       "unknown",
       "PAY_CONFLICTING",
       "The listing makes both paid and unpaid claims.",
-      [...unpaid, ...paid, ...amounts],
+      [...unpaid, ...paid, ...amounts, ...missingCurrency],
     );
   if (unpaid.length)
     return out(
@@ -165,6 +178,14 @@ function pay(profile: CandidateProfile, lines: Claim[]): Outcome {
       "Positive compensation is disclosed for this role.",
       amounts,
     );
+  if (missingCurrency.length && profile.compensation === "amount_required")
+    return out(
+      "unknown",
+      "PAY_CURRENCY_UNSPECIFIED",
+      "The stipend has a figure and pay period. Its currency is unspecified.",
+      missingCurrency,
+    );
+  paid.push(...missingCurrency);
   if (paid.length)
     return profile.compensation === "must_be_paid"
       ? out("pass", "PAY_CONFIRMED", "The listing confirms pay.", paid)
@@ -209,6 +230,11 @@ function modes(lines: Claim[]) {
 }
 function location(p: CandidateProfile, lines: Claim[]): Outcome {
   const cities: { v: string; c: Claim }[] = [];
+  const coarse: Claim[] = [];
+  const accepted = p.location.map(clean);
+  let unresolvedAlternative = false;
+  const countryName = (v: string) =>
+    countryNames.has(v) || countryNames.has(v.replace(/\band\b/g, "&"));
   for (const c of lines) {
     const match = c.text.match(
       /^(?:work location|location|assigned location|assignment (?:may be|is)|possible (?:assignments|locations))\s*:?\s+(.+)$/i,
@@ -219,15 +245,59 @@ function location(p: CandidateProfile, lines: Claim[]): Outcome {
         : c.e.field === "description"
           ? match?.[1]
           : undefined;
-    if (text)
-      for (const city of text
-        .split(/\s*(?:,|\bor\b|\band\b|\n)\s*/i)
-        .filter(Boolean))
-        cities.push({ v: clean(city.replace(/[.!]$/, "")), c });
+    if (!text) continue;
+    const countryField = /\.addressCountry(?:\.name)?$/.test(c.e.path);
+    const whole = clean(text.replace(/[.!]$/, ""));
+    const groups = whole.split(/\s*\bor\b\s*/);
+    for (const group of groups) {
+      const tokens =
+        countryField || countryName(group)
+          ? [group]
+          : group.split(/\s*(?:,|\band\b)\s*/);
+      let hasCity = false,
+        hasCountry = false;
+      for (const v of tokens.filter(Boolean)) {
+        if ((countryField || countryName(v)) && !accepted.includes(v)) {
+          coarse.push(c);
+          hasCountry = true;
+        } else {
+          cities.push({ v, c });
+          hasCity = true;
+        }
+      }
+      if (hasCountry && !hasCity && groups.length > 1)
+        unresolvedAlternative = true;
+      if (
+        hasCountry &&
+        hasCity &&
+        /^(?:assignment may be|possible (?:assignments|locations))\b/i.test(
+          c.text,
+        )
+      )
+        unresolvedAlternative = true;
+    }
   }
-  const accepted = p.location.map(clean);
   const hits = cities.filter((entry) => accepted.includes(entry.v));
-  const evidence = cities.map((entry) => entry.c);
+  const evidence = [...new Set([...cities.map((entry) => entry.c), ...coarse])];
+  // Distinct structured addresses are alternative assignments. A country
+  // qualifier on the same explicit city is just supporting context.
+  const separateCountryAssignment = coarse.some(
+    (c) =>
+      c.e.path.startsWith("jobLocation[") &&
+      cities.some(
+        (city) => city.c.e.path.startsWith("jobLocation[") && city.c !== c,
+      ),
+  );
+  if (
+    coarse.length &&
+    (!cities.length || unresolvedAlternative || separateCountryAssignment)
+  )
+    return out(
+      "unknown",
+      "LOCATION_COUNTRY_ONLY",
+      "A country is given for at least one possible assignment. Its city still needs verification.",
+      evidence,
+    );
   if (cities.length && hits.length === cities.length)
     return out(
       "pass",
@@ -420,8 +490,60 @@ function assess(
       .replace(/^employment type\s*:\s*/, "")
       .replace(/[_-]/g, " ")
       .replace(/^intern$/, "internship");
-  const values = ev.map((c) => normalize(c.text)),
-    hits = values.filter((v) => p.employment.map(normalize).includes(v));
+  const prose = lines.filter(
+    (c) => c.e.field === "description" || c.e.field === "employment",
+  );
+  const statedFullTime = prose.filter((c) =>
+    /^(?:this (?:role|position) is|this is|initially|currently|starts? as|begins? as)\s+(?:(?:a|an|paid)\s+)*full[- ]time contract\b/i.test(
+      c.text,
+    ),
+  );
+  const values = ev.map((c) => normalize(c.text));
+  if (statedFullTime.length) {
+    values.push("full time contract");
+    ev.push(...statedFullTime);
+  }
+  const accepted = p.employment.map(normalize);
+  const hits = values.filter(
+    (v) =>
+      accepted.includes(v) ||
+      (v === "full time contract" &&
+        accepted.some((a) => a === "full time" || a === "contract")),
+  );
+  const contract = prose.filter((c) =>
+    /\b(?:initial(?:ly)?|starts? as|begins? as|starting as)\b[^.!?;]{0,40}\bcontract\b/i.test(
+      c.text,
+    ),
+  );
+  const conversion = prose.filter((c) =>
+    /\b(?:convert(?:s|ing)?|conversion|transition|potential|possibility|opportunity)\b[^.!?;]{0,50}\bfull[- ]time\b|\bfull[- ]time\s+(?:conversion|transition)\b/i.test(
+      c.text,
+    ),
+  );
+  const explicitFullTimeContract = values.includes("full time contract");
+  if (
+    !explicitFullTimeContract &&
+    values.some((v) => /\bfull time\b/.test(v)) &&
+    contract.length &&
+    conversion.length
+  )
+    return out(
+      "unknown",
+      "EMPLOYMENT_CONVERSION_CONFLICT",
+      "The listing describes an initial contract and possible future full-time employment. Verify the current terms.",
+      [...ev, ...contract, ...conversion],
+    );
+  if (
+    !hits.length &&
+    accepted.some((a) => a === "full time" || a === "part time") &&
+    values.some((v) => v === "contract")
+  )
+    return out(
+      "unknown",
+      "EMPLOYMENT_UNKNOWN",
+      "Contract status alone does not specify the working hours.",
+      ev,
+    );
   if (!values.length || (hits.length > 0 && hits.length < values.length))
     return out(
       "unknown",

@@ -69,6 +69,6 @@ Desktop Chrome for Testing was exercised with synthetic listings and a 20-postin
 - [Decision rules and fixture contribution guide](docs/decision-rules.md)
 - [Permissions, data lifecycle and input limits](docs/privacy.md)
 - [Verification results and remaining gaps](docs/verification.md)
-- [20-listing benchmark results](docs/benchmarks/2026-12-08/README.md) and [repeat-run protocol](docs/benchmark.md)
+- [20-listing benchmark results](docs/benchmarks/2026-12-08/README.md) and [repeat-run protocol](docs/benchmark.md), plus the [matcher update comparison](docs/benchmarks/2026-12-08/matcher-update.md)
 
 **Git checkpoint.** After reviewing the verification report and local diff, this milestone is ready for the owner's push decision. Remote pushes, publication and deployment require separate authorization.
