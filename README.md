@@ -18,6 +18,8 @@ In desktop Chrome, open `chrome://extensions`, enable **Developer mode**, choose
 3. Check the fields, make corrections, then select **Evaluate listing**. Inspect the most important reason, compensation, location and evidence. Switch back to the source tab as needed. Refreshing or closing the worksheet discards its draft.
 4. Use **Review another listing** to paste new text or use the toolbar on another site. The saved profile is reused. **Edit profile → Clear saved profile** deletes it after confirmation.
 
+When pasting a description, you can enter the job title and employer separately if the posting displays them above the description. Labelled lines such as `Position title:` and `Company:` also fill the review fields. The worksheet keeps the original text available when you edit a field.
+
 For a quick manual test, use the demo profile and paste the following:
 
 ```text

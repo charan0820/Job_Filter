@@ -22,7 +22,11 @@ export function manual(
   const labels: Record<string, Field> = {
     title: "title",
     "job title": "title",
+    "position title": "title",
+    "job role": "title",
     employer: "employer",
+    company: "employer",
+    "company name": "employer",
     location: "location",
     "work location": "location",
     "work mode": "workMode",

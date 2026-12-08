@@ -155,6 +155,31 @@ try {
   await page.reload();
   await page.getByRole("heading", { name: "Paste a listing" }).waitFor();
   assert.deepEqual(await storage(), data);
+  const pasted =
+    "Company: Original Works\nWork location: Hyderabad\nPaid internship.";
+  await page.getByLabel("Listing text").fill(pasted);
+  await page.getByLabel("Job title (optional)").fill("Backend Engineer");
+  await page.getByLabel("Employer (optional)").fill("Revised Works");
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  assert.equal(await page.getByLabel("Listing text").inputValue(), pasted);
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  const titleRow = page
+    .locator(".edit-row")
+    .filter({ has: page.getByLabel("Job title", { exact: true }) });
+  await titleRow.getByText("Edited", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByLabel("Employer", { exact: true }).inputValue(),
+    "Revised Works",
+  );
+  await page.getByText("Original employer", { exact: true }).click();
+  await page.getByText("Original Works", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page.getByRole("heading", { name: "Meets requirements" }).waitFor();
+  await page.reload();
+  assert.deepEqual(await storage(), data);
   console.log(
     "PASS profile creation, résumé decisions, manual evaluation, evidence, reload, storage minimization",
   );
@@ -384,11 +409,9 @@ try {
       ["Stipend: 18,000/Month."],
     ],
   ]) {
-    const row = page
-      .locator(".result-row")
-      .filter({
-        has: page.getByRole("heading", { name: criterion, exact: true }),
-      });
+    const row = page.locator(".result-row").filter({
+      has: page.getByRole("heading", { name: criterion, exact: true }),
+    });
     assert.ok(
       (await row.locator(".row-title strong").innerText()).includes(status),
     );

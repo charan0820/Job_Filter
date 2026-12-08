@@ -44,6 +44,24 @@ test("malformed and missing data offer selection or manual fallback", () => {
   });
   expect(manual("Manual listing").evidence[0].excerpt).toBe("Manual listing");
 });
+test("labelled pasted headings retain line evidence", () => {
+  const text = "Position title: Backend Engineer\nCompany name: Example Works";
+  const listing = manual(text);
+  expect(listing.values).toEqual({
+    description: text,
+    title: "Backend Engineer",
+    employer: "Example Works",
+  });
+  expect(listing.evidence.map((e) => e.path)).toEqual([
+    "description",
+    "line 1",
+    "line 2",
+  ]);
+});
+test("unlabelled and ambiguous headings stay in the original text", () => {
+  const text = "Backend Engineer\nExample Works\nCompany: One\nEmployer: Two";
+  expect(manual(text).values).toEqual({ description: text });
+});
 test("HTML stays inert and original field survives conversion", () => {
   const html =
     '<p>Paid internship</p><script>doSomething()</script><img onerror="untrusted">';

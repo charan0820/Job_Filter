@@ -58,32 +58,61 @@ function editProfile() {
     else paste();
   });
 }
-function begin(raw: RawListingCapture) {
+function begin(
+  raw: RawListingCapture,
+  edits: Partial<Record<Field, string>> = {},
+) {
   listing = raw;
-  corrections = {};
+  corrections = edits;
   review();
 }
-function paste(message = "") {
+function paste(message = "", draft = { text: "", title: "", employer: "" }) {
   screen(
     "Paste a listing",
-    "Paste the listing text, then review the fields before evaluating.",
+    "Paste the listing. If the title or employer appears separately on the job page, you can enter it here.",
   );
   const input = el("textarea");
   input.rows = 10;
   input.placeholder = "Up to 64,000 characters";
+  input.value = draft.text;
+  const title = el("input");
+  const employer = el("input");
+  title.value = draft.title;
+  employer.value = draft.employer;
+  title.maxLength = employer.maxLength = MAX_TEXT;
   app.append(
     label("Listing text", input),
+    label("Job title (optional)", title),
+    label("Employer (optional)", employer),
     group(
       action(
         "Review listing",
         () => {
           const raw = manual(input.value);
+          const edits: Partial<Record<Field, string>> = {};
+          for (const [key, value] of [
+            ["title", title.value],
+            ["employer", employer.value],
+          ] as const) {
+            if (value.trim() && value.trim() !== raw.values[key])
+              edits[key] = value.trim();
+          }
           warnings = [];
-          begin(raw);
+          begin(raw, edits);
         },
         true,
       ),
-      action("Edit profile", editProfile),
+      action("Edit profile", () => {
+        const draft = {
+          text: input.value,
+          title: title.value,
+          employer: employer.value,
+        };
+        profileForm(profile, (p) => {
+          profile = p;
+          paste("", draft);
+        });
+      }),
       action("Try a sample", sample),
     ),
   );
@@ -169,6 +198,27 @@ function review() {
     };
     const row = el("section", undefined, "edit-row");
     row.append(label(fieldNames[field], input), state);
+    if (
+      (listing.source === "manual_text" ||
+        listing.source === "selected_text") &&
+      (field === "title" || field === "employer") &&
+      !original
+    ) {
+      const hint = el(
+        "small",
+        field === "title"
+          ? "Enter the listed title if available. It helps check target and excluded roles."
+          : "Enter the organization named on the listing if available.",
+      );
+      hint.id = "missing-" + field;
+      const updateHint = () => {
+        hint.hidden = !!input.value.trim();
+      };
+      updateHint();
+      input.addEventListener("input", updateHint);
+      input.setAttribute("aria-describedby", hint.id);
+      row.append(hint);
+    }
     if (original)
       row.append(
         details(
