@@ -1,5 +1,6 @@
 import {
   clean,
+  academicFilters,
   filters,
   plainRecord,
   type CandidateProfile,
@@ -15,6 +16,9 @@ export function emptyProfile(): CandidateProfile {
       compensation: "ignored",
       employment: "ignored",
       experience: "ignored",
+      degree: "ignored",
+      graduationYear: "ignored",
+      cgpa: "ignored",
     },
     target: [],
     excluded: [],
@@ -23,6 +27,9 @@ export function emptyProfile(): CandidateProfile {
     compensation: "any",
     employment: [],
     experienceYears: null,
+    degree: [],
+    graduationYear: null,
+    cgpa: null,
     remoteAnywhere: false,
     skills: [],
   };
@@ -58,7 +65,9 @@ export function parseProfile(input: unknown): CandidateProfile {
     "workMode",
     "employment",
     "skills",
+    "degree",
   ] as const) {
+    if (key === "degree" && input.degree === undefined) continue;
     const items = input[key];
     if (
       !Array.isArray(items) ||
@@ -103,6 +112,28 @@ export function parseProfile(input: unknown): CandidateProfile {
     };
   }
   p.remoteAnywhere = input.remoteAnywhere;
+  const year = input.graduationYear,
+    cgpa = input.cgpa;
+  if (year !== undefined && year !== null) {
+    if (
+      typeof year !== "number" ||
+      !Number.isInteger(year) ||
+      year < 1900 ||
+      year > 2100
+    )
+      throw Error("Enter a graduation year between 1900 and 2100.");
+    p.graduationYear = year;
+  }
+  if (cgpa !== undefined && cgpa !== null) {
+    if (
+      typeof cgpa !== "number" ||
+      !Number.isFinite(cgpa) ||
+      cgpa < 0 ||
+      cgpa > 10
+    )
+      throw Error("Enter a CGPA between 0 and 10.");
+    p.cgpa = cgpa;
+  }
   const years = input.experienceYears;
   if (years !== undefined && years !== null) {
     if (
@@ -119,6 +150,12 @@ export function parseProfile(input: unknown): CandidateProfile {
   if (p.workMode.some((v) => !["remote", "hybrid", "on-site"].includes(v)))
     throw Error("Choose a supported work arrangement.");
   for (const key of filters) {
+    if (
+      academicFilters.some((k) => k === key) &&
+      input.modes[key] === undefined &&
+      input[key] === undefined
+    )
+      continue;
     // Profiles saved before experience tracking have neither field.
     const mode =
       key === "experience" &&
@@ -134,7 +171,9 @@ export function parseProfile(input: unknown): CandidateProfile {
         ? p.compensation === "any"
         : key === "experience"
           ? p.experienceYears === null
-          : !p[key].length)
+          : key === "graduationYear" || key === "cgpa"
+            ? p[key] === null
+            : !p[key].length)
     )
       throw Error("Set a value for " + key + " or choose Ignore.");
     p.modes[key] = mode;

@@ -47,7 +47,31 @@ export function profileForm(
         p.modes[key] = mode.value as Mode;
       };
       section.append(label(names[key] + " priority", mode));
-      if (key === "experience") {
+      if (key === "graduationYear" || key === "cgpa") {
+        const input = el("input"),
+          year = key === "graduationYear";
+        input.type = "number";
+        input.min = year ? "1900" : "0";
+        input.max = year ? "2100" : "10";
+        input.step = year ? "1" : "any";
+        input.value = p[key]?.toString() ?? "";
+        input.oninput = () => {
+          p[key] = input.value === "" ? null : input.valueAsNumber;
+        };
+        section.append(
+          label(
+            year ? "Actual or expected graduation year" : "Your CGPA out of 10",
+            input,
+          ),
+        );
+        if (!year)
+          section.append(
+            el(
+              "small",
+              "Leave blank and choose Ignore for other grading scales.",
+            ),
+          );
+      } else if (key === "experience") {
         const years = el("input");
         years.type = "number";
         years.min = "0";
@@ -137,6 +161,13 @@ export function profileForm(
             .filter(Boolean);
         };
         section.append(label(names[key] + " (comma-separated)", input));
+        if (key === "degree")
+          section.append(
+            el(
+              "small",
+              "Enter degree names such as B.Tech, B.Sc or MCA. Check branch and completion requirements separately.",
+            ),
+          );
       }
       if (key === "location") {
         const box = el("input");

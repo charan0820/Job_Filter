@@ -2,6 +2,20 @@
 
 Job Lens is a local Chrome extension for reviewing job listings against a saved candidate profile. It separates mandatory compatibility, technical mentions, preference alignment and missing information. Open each requirement to inspect the exact listing evidence.
 
+## Academic eligibility
+
+In **Edit profile**, set Degrees, Graduation year and CGPA individually to Mandatory, Preferred or Ignore. All three start on Ignore. Enter degree names separated by commas, your actual or expected graduation year and your CGPA out of 10. A mandatory check with missing evidence leads to **Needs verification** unless another requirement fails.
+
+Try a listing with these lines in a single review or bulk import.
+
+~~~text
+Degree: B.E. / B.Tech
+Eligible batches: 2025–2027
+Minimum CGPA: 7.5/10
+~~~
+
+The degree check compares named credentials. Confirm branch, completion status and equivalent qualifications separately. Job Lens treats unscaled CGPA cutoffs above 4 through 10 as ten-point scores. It leaves lower unscaled cutoffs, percentages and other scales for verification. Explicit employer preferences appear under preference alignment.
+
 ## Import multiple listings
 
 Choose **Import multiple listings** in the popup and paste up to 50 jobs. Job Lens recognizes linked cards in some rich clipboard formats from LinkedIn, Naukri and Internshala. Check the detected boundaries, titles and links. If your browser copies plain text, put each posting URL on a separate line and separate jobs with a line containing only `---`. Add labels such as `Title:`, `Company:`, `Location:` and `Stipend:` where needed. Choose **Preview listings**, select the jobs you want and save them to **Opportunities**. These boards are never scanned automatically.

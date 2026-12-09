@@ -349,6 +349,9 @@ function resultRow(r: FilterResult) {
   return row;
 }
 const questions: Record<Filter, string> = {
+  degree: "Which degrees and specializations are accepted?",
+  graduationYear: "Which graduation batches are eligible?",
+  cgpa: "What minimum CGPA and grading scale apply?",
   target: "What are the primary responsibilities?",
   excluded: "Which role category best describes this position?",
   location: "Can you confirm the assigned work location?",
@@ -363,8 +366,7 @@ function results() {
   const r = evaluate(profile ?? emptyProfile(), { ...listing, corrections });
   const onlyEmployerPreference =
     !r.hardFilters.length &&
-    profile?.modes.experience === "required" &&
-    r.preferences.some((x) => x.filter === "experience");
+    r.preferences.some((x) => profile?.modes[x.filter] === "required");
   const titles = {
     meets_requirements: "Meets requirements",
     needs_verification: "Needs verification",
@@ -380,7 +382,7 @@ function results() {
       (r.hardFilters.length
         ? "All configured mandatory requirements pass."
         : onlyEmployerPreference
-          ? "The listing describes experience as a preference. See Preference alignment for details."
+          ? "The listing describes these criteria as preferences. See Preference alignment for details."
           : "Set mandatory criteria in your profile to receive a compatibility verdict."),
   );
   app.append(

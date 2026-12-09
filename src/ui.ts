@@ -90,4 +90,7 @@ export const names = {
   compensation: "Compensation",
   employment: "Employment type",
   experience: "Professional experience",
+  degree: "Degrees",
+  graduationYear: "Graduation year",
+  cgpa: "CGPA",
 };

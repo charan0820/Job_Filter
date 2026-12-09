@@ -53,6 +53,37 @@ try {
   console.log(
     "PASS local rich-paste import, selection, tracking removal, no requests",
   );
+  await page.goto(root + "review.html#profile");
+  for (const name of ["Degrees", "Graduation year", "CGPA"])
+    await page.getByLabel(name + " priority").selectOption("required");
+  await page.getByLabel("Degrees (comma-separated)").fill("B.Tech");
+  await page.getByLabel("Actual or expected graduation year").fill("2026");
+  await page.getByLabel("Your CGPA out of 10").fill("7.8");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByLabel("Listing text").waitFor();
+  await page
+    .getByLabel("Listing text")
+    .fill("Degree: B.Tech\nBatch: 2026\nMinimum CGPA: 8");
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page
+    .getByRole("heading", { name: "Incompatible", exact: true })
+    .waitFor();
+  await page.getByText("required · ACADEMIC_OUTSIDE").waitFor();
+  await page.goto(root + "review.html#import");
+  await page.reload();
+  await page
+    .getByLabel("Listing text")
+    .fill(
+      "Title: Dev\nDegree: B.Tech\nBatch: 2026\nMinimum CGPA: 7\n---\nTitle: Analyst\nDegree: MCA\nBatch: 2026\nMinimum CGPA: 7",
+    );
+  await page.getByText("Preview listings").click();
+  await page.getByText("Meets requirements", { exact: true }).waitFor();
+  await page.getByText("Incompatible", { exact: true }).waitFor();
+  await page.goto(root + "opportunities.html");
+  console.log("PASS persisted academic criteria and bulk verdicts");
   if (process.argv.includes("--live")) {
     const feed = await browser.newPage();
     await feed.goto("https://remoteok.com/api", { timeout: 30000 });

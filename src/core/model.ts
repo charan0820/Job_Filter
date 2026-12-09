@@ -39,6 +39,7 @@ export type CaptureResult =
   | { kind: "ambiguous"; listings: RawListingCapture[]; warnings: string[] }
   | { kind: "failed"; reason: string };
 export type Mode = "required" | "preferred" | "ignored";
+export const academicFilters = ["degree", "graduationYear", "cgpa"] as const;
 export const filters = [
   "target",
   "excluded",
@@ -47,6 +48,7 @@ export const filters = [
   "compensation",
   "employment",
   "experience",
+  ...academicFilters,
 ] as const;
 export type Filter = (typeof filters)[number];
 export interface CandidateProfile {
@@ -60,6 +62,9 @@ export interface CandidateProfile {
   minimumPay?: { amount: number; currency: string; period: "month" | "year" };
   employment: string[];
   experienceYears: number | null;
+  degree: string[];
+  graduationYear: number | null;
+  cgpa: number | null;
   remoteAnywhere: boolean;
   skills: string[];
 }
