@@ -119,7 +119,11 @@ function paint() {
       head,
       el(
         "p",
-        [values.employer, values.location, new URL(j.url).hostname]
+        [
+          values.employer,
+          values.location,
+          j.url ? new URL(j.url).hostname : "Manual entry",
+        ]
           .filter(Boolean)
           .join(" · "),
       ),
@@ -155,12 +159,16 @@ function paint() {
           "Review evidence",
           "review.html#opportunity/" + encodeURIComponent(j.id),
         ),
-        link(
-          new URL(j.url).pathname.replace(/\/$/, "").endsWith("/jobs")
-            ? "Open source results"
-            : "Open original posting",
-          j.url,
-        ),
+        ...(j.url
+          ? [
+              link(
+                new URL(j.url).pathname.replace(/\/$/, "").endsWith("/jobs")
+                  ? "Open source results"
+                  : "Open original posting",
+                j.url,
+              ),
+            ]
+          : []),
         ...(j.apply && j.apply !== j.url
           ? [link("Open application", j.apply)]
           : []),
@@ -205,7 +213,7 @@ function paint() {
         "p",
         jobs.length
           ? "No opportunities match this filter."
-          : "No opportunities yet. Enable discovery on the local careers pilot, then visit its job listings.",
+          : "No opportunities yet. Evaluate a listing and choose Save to Opportunities, or enable discovery on the local careers pilot.",
       ),
     );
 }

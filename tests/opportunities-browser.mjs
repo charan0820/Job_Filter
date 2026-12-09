@@ -4,7 +4,9 @@ import { mkdtemp, cp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { chromium } from "playwright";
 import { startPilot } from "../scripts/pilot.mjs";
-const server = await startPilot();
+const server = process.argv.includes("--reuse-pilot")
+  ? undefined
+  : await startPilot();
 let browser;
 const fixtureExtension = await mkdtemp(join(tmpdir(), "job-lens-test-"));
 const profileDir = await mkdtemp(join(tmpdir(), "job-lens-browser-"));
@@ -192,6 +194,59 @@ try {
   dashboard.once("dialog", (d) => d.accept());
   await dashboard.getByRole("button", { name: "Clear opportunities" }).click();
   await dashboard.getByText(/No opportunities yet/).waitFor();
+  await dashboard.getByLabel("Show", { exact: true }).selectOption("all");
+  const manual = await browser.newPage();
+  async function evaluatePaste() {
+    await manual.goto("about:blank");
+    await manual.goto(root + "review.html#paste");
+    await manual
+      .getByLabel("Listing text")
+      .fill("Company: Pilot Works\nPaid internship.");
+    await manual.getByLabel("Job title (optional)").fill("Backend Intern");
+    await manual
+      .getByRole("button", { name: "Review listing", exact: true })
+      .click();
+    await manual.getByRole("button", { name: "Evaluate listing" }).click();
+  }
+  await evaluatePaste();
+  const address = manual.getByLabel("Original posting URL (optional)");
+  const save = manual.getByRole("button", {
+    name: "Save to Opportunities",
+    exact: true,
+  });
+  await address.fill("javascript:alert(1)");
+  await save.click();
+  await manual.getByText(/Enter a complete HTTP/).waitFor();
+  assert.equal(await dashboard.locator("article").count(), 0);
+  await address.fill("https://example.org/jobs/42?utm_source=test");
+  await save.click();
+  await manual.getByText("Saved to Opportunities.", { exact: true }).waitFor();
+  const saved = dashboard
+    .locator("article")
+    .filter({ hasText: "Backend Intern" });
+  await saved.getByText(/Rank .*Saved/).waitFor();
+  await saved.getByText("Track application").click();
+  await saved
+    .getByLabel("Application status", { exact: true })
+    .selectOption("Applied");
+  await saved.getByText(/Rank .*Applied/).waitFor();
+  await evaluatePaste();
+  await address.fill("https://example.org/jobs/42");
+  await save.click();
+  await manual.getByText("Review saved opportunity").waitFor();
+  assert.equal(await dashboard.locator("article").count(), 1);
+  await saved.getByText(/Rank .*Applied/).waitFor();
+  await evaluatePaste();
+  await save.click();
+  await manual.getByText("Saved to Opportunities.", { exact: true }).waitFor();
+  await dashboard.getByText(/Manual entry/).waitFor();
+  await evaluatePaste();
+  await save.click();
+  await manual.getByText("Review saved opportunity").waitFor();
+  assert.equal(await dashboard.locator("article").count(), 2);
+  console.log(
+    "PASS manual saves with and without URLs, invalid links, duplicate protection and Applied status",
+  );
   const unavailable = await browser.newPage();
   await unavailable.addInitScript(() => {
     Object.defineProperty(window, "indexedDB", {
@@ -207,7 +262,7 @@ try {
   );
 } finally {
   await browser?.close();
-  await new Promise((ok) => server.close(ok));
+  if (server) await new Promise((ok) => server.close(ok));
   await rm(fixtureExtension, { recursive: true, force: true });
   await rm(profileDir, { recursive: true, force: true, maxRetries: 3 });
 }

@@ -42,7 +42,7 @@ Build and reload the unpacked extension. Run `npm run pilot` and open [the local
 
 1. Open **Opportunities** from the popup to see the discovered cards. Visit the backend posting to supply the details missing from its card. The dashboard updates its existing row.
 2. Expand **Why this rank** to inspect the tie-breakers. Mandatory verdict comes first, followed by confirmed preferences, target role, skill overlap, location and work arrangement, and compensation. Salary sort compares disclosed structured lower bounds within currency and pay-period groups.
-3. Select **Review evidence** to use the worksheet. **Save corrections to opportunity** updates its stored evidence overlay and rank. Ordinary paste and capture worksheets remain temporary.
+3. Select **Review evidence** to use the worksheet. **Save corrections to opportunity** updates the saved edits and rank. For jobs on other sites, capture or paste a listing, evaluate it, then choose **Save to Opportunities**. Check the optional original posting URL before saving. A repeated URL opens the existing record for review. Without a URL, Job Lens checks for the same captured fields, title and employer edits. Unsaved worksheets stay temporary.
 4. Expand **Track application** to record progress or mark a posting closed. Application progress survives closure, profile edits and browser restarts. Use **Delete opportunity** for one record or **Clear opportunities** for the whole list. Disabling discovery stops collection and preserves saved records.
 
 The pilot serves synthetic listings. LinkedIn, Indeed and Naukri currently use the manual workflow. A live adapter requires an authorized origin, agreed routes and a comparison of visible postings with discovered records.
@@ -58,7 +58,7 @@ The pilot serves synthetic listings. LinkedIn, Indeed and Naukri currently use t
 | `npm run build` | Type-check and build the packaged extension. |
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
-| `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. Stop the standalone pilot first so port 41739 is available. |
+| `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |
 
 The browser suite uses Chrome's extension debugging protocol to load the local build and invoke the real toolbar action. The debug flag applies only to that disposable test process.
 

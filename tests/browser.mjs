@@ -163,6 +163,10 @@ try {
   assert.equal(await page.locator("main script, main [onerror]").count(), 0);
   await page.getByRole("button", { name: "Evaluate listing" }).click();
   await page.getByRole("heading", { name: "Meets requirements" }).waitFor();
+  assert.equal(
+    await page.getByLabel("Original posting URL (optional)").inputValue(),
+    "",
+  );
   await page.getByText("View evidence", { exact: true }).first().click();
   assert.ok((await page.locator("blockquote:visible").count()) > 0);
   await page.reload();

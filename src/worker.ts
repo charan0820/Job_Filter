@@ -89,6 +89,86 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !msg || typeof msg !== "object")
     return;
   const internal = sender.url?.startsWith(chrome.runtime.getURL(""));
+  if (
+    msg.type === "save-listing" &&
+    internal &&
+    new URL(sender.url!).pathname === "/review.html"
+  ) {
+    serial(async () => {
+      const { capture, corrections } = msg;
+      if (
+        !capture ||
+        !["manual_text", "selected_text", "json_ld"].includes(capture.source) ||
+        !plainRecord(capture.values) ||
+        !Array.isArray(capture.evidence) ||
+        !plainRecord(corrections) ||
+        Object.entries(corrections).some(
+          ([field, value]) =>
+            !fields.includes(field as Field) ||
+            typeof value !== "string" ||
+            value.length > MAX_TEXT,
+        )
+      )
+        throw Error("Invalid worksheet.");
+      let url = "";
+      let identity = JSON.stringify([
+        capture.values,
+        corrections.title,
+        corrections.employer,
+      ]);
+      if (msg.url) {
+        if (
+          typeof msg.url !== "string" ||
+          msg.url.length > 4096 ||
+          !/^https?:\/\//i.test(msg.url)
+        )
+          throw Error(
+            "Enter a complete HTTP or HTTPS posting URL or leave it blank.",
+          );
+        const address = new URL(msg.url);
+        if (address.username || address.password)
+          throw Error("Remove credentials from the posting URL.");
+        url = address.href;
+        for (const key of [...address.searchParams.keys()])
+          if (/^utm_/i.test(key)) address.searchParams.delete(key);
+        identity = address.href;
+      }
+      const hash = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(identity),
+      );
+      const id =
+        "manual:" +
+        Array.from(new Uint8Array(hash), (b) =>
+          b.toString(16).padStart(2, "0"),
+        ).join("");
+      const { screen } = await screener();
+      let storedId = id;
+      let existing = false;
+      await mutate(
+        id,
+        (old) => {
+          if (old) {
+            existing = true;
+            storedId = old.id;
+            return old;
+          }
+          const job = merge(
+            undefined,
+            { id, url, capture, detail: false },
+            Date.now(),
+          );
+          job.status = "Saved";
+          job.corrections = corrections as typeof job.corrections;
+          return screen(job);
+        },
+        url,
+      );
+      if (!existing) notifyDashboard("updated");
+      return { ok: true, id: storedId, existing };
+    }).then(reply, (e) => reply({ error: String(e) }));
+    return true;
+  }
   if (internal && msg.type === "edit-opportunity") {
     serial(async () => {
       if (msg.action === "clear") {

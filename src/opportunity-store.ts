@@ -95,7 +95,9 @@ export async function mutate(
             const [match] = byUrl.result;
             apply(
               byUrl.result.length === 1 &&
-                (id.includes("|url:") ||
+                (id.startsWith("manual:") ||
+                  id.includes("|url:") ||
+                  (match.id.startsWith("manual:") && !match.sourceKey) ||
                   (match.id.includes("|url:") && !match.sourceKey))
                 ? match
                 : undefined,

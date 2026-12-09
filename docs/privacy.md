@@ -6,6 +6,8 @@ The popup binds manual capture to the originating tab ID and SHA-256 digest of t
 
 Chrome local storage holds the validated profile and discovery enable setting. Profile deletion removes its key and triggers a new evaluation of saved opportunities. IndexedDB holds discovered job evidence, posting links, derived evaluations, explicit corrections and tracking information. Closing an ordinary worksheet discards the draft. A linked worksheet reopens its saved record and discards unsaved edits. Résumé files and suggestions are temporary. Accepted skill mentions persist with the saved profile. Opportunity deletion is independent of profile deletion.
 
+Choosing **Save to Opportunities** on an evaluated worksheet stores the captured listing, corrections and optional posting link locally. Check the link before saving because the original address can include query parameters. A repeated save preserves the existing record and application status.
+
 JSON-LD is parsed as data. Plain-text descriptions and evidence are rendered with DOM text APIs. The manifest blocks outbound connections and remote scripts. Extension code does not log user inputs. The website may make its own requests independently.
 
 ## Bounds and failure handling

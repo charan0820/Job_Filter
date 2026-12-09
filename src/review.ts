@@ -31,6 +31,55 @@ let listing: RawListingCapture | undefined;
 let corrections: Partial<Record<Field, string>> = {};
 let warnings: string[] = [];
 let opportunityId: string | undefined;
+let postingUrl = "";
+function offerSave(raw: RawListingCapture) {
+  if (opportunityId || raw.source === "sample") return;
+  const section = el("section", undefined, "setting");
+  const url = el("input");
+  url.type = "url";
+  url.maxLength = 4096;
+  url.placeholder = "https://…";
+  url.value = postingUrl;
+  url.oninput = () => {
+    postingUrl = url.value;
+  };
+  section.append(
+    el("h2", "Track this listing"),
+    label("Original posting URL (optional)", url),
+    action("Save to Opportunities", async () => {
+      const result = await chrome.runtime.sendMessage({
+        type: "save-listing",
+        capture: raw,
+        corrections,
+        url: url.value.trim(),
+      });
+      if (!result?.ok)
+        throw Error(result?.error ?? "Could not save this listing.");
+      if (!section.isConnected) return;
+      const path = "#opportunity/" + encodeURIComponent(result.id);
+      if (result.existing) {
+        const link = el("a", "Review saved opportunity");
+        link.href = path;
+        link.target = "_blank";
+        link.rel = "noopener";
+        section.replaceChildren(
+          el(
+            "p",
+            "Already tracked. Your saved evidence and application status are intact.",
+          ),
+          link,
+        );
+        return;
+      }
+      opportunityId = result.id;
+      savedEdits = { ...corrections };
+      history.replaceState(null, "", path);
+      results();
+      notice("Saved to Opportunities.");
+    }),
+  );
+  app.append(section);
+}
 let savedEdits: Partial<Record<Field, string>> = {};
 function saveButton() {
   if (!opportunityId) return [];
@@ -95,6 +144,7 @@ function begin(
 function paste(message = "", draft = { text: "", title: "", employer: "" }) {
   if (opportunityId) history.replaceState(null, "", location.pathname);
   opportunityId = undefined;
+  postingUrl = "";
   screen(
     "Paste a listing",
     "Paste the listing. If the title or employer appears separately on the job page, you can enter it here.",
@@ -388,6 +438,15 @@ function results() {
     ),
     group(
       action("Edit listing", review),
+      ...(opportunityId
+        ? [
+            action("Open Opportunities", async () => {
+              await chrome.tabs.create({
+                url: chrome.runtime.getURL("opportunities.html"),
+              });
+            }),
+          ]
+        : []),
       ...saveButton(),
       action("Edit profile", editProfile),
       action("Review another listing", () => {
@@ -397,6 +456,7 @@ function results() {
       }),
     ),
   );
+  offerSave(listing);
 }
 async function start() {
   const route = location.hash.slice(1);
@@ -435,8 +495,10 @@ async function start() {
       if (result.kind === "failed") paste(result.reason);
       else {
         warnings = result.warnings;
-        if (result.kind === "success") begin(result.listing);
-        else {
+        if (result.kind === "success") {
+          if (/^https?:\/\//i.test(tab.url)) postingUrl = tab.url;
+          begin(result.listing);
+        } else {
           screen(
             "Choose a listing",
             "Several distinct postings were found. Choose the one to review.",
