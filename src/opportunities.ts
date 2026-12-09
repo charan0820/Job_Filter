@@ -4,6 +4,7 @@ import {
   statuses,
   type Opportunity,
 } from "./opportunity-store";
+import { MAX_TEXT } from "./core/model";
 import {
   compareRank,
   compareSalary,
@@ -69,23 +70,77 @@ app.append(
   rows,
 );
 let jobs: Opportunity[] = [];
-async function edit(command: string, id?: string, value?: unknown) {
+async function edit(
+  command: string,
+  id?: string,
+  value?: unknown,
+  original?: string,
+) {
   const result = await chrome.runtime.sendMessage({
     type: "edit-opportunity",
     action: command,
     id,
     value,
+    original,
   });
   if (!result?.ok)
     throw Error(result?.error ?? "The opportunity could not be updated.");
   await load();
+}
+// Keep the editor outside the result list so incoming updates preserve the draft.
+function editNotes(job: Opportunity, title: string) {
+  const dialog = el("dialog");
+  const heading = el("h2", title);
+  heading.id = "notes-title";
+  dialog.setAttribute("aria-labelledby", heading.id);
+  const input = el("textarea");
+  input.rows = 7;
+  input.maxLength = MAX_TEXT;
+  input.value = job.notes ?? "";
+  const message = el("p", undefined, "warning");
+  message.setAttribute("role", "alert");
+  const cancel = action("Cancel", () => dialog.close());
+  const save = action(
+    "Save notes",
+    async () => {
+      input.readOnly = true;
+      cancel.disabled = true;
+      try {
+        await edit("notes", job.id, input.value, job.notes ?? "");
+        dialog.close();
+        notice(
+          input.value.trim() ? "Notes saved on this device." : "Notes cleared.",
+        );
+      } catch (error) {
+        message.textContent =
+          error instanceof Error ? error.message : "Could not save notes.";
+      } finally {
+        input.readOnly = false;
+        cancel.disabled = false;
+      }
+    },
+    true,
+  );
+  dialog.oncancel = (event) => {
+    if (input.readOnly) event.preventDefault();
+  };
+  dialog.onclose = () => dialog.remove();
+  dialog.append(
+    heading,
+    label("Private notes", input),
+    el("small", "Saved on this device. Leave blank and save to clear."),
+    message,
+    group(save, cancel),
+  );
+  document.body.append(dialog);
+  dialog.showModal();
 }
 app.append(
   action("Clear opportunities", async () => {
     if (
       jobs.length &&
       confirm(
-        `Delete all ${jobs.length} opportunities, including any hidden by filters, and their application statuses?`,
+        `Delete all ${jobs.length} opportunities, including hidden listings, application statuses and notes?`,
       )
     )
       await edit("clear");
@@ -178,6 +233,9 @@ function paint() {
     row.append(
       breakdown,
       group(
+        action(j.notes ? "Edit notes" : "Add notes", () =>
+          editNotes(j, values.title || "Untitled opportunity"),
+        ),
         link(
           "Review evidence",
           "review.html#opportunity/" + encodeURIComponent(j.id),
@@ -218,7 +276,11 @@ function paint() {
           edit("closed", j.id, !j.manualClosed),
         ),
         action("Delete opportunity", async () => {
-          if (confirm("Delete this opportunity and its application status?"))
+          if (
+            confirm(
+              "Delete this opportunity, its application status and notes?",
+            )
+          )
             await edit("delete", j.id);
         }),
       ),

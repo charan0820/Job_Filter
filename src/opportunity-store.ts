@@ -10,6 +10,7 @@ export const statuses = [
   "Offer received",
 ] as const;
 export interface Opportunity extends Observation {
+  notes?: string;
   firstSeen: number;
   lastSeen: number;
   updated: number;

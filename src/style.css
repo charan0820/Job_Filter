@@ -238,3 +238,17 @@ blockquote p {
   min-width: 0;
   font-weight: 400;
 }
+dialog {
+  width: min(34rem, 92vw);
+  padding: 1.25rem;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+dialog h2 {
+  margin-top: 0;
+}
+dialog::backdrop {
+  background: rgb(23 35 42 / 45%);
+}

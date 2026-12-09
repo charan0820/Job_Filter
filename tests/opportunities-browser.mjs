@@ -119,6 +119,26 @@ try {
     .getByLabel("Application status", { exact: true })
     .selectOption("Applied");
   await backend.getByText(/Rank .*Applied/).waitFor();
+  const note = "Follow up on Friday\n<script>untrusted</script>";
+  const otherDashboard = await browser.newPage();
+  await otherDashboard.goto(root + "opportunities.html");
+  await otherDashboard
+    .locator("article")
+    .filter({ hasText: "Backend Engineer" })
+    .getByText("Add notes")
+    .click();
+  await otherDashboard.getByLabel("Private notes").fill("Second draft");
+  await backend.getByText("Add notes").click();
+  await page.getByLabel("Private notes").fill(note);
+  await page.getByText("Save notes", { exact: true }).click();
+  await backend.getByText("Edit notes").waitFor();
+  await otherDashboard.getByText("Save notes", { exact: true }).click();
+  await otherDashboard.getByText(/Notes changed in another tab/).waitFor();
+  assert.equal(
+    await otherDashboard.getByLabel("Private notes").inputValue(),
+    "Second draft",
+  );
+  await otherDashboard.close();
   const worksheet = await browser.newPage();
   await worksheet.goto(
     await backend.getByText("Review evidence").evaluate((a) => a.href),
@@ -216,6 +236,15 @@ try {
     .getByLabel("Application stage", { exact: true })
     .selectOption("Applied");
   await dashboard.getByText(/Applied · Closed/).waitFor();
+  await dashboard.getByText("Edit notes").click();
+  assert.equal(await dashboard.getByLabel("Private notes").inputValue(), note);
+  assert.equal(await dashboard.locator("dialog script").count(), 0);
+  await dashboard.getByLabel("Private notes").fill("");
+  await dashboard.getByText("Save notes", { exact: true }).click();
+  await dashboard.getByText("Add notes").waitFor();
+  console.log(
+    "PASS private notes, conflicting drafts, browser restart and note removal",
+  );
   assert.equal(
     await dashboard.locator("article h2").innerText(),
     "Sales Executive",

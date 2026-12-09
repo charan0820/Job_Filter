@@ -180,6 +180,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         await mutate(msg.id, (job) => {
           if (!job) throw Error("This opportunity has been deleted.");
           switch (msg.action) {
+            case "notes":
+              if (typeof msg.value !== "string" || msg.value.length > MAX_TEXT)
+                throw Error("Enter up to 64,000 characters of notes.");
+              if ((job.notes ?? "") !== msg.original && job.notes !== msg.value)
+                throw Error(
+                  "Notes changed in another tab. Copy your draft before reopening the saved notes.",
+                );
+              if (msg.value.trim()) job.notes = msg.value;
+              else delete job.notes;
+              break;
             case "delete":
               return undefined;
             case "status":
