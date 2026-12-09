@@ -83,6 +83,7 @@ try {
     .locator("article")
     .filter({ hasText: "Newly loaded role" });
   await added.getByRole("heading", { name: "Newly loaded role" }).waitFor();
+
   await added.getByText("Track application").click();
   page.once("dialog", (d) => d.accept());
   await added.getByRole("button", { name: "Delete opportunity" }).click();
@@ -260,6 +261,47 @@ try {
   console.log(
     "PASS disable, browser restart, status retention and clearing saved opportunities",
   );
+  const pilotTab = await browser.newPage();
+  await pilotTab.goto(url);
+  await pilotTab.bringToFront();
+  await dashboard.evaluate(() =>
+    chrome.runtime.sendMessage({ type: "configure", enable: true }),
+  );
+  await dashboard.getByRole("heading", { name: "Sales Executive" }).waitFor();
+  const sourceSession = await browser.newCDPSession(pilotTab);
+  const exceptions = [];
+  sourceSession.on("Runtime.exceptionThrown", ({ exceptionDetails }) =>
+    exceptions.push(
+      exceptionDetails.exception?.description ?? exceptionDetails.text,
+    ),
+  );
+  await sourceSession.send("Runtime.enable");
+  async function workerId() {
+    const { targetInfos } = await restored.send("Target.getTargets");
+    return targetInfos.find(
+      (t) => t.type === "service_worker" && t.url === root + "worker.js",
+    )?.targetId;
+  }
+  const before = await workerId();
+  assert.ok(before);
+  await dashboard.evaluate(() => {
+    setTimeout(() => chrome.runtime.reload(), 50);
+  });
+  let after;
+  for (let i = 0; i < 100; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    after = await workerId();
+    if (after !== before) break;
+  }
+  assert.notEqual(after, before);
+  await pilotTab.bringToFront();
+  await pilotTab.evaluate(
+    () => (document.querySelector("[data-job-id]").dataset.closed = "false"),
+  );
+  // Let the invalidated collector's debounce expire before checking for exceptions.
+  await pilotTab.waitForTimeout(500);
+  assert.deepEqual(exceptions, []);
+  console.log("PASS stale pilot observer after extension reload");
 } finally {
   await browser?.close();
   if (server) await new Promise((ok) => server.close(ok));

@@ -15,7 +15,7 @@
     clearTimeout(timer);
     if (active && !document.hidden) timer = window.setTimeout(scan, 220);
   }
-  function scan() {
+  async function scan() {
     if (
       !active ||
       document.hidden ||
@@ -74,13 +74,14 @@
     const packet = { type: "discovery", page: location.href, scripts, cards };
     const signature = JSON.stringify(packet);
     if (signature === previous || signature.length > 1000000) return;
-    void chrome.runtime
-      .sendMessage(packet)
-      .then((response) => {
-        if (response?.ok) previous = signature;
-        else if (response?.disabled) stop();
-      })
-      .catch(stop);
+    try {
+      // A reloaded extension can invalidate this tab before sendMessage returns a promise.
+      const response = await chrome.runtime.sendMessage(packet);
+      if (response?.ok) previous = signature;
+      else if (response?.disabled) stop();
+    } catch {
+      stop();
+    }
   }
   function watch() {
     observer.disconnect();
@@ -110,14 +111,19 @@
     .navigation;
   navigation?.addEventListener("currententrychange", watch);
   function stop() {
+    if (!active) return;
     active = false;
     observer.disconnect();
     clearTimeout(timer);
     document.removeEventListener("visibilitychange", watch);
     window.removeEventListener("popstate", watch);
     navigation?.removeEventListener("currententrychange", watch);
-    chrome.runtime.onMessage.removeListener(message);
-    delete scope.jobLensStop;
+    if (scope.jobLensStop === stop) delete scope.jobLensStop;
+    try {
+      chrome.runtime.onMessage.removeListener(message);
+    } catch {
+      // Chrome already disposed of the old extension's listeners.
+    }
   }
   function message(m: { type: string }) {
     if (m.type === "stop-discovery") stop();
