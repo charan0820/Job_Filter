@@ -70,13 +70,50 @@ export function profileForm(
             any: "No requirement",
             must_be_paid: "Must be confirmed paid",
             amount_required: "Positive amount disclosed",
+            minimum: "Minimum salary or stipend",
           },
           p.compensation,
         );
+        const floor = el("div");
+        const amount = el("input");
+        amount.type = "number";
+        amount.min = "1";
+        amount.step = "1";
+        amount.value = p.minimumPay?.amount.toString() ?? "";
+        const currency = select(
+          { INR: "INR", USD: "USD", EUR: "EUR", GBP: "GBP" },
+          p.minimumPay?.currency ?? "INR",
+        );
+        const period = select(
+          { month: "Monthly", year: "Annual" },
+          p.minimumPay?.period ?? "month",
+        );
+        function updateFloor() {
+          floor.hidden = policy.value !== "minimum";
+          if (!floor.hidden)
+            p.minimumPay = {
+              amount: amount.valueAsNumber,
+              currency: currency.value,
+              period: period.value === "month" ? "month" : "year",
+            };
+          else delete p.minimumPay;
+        }
+        amount.oninput = currency.onchange = period.onchange = updateFloor;
+        floor.append(
+          label("Minimum pay", amount),
+          label("Currency", currency),
+          label("Pay period", period),
+          el(
+            "small",
+            "Enter whole currency units. Annual and monthly pay are compared using 12 months. A different currency needs verification.",
+          ),
+        );
+        updateFloor();
         policy.onchange = () => {
           p.compensation = policy.value as CandidateProfile["compensation"];
+          updateFloor();
         };
-        section.append(label("Pay policy", policy));
+        section.append(label("Pay policy", policy), floor);
       } else if (key === "workMode") {
         for (const v of ["on-site", "hybrid", "remote"]) {
           const box = el("input");

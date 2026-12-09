@@ -76,10 +76,32 @@ export function parseProfile(input: unknown): CandidateProfile {
   if (
     input.compensation !== "any" &&
     input.compensation !== "must_be_paid" &&
-    input.compensation !== "amount_required"
+    input.compensation !== "amount_required" &&
+    input.compensation !== "minimum"
   )
     throw Error("Choose a compensation policy.");
   p.compensation = input.compensation;
+  if (p.compensation === "minimum") {
+    const pay = input.minimumPay;
+    if (
+      !plainRecord(pay) ||
+      typeof pay.amount !== "number" ||
+      !Number.isSafeInteger(pay.amount) ||
+      pay.amount <= 0 ||
+      pay.amount > 1e12 ||
+      typeof pay.currency !== "string" ||
+      !["INR", "USD", "EUR", "GBP"].includes(pay.currency) ||
+      (pay.period !== "month" && pay.period !== "year")
+    )
+      throw Error(
+        "Enter a positive whole-number minimum pay, currency and pay period.",
+      );
+    p.minimumPay = {
+      amount: pay.amount,
+      currency: pay.currency,
+      period: pay.period,
+    };
+  }
   p.remoteAnywhere = input.remoteAnywhere;
   const years = input.experienceYears;
   if (years !== undefined && years !== null) {

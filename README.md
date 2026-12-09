@@ -36,6 +36,8 @@ In **Edit profile → Suggest skills from a résumé**, choose a text-based PDF 
 
 In **Edit profile → Professional experience**, enter your total years (including zero or decimals) and choose Mandatory or Preferred. An explicit minimum of 18 months can be compared against 1.5 years. Employer preferences stay in Preference alignment. Missing minimums and skill-specific requirements such as “3 years of Java” need verification. Existing profiles start with this criterion ignored.
 
+Under **Edit profile → Compensation**, select Mandatory or Preferred and **Minimum salary or stipend**. Choose INR, USD, EUR or GBP and enter a whole monthly or annual amount. Examples include `Stipend: ₹20,000/month` and `Salary: 6–8 LPA`. The matcher uses 12 months per year. A range crossing your threshold, an unspecified period or a different currency needs verification.
+
 ## Try Opportunities with the local careers pilot
 
 Build and reload the unpacked extension. Run `npm run pilot` and open [the local careers page](http://127.0.0.1:41739/job-lens-pilot/jobs). Open the toolbar popup and choose **Enable discovery on this site**. Chrome requests optional loopback access. The collector checks the exact pilot origin, port and job-page path.

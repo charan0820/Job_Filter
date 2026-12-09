@@ -56,7 +56,8 @@ export interface CandidateProfile {
   excluded: string[];
   location: string[];
   workMode: string[];
-  compensation: "any" | "must_be_paid" | "amount_required";
+  compensation: "any" | "must_be_paid" | "amount_required" | "minimum";
+  minimumPay?: { amount: number; currency: string; period: "month" | "year" };
   employment: string[];
   experienceYears: number | null;
   remoteAnywhere: boolean;

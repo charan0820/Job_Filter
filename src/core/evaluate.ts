@@ -15,6 +15,7 @@ import { mentions, escapePattern } from "./skills";
 import { readableDescription } from "../extraction";
 import { experienceResults } from "./experience";
 import { countryNames } from "./countries";
+import { minimumPay } from "./minimum-pay";
 
 interface Claim {
   e: Evidence;
@@ -164,6 +165,22 @@ function pay(profile: CandidateProfile, lines: Claim[]): Outcome {
       "The listing makes both paid and unpaid claims.",
       [...unpaid, ...paid, ...amounts, ...missingCurrency],
     );
+  if (profile.compensation === "minimum" && profile.minimumPay) {
+    const result = minimumPay(profile.minimumPay, lines);
+    if (!unpaid.length) return result;
+    if (
+      result[0] === "pass" ||
+      unpaid.some((c) =>
+        /^(?:salary|stipend|pay|compensation).*0\s*[-–—]/i.test(c.text),
+      )
+    )
+      return out(
+        "unknown",
+        "PAY_CONFLICTING",
+        "Verify the guaranteed pay before relying on this amount.",
+        [...unpaid, ...result[3]],
+      );
+  }
   if (unpaid.length)
     return out(
       "fail",

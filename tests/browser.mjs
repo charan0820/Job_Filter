@@ -379,6 +379,23 @@ try {
   await page.getByLabel("Employment type priority").selectOption("preferred");
   await page.getByLabel("Employment type (comma-separated)").fill("full-time");
   await page.getByLabel("Compensation priority").selectOption("required");
+  await page.getByLabel("Pay policy").selectOption("minimum");
+  await page.getByLabel("Minimum pay", { exact: true }).fill("20000");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  assert.deepEqual((await storage()).profile.minimumPay, {
+    amount: 20000,
+    currency: "INR",
+    period: "month",
+  });
+  await page.getByLabel("Listing text").fill("Stipend: ₹18,000/month");
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page.getByText(/required · PAY_BELOW_MINIMUM/).waitFor();
+  await page.getByRole("button", { name: "Review another listing" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  console.log("PASS saved minimum stipend and below-minimum verdict");
   await page.getByLabel("Pay policy").selectOption("amount_required");
   await page.getByRole("button", { name: "Save profile" }).click();
   await page
