@@ -228,6 +228,8 @@ blockquote p {
   font-size: 0.9rem;
   font-weight: 600;
 }
+.import-text { white-space: pre-wrap; }
+#app fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .opportunity-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));

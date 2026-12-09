@@ -1,6 +1,12 @@
 # Job Lens
 
-Job Lens is a local Chrome extension for reviewing one job listing against a saved candidate profile. It separates mandatory compatibility, technical mentions, preference alignment and missing information. Open each requirement to inspect the exact listing evidence.
+Job Lens is a local Chrome extension for reviewing job listings against a saved candidate profile. It separates mandatory compatibility, technical mentions, preference alignment and missing information. Open each requirement to inspect the exact listing evidence.
+
+## Import multiple listings
+
+Choose **Import multiple listings** in the popup and paste up to 50 jobs. Job Lens recognizes linked cards in some rich clipboard formats from LinkedIn, Naukri and Internshala. Check the detected boundaries, titles and links. If your browser copies plain text, put each posting URL on a separate line and separate jobs with a line containing only `---`. Add labels such as `Title:`, `Company:`, `Location:` and `Stipend:` where needed. Choose **Preview listings**, select the jobs you want and save them to **Opportunities**. These boards are never scanned automatically.
+
+For a live sample, open the [Remote OK feed](https://remoteok.com/api), click the extension and choose **Preview Remote OK jobs**. Save selections before changing pages. Saved jobs link back to Remote OK. After building, run `npm run test:import` locally or `npm run test:import -- --live` to include the live feed.
 
 ## Try Milestone 1
 

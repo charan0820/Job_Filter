@@ -470,7 +470,10 @@ async function start() {
       "The saved profile could not be loaded. Open Edit profile to replace or clear it.";
   }
   if (route === "profile") editProfile();
-  else if (route.startsWith("opportunity/")) {
+  else if (route === "import" || route.startsWith("import/")) {
+    const { importScreen } = await import("./import-ui");
+    await importScreen(profile ?? emptyProfile(), Number(route.split("/")[1]));
+  } else if (route.startsWith("opportunity/")) {
     try {
       const { getJob } = await import("./opportunity-store");
       const record = await getJob(

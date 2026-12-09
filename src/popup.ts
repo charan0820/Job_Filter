@@ -65,6 +65,7 @@ async function start() {
       true,
     ),
     action("Paste a listing", () => open("paste")),
+    action("Import multiple listings", () => open("import")),
     dashboard,
     action(saved ? "Edit profile" : "Set up profile", () => open("profile")),
     action("Try a sample", () => open("sample")),
@@ -76,6 +77,11 @@ async function start() {
   );
   void showFollowUps(dashboard);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id && tab.url === "https://remoteok.com/api") {
+    dashboard.before(
+      action("Preview Remote OK jobs", () => open("import/" + tab.id)),
+    );
+  }
   if (tab?.url && pilotPage(tab.url)) {
     const access = { origins: [pilotPermission] };
     const on =

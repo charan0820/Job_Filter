@@ -247,7 +247,8 @@ function paint() {
     )
       continue;
     const values = { ...j.capture.values, ...j.corrections };
-    const source = j.url ? new URL(j.url).hostname : "Manual entry";
+    const host = j.url ? new URL(j.url).hostname : "Manual entry";
+    const source = host === "remoteok.com" ? "Remote OK" : host;
     const metadata = [values.employer, values.location, source]
       .filter(Boolean)
       .join(" · ");
@@ -315,7 +316,9 @@ function paint() {
               link(
                 new URL(j.url).pathname.replace(/\/$/, "").endsWith("/jobs")
                   ? "Open source results"
-                  : "Open original posting",
+                  : host === "remoteok.com"
+                    ? "View on Remote OK"
+                    : "Open original posting",
                 j.url,
               ),
             ]
