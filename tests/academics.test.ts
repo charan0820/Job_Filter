@@ -10,7 +10,8 @@ function profile() {
   p.degree = ["B.Tech"];
   p.graduationYear = 2026;
   p.cgpa = 7.5;
-  for (const key of academicFilters) p.modes[key] = "required";
+  for (const key of ["degree", "graduationYear", "cgpa"] as const)
+    p.modes[key] = "required";
   return p;
 }
 const screen = (text: string) =>

@@ -4,17 +4,24 @@ Job Lens is a local Chrome extension for reviewing job listings against a saved 
 
 ## Academic eligibility
 
-In **Edit profile**, set Degrees, Graduation year and CGPA individually to Mandatory, Preferred or Ignore. All three start on Ignore. Enter degree names separated by commas, your actual or expected graduation year and your CGPA out of 10. A mandatory check with missing evidence leads to **Needs verification** unless another requirement fails.
+In **Edit profile**, choose Mandatory, Preferred or Ignore for each academic criterion. All six start on Ignore, including for existing profiles. Enter degree names separated by commas, your actual or expected graduation year and your CGPA out of 10. A mandatory check with missing evidence leads to **Needs verification** unless another requirement fails.
+
+- **Branch or specialization** accepts a single field. Common abbreviations such as CSE match their full names. If a listing combines degree and branch, enable both checks to evaluate them separately. Confirm whether related fields qualify when the wording is unclear.
+- **Academic backlogs** compares your pending subject count with explicit limits. Enter zero if none are pending. The separate history question covers previously cleared backlogs. If you have cleared backlogs and a listing just says “no backlogs”, Job Lens asks you to verify the rule.
+- **Student eligibility** uses the status you choose, independently of graduation year. Final-year students count as enrolled. An invitation for graduates to apply does not automatically rule out students.
 
 Try a listing with these lines in a single review or bulk import.
 
 ~~~text
 Degree: B.E. / B.Tech
+Eligible branches: CSE / IT
 Eligible batches: 2025–2027
 Minimum CGPA: 7.5/10
+No active backlogs
+Final-year students only
 ~~~
 
-The degree check compares named credentials. Confirm branch, completion status and equivalent qualifications separately. Job Lens treats unscaled CGPA cutoffs above 4 through 10 as ten-point scores. It leaves lower unscaled cutoffs, percentages and other scales for verification. Explicit employer preferences appear under preference alignment.
+The degree check compares named credentials. Confirm equivalent qualifications separately. Job Lens treats unscaled CGPA cutoffs above 4 through 10 as ten-point scores. It leaves lower unscaled cutoffs, percentages and other scales for verification. Explicit employer preferences appear under preference alignment.
 
 ## Import multiple listings
 

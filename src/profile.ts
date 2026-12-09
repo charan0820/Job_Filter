@@ -1,6 +1,7 @@
 import {
   clean,
   academicFilters,
+  studentStatuses,
   filters,
   plainRecord,
   type CandidateProfile,
@@ -19,6 +20,9 @@ export function emptyProfile(): CandidateProfile {
       degree: "ignored",
       graduationYear: "ignored",
       cgpa: "ignored",
+      branch: "ignored",
+      backlogs: "ignored",
+      studentStatus: "ignored",
     },
     target: [],
     excluded: [],
@@ -30,6 +34,10 @@ export function emptyProfile(): CandidateProfile {
     degree: [],
     graduationYear: null,
     cgpa: null,
+    branch: "",
+    backlogs: null,
+    clearedBacklogs: null,
+    studentStatus: null,
     remoteAnywhere: false,
     skills: [],
   };
@@ -112,6 +120,33 @@ export function parseProfile(input: unknown): CandidateProfile {
     };
   }
   p.remoteAnywhere = input.remoteAnywhere;
+  if (input.branch !== undefined) {
+    if (typeof input.branch !== "string" || input.branch.length > 100)
+      throw Error("Enter a branch of up to 100 characters.");
+    p.branch = input.branch.trim();
+  }
+  if (input.backlogs != null) {
+    if (
+      typeof input.backlogs !== "number" ||
+      !Number.isSafeInteger(input.backlogs) ||
+      input.backlogs < 0
+    )
+      throw Error("Enter a non-negative whole number of active backlogs.");
+    p.backlogs = input.backlogs;
+  }
+  if (input.clearedBacklogs != null) {
+    if (typeof input.clearedBacklogs !== "boolean")
+      throw Error("Choose whether you have cleared past backlogs.");
+    p.clearedBacklogs = input.clearedBacklogs;
+  }
+  if (input.studentStatus != null) {
+    if (
+      typeof input.studentStatus !== "string" ||
+      !Object.hasOwn(studentStatuses, input.studentStatus)
+    )
+      throw Error("Choose your current student status.");
+    p.studentStatus = input.studentStatus as keyof typeof studentStatuses;
+  }
   const year = input.graduationYear,
     cgpa = input.cgpa;
   if (year !== undefined && year !== null) {
@@ -171,7 +206,10 @@ export function parseProfile(input: unknown): CandidateProfile {
         ? p.compensation === "any"
         : key === "experience"
           ? p.experienceYears === null
-          : key === "graduationYear" || key === "cgpa"
+          : key === "graduationYear" ||
+              key === "cgpa" ||
+              key === "backlogs" ||
+              key === "studentStatus"
             ? p[key] === null
             : !p[key].length)
     )

@@ -19,6 +19,7 @@ import {
 } from "./profile";
 import {
   filters,
+  studentStatuses,
   MAX_TEXT,
   type CandidateProfile,
   type Mode,
@@ -47,7 +48,52 @@ export function profileForm(
         p.modes[key] = mode.value as Mode;
       };
       section.append(label(names[key] + " priority", mode));
-      if (key === "graduationYear" || key === "cgpa") {
+      if (key === "branch") {
+        const input = el("input");
+        input.maxLength = 100;
+        input.value = p.branch;
+        input.oninput = () => {
+          p.branch = input.value;
+        };
+        section.append(
+          label("Your branch or specialization", input),
+          el(
+            "small",
+            "Enter one field such as CSE, Information Technology or ECE.",
+          ),
+        );
+      } else if (key === "studentStatus") {
+        const status = select(
+          { "": "Choose status", ...studentStatuses },
+          p.studentStatus ?? "",
+        );
+        status.onchange = () => {
+          p.studentStatus = (status.value ||
+            null) as CandidateProfile["studentStatus"];
+        };
+        section.append(label("Current student status", status));
+      } else if (key === "backlogs") {
+        const active = el("input");
+        active.type = "number";
+        active.min = "0";
+        active.step = "1";
+        active.value = p.backlogs?.toString() ?? "";
+        active.oninput = () => {
+          p.backlogs = active.value === "" ? null : active.valueAsNumber;
+        };
+        const past = select(
+          { "": "Unspecified", yes: "Yes", no: "No" },
+          p.clearedBacklogs === null ? "" : p.clearedBacklogs ? "yes" : "no",
+        );
+        past.onchange = () => {
+          p.clearedBacklogs = past.value === "" ? null : past.value === "yes";
+        };
+        section.append(
+          label("Number of active backlogs", active),
+          el("small", "Enter 0 if you have no pending subjects."),
+          label("Have you cleared any past backlogs?", past),
+        );
+      } else if (key === "graduationYear" || key === "cgpa") {
         const input = el("input"),
           year = key === "graduationYear";
         input.type = "number";
@@ -165,7 +211,7 @@ export function profileForm(
           section.append(
             el(
               "small",
-              "Enter degree names such as B.Tech, B.Sc or MCA. Check branch and completion requirements separately.",
+              "Enter degree names such as B.Tech, B.Sc or MCA. Set your branch and student status below.",
             ),
           );
       }

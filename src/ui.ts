@@ -93,4 +93,7 @@ export const names = {
   degree: "Degrees",
   graduationYear: "Graduation year",
   cgpa: "CGPA",
+  branch: "Branch or specialization",
+  backlogs: "Academic backlogs",
+  studentStatus: "Student eligibility",
 };

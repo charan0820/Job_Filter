@@ -1,5 +1,6 @@
 import {
   clean,
+  academicFilters,
   filters,
   plainRecord,
   type CandidateProfile,
@@ -471,9 +472,12 @@ function role(
     candidates,
   );
 }
+function isAcademic(key: Filter): key is (typeof academicFilters)[number] {
+  return academicFilters.some((k) => k === key);
+}
 function assess(
   p: CandidateProfile,
-  key: Exclude<Filter, "experience" | "degree" | "graduationYear" | "cgpa">,
+  key: Exclude<Filter, "experience" | (typeof academicFilters)[number]>,
   lines: Claim[],
 ): Outcome {
   if (p.modes[key] === "ignored")
@@ -583,8 +587,7 @@ export function evaluate(
   const lines = claims(listing);
   const results = filters.flatMap((filter): FilterResult[] => {
     if (filter === "experience") return experienceResults(p, listing);
-    if (filter === "degree" || filter === "graduationYear" || filter === "cgpa")
-      return academicResults(p, filter, lines);
+    if (isAcademic(filter)) return academicResults(p, filter, lines);
     const [status, reasonCode, explanation, used] = assess(p, filter, lines);
     const evidence = [...new Set(used.map((c) => c.e))];
     return [

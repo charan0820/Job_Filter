@@ -1,5 +1,6 @@
 import {
   clean,
+  studentStatuses,
   type academicFilters,
   type CandidateProfile,
   type Evidence,
@@ -95,13 +96,189 @@ function degree(
       ").",
   };
 }
+const branches = [
+  ["cse", "computer science and engineering", "computer science engineering"],
+  ["cs", "computer science"],
+  ["it", "information technology"],
+  [
+    "ece",
+    "electronics and communication engineering",
+    "electronics and communications engineering",
+  ],
+  ["eee", "electrical and electronics engineering"],
+  ["ee", "electrical engineering"],
+  ["me", "mechanical engineering"],
+  ["civil engineering"],
+  ["aiml", "artificial intelligence and machine learning"],
+  ["ai", "artificial intelligence"],
+  ["ds", "data science"],
+];
+function branchCode(value: string) {
+  const name = clean(value)
+    .replace(/\./g, "")
+    .replace(/\s*&\s*/g, " and ");
+  return branches.find((group) => group.includes(name))?.[0];
+}
+const combined =
+  /^(?:(?:degrees?|education|qualifications?)\s*:\s*)?(?<degree>(?:b\.?tech|m\.?tech|b\.?e\.?|b\.?sc|m\.?sc|bachelor['’]?s degree|master['’]?s degree)(?:\s*(?:\/|or)\s*(?:b\.?tech|m\.?tech|b\.?e\.?|b\.?sc|m\.?sc))?)\s+(?:in\s+(.+)|\(([^()]+)\))$/;
+function branch(text: string, p: CandidateProfile): Finding | null | undefined {
+  const match = combined.exec(text);
+  const label =
+    /^(?:eligible )?(?:branch(?:es)?|speciali[sz]ations?|disciplines?|streams?|majors?|fields? of study)\s*:\s*/;
+  const body = match?.[2] ?? match?.[3] ?? text.replace(label, "");
+  if (
+    /^(?:any (?:branch|discipline|stream)|all (?:branches|disciplines|streams))(?: (?:are )?(?:eligible|allowed))?$/.test(
+      body,
+    )
+  )
+    return { pass: true, detail: "The listing accepts all branches." };
+  if (!match && !label.test(text)) return;
+  const options = body.split(/\s*(?:,|\/|\bor\b)\s*/);
+  const mine = branchCode(p.branch);
+  const pass = options.some(
+    (v) => clean(p.branch) === v || (mine && mine === branchCode(v)),
+  );
+  if (
+    !pass &&
+    ["cs", "cse"].includes(mine ?? "") &&
+    options.some((v) => ["cs", "cse"].includes(branchCode(v) ?? ""))
+  )
+    return null;
+  if (!pass && (!mine || options.some((v) => !branchCode(v)))) return null;
+  return {
+    pass,
+    detail:
+      "Your field (" +
+      p.branch +
+      ") " +
+      (pass ? "matches" : "does not match") +
+      " the listed branches (" +
+      body +
+      ").",
+  };
+}
+function backlog(
+  text: string,
+  p: CandidateProfile,
+): Finding | null | undefined {
+  if (!/\b(?:backlogs?|arrears?)\b/.test(text)) return;
+  const active = p.backlogs!;
+  if (
+    /^(?:no (?:history of|past or present|active or cleared) (?:backlogs?|arrears?)|(?:backlogs?|arrears?) (?:are )?not allowed at any time)$/.test(
+      text,
+    )
+  ) {
+    if (!active && p.clearedBacklogs === null) return null;
+    return {
+      pass: !active && !p.clearedBacklogs,
+      detail:
+        "The listing excludes both active and previously cleared backlogs.",
+    };
+  }
+  const zero =
+    /^(?:(?:candidates |students )?(?:must|should) have )?(?:no|zero|0) (?:(?:active|pending|standing|current|live) )?(?:backlogs?|arrears?)(?: (?:are )?(?:allowed|permitted))?$/.test(
+      text,
+    );
+  const cap =
+    /^(?:up to|at most|maximum(?: of)?|max\.?|no more than) (\d{1,3}) (?:active|pending|standing|current|live) (?:backlogs?|arrears?)(?: (?:are )?(?:allowed|permitted))?$/.exec(
+      text,
+    ) ??
+    /^(?:active|pending) (?:backlogs?|arrears?)\s*(?:<=|≤|:)\s*(\d{1,3})$/.exec(
+      text,
+    );
+  if (!zero && !cap) return null;
+  if (
+    zero &&
+    !/\b(?:active|pending|standing|current|live)\b/.test(text) &&
+    !active &&
+    p.clearedBacklogs !== false
+  )
+    return null;
+  const limit = cap ? Number(cap[1]) : 0;
+  return {
+    pass: active <= limit,
+    detail:
+      "You have " +
+      active +
+      " active backlogs. The listing allows up to " +
+      limit +
+      ".",
+  };
+}
+function student(
+  text: string,
+  p: CandidateProfile,
+): Finding | null | undefined {
+  if (!/\b(?:students?|enrolled|graduates?|graduated|studying)\b/.test(text))
+    return;
+  if (
+    /^students (?:must|should) have (?:no|zero|0) /.test(text) &&
+    /\b(?:backlogs?|arrears?)\b/.test(text)
+  )
+    return;
+  const body = text
+    .replace(/^(?:student status|eligibility|eligible candidates):\s*/, "")
+    .replace(/^only /, "")
+    .replace(/ (?:can apply|may apply|are eligible)$/, "")
+    .replace(/-/g, " ");
+  const status = p.studentStatus!;
+  let pass: boolean;
+  if (
+    /^(?:final year students?|students? in (?:their )?final year)$/.test(body)
+  )
+    pass = status === "final";
+  else if (
+    /^(?:(?:current|currently enrolled|enrolled) students?|students?|(?:candidates )?must be (?:currently )?enrolled|currently enrolled)$/.test(
+      body,
+    )
+  )
+    pass = status !== "graduated";
+  else if (
+    /^(?:graduates?|(?:candidates )?must have graduated|graduated candidates)$/.test(
+      body,
+    )
+  )
+    pass = status === "graduated";
+  else if (/^final year students? (?:or|and) graduates?$/.test(body))
+    pass = status !== "enrolled";
+  else return null;
+  if (
+    !pass &&
+    !text.startsWith("only ") &&
+    / (?:can apply|may apply|are eligible)$/.test(text)
+  )
+    return null;
+  return {
+    pass,
+    detail:
+      studentStatuses[status] +
+      ". Your status " +
+      (pass ? "matches" : "does not match") +
+      " the listing’s eligibility rule.",
+  };
+}
 function check(
   key: Key,
   text: string,
   p: CandidateProfile,
   structured: boolean,
 ): Finding | null | undefined {
-  if (key === "degree") return degree(text, p, structured);
+  if (key === "branch") return branch(text, p);
+  if (key === "backlogs") return backlog(text, p);
+  if (key === "studentStatus") return student(text, p);
+  if (key === "degree") {
+    const combinedDegree = combined.exec(text);
+    if (combinedDegree && p.modes.branch !== "ignored")
+      return degree(combinedDegree[1], p, true);
+    if (
+      !combinedDegree &&
+      /^(?:eligible )?(?:branch(?:es)?|speciali[sz]ations?|student status|active backlogs?)\s*:/.test(
+        text,
+      )
+    )
+      return;
+    return degree(text, p, structured);
+  }
   if (key === "graduationYear") {
     if (
       !/\b(?:batches|batch|graduation year|year of (?:passing|graduation)|graduating (?:in|class)|class of)\b/.test(
@@ -222,6 +399,9 @@ export function academicResults(
     degree: "degree",
     graduationYear: "graduation year",
     cgpa: "CGPA",
+    branch: "branch or specialization",
+    backlogs: "academic backlog",
+    studentStatus: "student status",
   }[filter];
   if (!found.length)
     return [

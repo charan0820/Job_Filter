@@ -54,16 +54,31 @@ try {
     "PASS local rich-paste import, selection, tracking removal, no requests",
   );
   await page.goto(root + "review.html#profile");
-  for (const name of ["Degrees", "Graduation year", "CGPA"])
+  for (const name of [
+    "Degrees",
+    "Graduation year",
+    "CGPA",
+    "Branch or specialization",
+    "Academic backlogs",
+    "Student eligibility",
+  ])
     await page.getByLabel(name + " priority").selectOption("required");
   await page.getByLabel("Degrees (comma-separated)").fill("B.Tech");
   await page.getByLabel("Actual or expected graduation year").fill("2026");
   await page.getByLabel("Your CGPA out of 10").fill("7.8");
+  await page.getByLabel("Your branch or specialization").fill("CSE");
+  await page.getByLabel("Number of active backlogs").fill("0");
+  await page
+    .getByLabel("Have you cleared any past backlogs?")
+    .selectOption("yes");
+  await page.getByLabel("Current student status").selectOption("final");
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.getByLabel("Listing text").waitFor();
   await page
     .getByLabel("Listing text")
-    .fill("Degree: B.Tech\nBatch: 2026\nMinimum CGPA: 8");
+    .fill(
+      "B.Tech in CSE\nBatch: 2026\nMinimum CGPA: 7\nNo history of backlogs\nFinal-year students only",
+    );
   await page
     .getByRole("button", { name: "Review listing", exact: true })
     .click();
@@ -77,7 +92,7 @@ try {
   await page
     .getByLabel("Listing text")
     .fill(
-      "Title: Dev\nDegree: B.Tech\nBatch: 2026\nMinimum CGPA: 7\n---\nTitle: Analyst\nDegree: MCA\nBatch: 2026\nMinimum CGPA: 7",
+      "Title: Dev\nB.Tech in Computer Science and Engineering\nBatch: 2026\nMinimum CGPA: 7\nNo active backlogs\nCurrent students only\n---\nTitle: Analyst\nB.Tech in ECE\nBatch: 2026\nMinimum CGPA: 7\nNo active backlogs\nGraduates only",
     );
   await page.getByText("Preview listings").click();
   await page.getByText("Meets requirements", { exact: true }).waitFor();

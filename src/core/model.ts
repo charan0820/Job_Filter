@@ -39,7 +39,19 @@ export type CaptureResult =
   | { kind: "ambiguous"; listings: RawListingCapture[]; warnings: string[] }
   | { kind: "failed"; reason: string };
 export type Mode = "required" | "preferred" | "ignored";
-export const academicFilters = ["degree", "graduationYear", "cgpa"] as const;
+export const academicFilters = [
+  "degree",
+  "graduationYear",
+  "cgpa",
+  "branch",
+  "backlogs",
+  "studentStatus",
+] as const;
+export const studentStatuses = {
+  enrolled: "Enrolled before final year",
+  final: "Final-year student",
+  graduated: "Graduated and no longer enrolled",
+} as const;
 export const filters = [
   "target",
   "excluded",
@@ -65,6 +77,10 @@ export interface CandidateProfile {
   degree: string[];
   graduationYear: number | null;
   cgpa: number | null;
+  branch: string;
+  backlogs: number | null;
+  clearedBacklogs: boolean | null;
+  studentStatus: keyof typeof studentStatuses | null;
   remoteAnywhere: boolean;
   skills: string[];
 }

@@ -352,6 +352,11 @@ const questions: Record<Filter, string> = {
   degree: "Which degrees and specializations are accepted?",
   graduationYear: "Which graduation batches are eligible?",
   cgpa: "What minimum CGPA and grading scale apply?",
+  branch: "Which branches or specializations are eligible?",
+  backlogs:
+    "Does the limit apply to active backlogs or also to cleared backlogs?",
+  studentStatus:
+    "Can current students, final-year students or graduates apply?",
   target: "What are the primary responsibilities?",
   excluded: "Which role category best describes this position?",
   location: "Can you confirm the assigned work location?",
