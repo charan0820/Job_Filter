@@ -4,10 +4,16 @@ import {
   pilotPermission,
   observations,
 } from "./discovery";
-import { clearJobs, merge, mutate, statuses } from "./opportunity-store";
+import {
+  clearJobs,
+  followUpCounts,
+  merge,
+  mutate,
+  statuses,
+} from "./opportunity-store";
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
-import { validDate } from "./follow-up";
+import { localDay, nextMidnight, validDate } from "./follow-up";
 const access = { origins: [pilotPermission] };
 const enabled = async () =>
   !!(await chrome.storage.local.get("pilotDiscovery")).pilotDiscovery &&
@@ -21,6 +27,42 @@ function serial<T>(work: () => Promise<T>) {
   );
   return task;
 }
+const dayAlarm = "follow-up-midnight";
+async function updateBadge() {
+  try {
+    const counts = await followUpCounts(localDay());
+    const total = counts.today + counts.overdue;
+    await chrome.action.setBadgeBackgroundColor({ color: "#14586b" });
+    await chrome.action.setBadgeText({
+      text: total > 999 ? "999+" : total ? String(total) : "",
+    });
+    await chrome.action.setTitle({
+      title: total
+        ? `Job Lens · ${counts.overdue} overdue · ${counts.today} due today`
+        : "Job Lens",
+    });
+  } catch {
+    // A badge refresh failure must not turn a committed edit into a failed save.
+    await chrome.action.setBadgeText({ text: "" });
+    await chrome.action.setTitle({ title: "Job Lens" });
+  }
+}
+async function scheduleBadge() {
+  await chrome.alarms.create(dayAlarm, {
+    when: nextMidnight(new Date()).getTime(),
+  });
+  if (
+    (await indexedDB.databases()).some(
+      (db) => db.name === "job-lens-opportunities",
+    )
+  )
+    await updateBadge();
+}
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === dayAlarm) void serial(scheduleBadge);
+});
+chrome.runtime.onStartup.addListener(() => void serial(scheduleBadge));
+chrome.runtime.onInstalled.addListener(() => void serial(scheduleBadge));
 async function configure() {
   const id = "local-careers-pilot";
   const existing = await chrome.scripting.getRegisteredContentScripts({
@@ -251,6 +293,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           return job;
         });
       }
+      if (["followUp", "delete", "clear"].includes(msg.action))
+        await updateBadge();
       notifyDashboard("updated");
     }).then(
       () => reply({ ok: true }),

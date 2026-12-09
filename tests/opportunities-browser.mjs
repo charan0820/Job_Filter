@@ -154,6 +154,31 @@ try {
   await page.getByLabel("Follow-up date", { exact: true }).fill(today);
   await page.getByText("Save date", { exact: true }).click();
   await backend.getByText(/Follow-up · Due today/).waitFor();
+  const badge = (tab) => tab.evaluate(() => chrome.action.getBadgeText({}));
+  assert.equal(await badge(page), "1");
+  // Force the scheduled refresh without changing the machine's clock.
+  await page.evaluate(async () => {
+    await chrome.action.setBadgeText({ text: "" });
+    await chrome.alarms.create("follow-up-midnight", {
+      when: Date.now() + 300,
+    });
+  });
+  let offset;
+  for (let i = 0; i < 80; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    offset = await page.evaluate(async () => {
+      const alarm = await chrome.alarms.get("follow-up-midnight");
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      return alarm?.scheduledTime - midnight.getTime();
+    });
+    if (Math.abs(offset) < 1000 && (await badge(page)) === "1") break;
+  }
+  assert.equal(await badge(page), "1");
+  assert.ok(
+    Math.abs(offset) < 1000,
+    `Alarm offset from local midnight: ${offset} ms`,
+  );
   const dueFilter = page.getByLabel("Follow-up", { exact: true });
   await dueFilter.selectOption("today");
   assert.equal(await page.locator("article").count(), 1);
@@ -170,6 +195,7 @@ try {
   await page.getByLabel("Follow-up date", { exact: true }).fill(today);
   await page.getByText("Save date", { exact: true }).click();
   await sales.getByText(/Follow-up · Due today/).waitFor();
+  assert.equal(await badge(page), "2");
   await sales.getByText("Track application").click();
   const popup = await browser.newPage();
   await popup.goto(root + "popup.html");
@@ -197,6 +223,7 @@ try {
     .click();
   await duePage.getByRole("button", { name: "Clear follow-up" }).click();
   await duePage.getByText("Showing 1 of 2", { exact: true }).waitFor();
+  assert.equal(await badge(page), "1");
   await duePage.close();
   console.log("PASS previous store upgrade, popup counts and live due list");
   await dueFilter.selectOption("all");
@@ -324,9 +351,12 @@ try {
     .selectOption("Applied");
   await dashboard.getByText(/Applied · Closed/).waitFor();
   await dashboard.getByText(/Follow-up · Overdue/).waitFor();
+  assert.equal(await badge(dashboard), "1");
   await dashboard.getByText("Track application").click();
   await dashboard.getByText("Clear follow-up").click();
   await dashboard.getByText("Set follow-up").waitFor();
+  assert.equal(await badge(dashboard), "");
+  console.log("PASS toolbar count, alarm refresh, restart and clearing");
   console.log("PASS follow-up scheduling, due filters, restart and clearing");
   await dashboard.getByText("Edit notes").click();
   assert.equal(await dashboard.getByLabel("Private notes").inputValue(), note);

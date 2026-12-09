@@ -5,7 +5,7 @@ import {
   type Opportunity,
 } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
-import { localDay, followUpState } from "./follow-up";
+import { localDay, followUpState, nextMidnight } from "./follow-up";
 import {
   compareRank,
   compareSalary,
@@ -368,11 +368,7 @@ let dayTimer = 0;
 function refreshDay() {
   window.clearTimeout(dayTimer);
   const now = new Date();
-  const midnight = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + 1,
-  );
+  const midnight = nextMidnight(now);
   dayTimer = window.setTimeout(
     () => {
       paint();

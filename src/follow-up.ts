@@ -1,3 +1,6 @@
+export function nextMidnight(now: Date) {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+}
 // Compare calendar days without converting a user's local date to UTC.
 export function localDay(date = new Date()) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]

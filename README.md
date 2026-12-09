@@ -50,6 +50,8 @@ Build and reload the unpacked extension. Run `npm run pilot` and open [the local
 
 The pilot serves synthetic listings. LinkedIn, Indeed and Naukri currently use the manual workflow. A live adapter requires an authorized origin, agreed routes and a comparison of visible postings with discovered records.
 
+The Job Lens toolbar icon shows the combined number of overdue follow-ups and those due today. Pin the extension to see the count. The badge disappears when nothing is due. Chrome’s alarms permission lets Job Lens refresh the count at local midnight or when Chrome wakes.
+
 ## Development and verification
 
 | Command | Purpose |

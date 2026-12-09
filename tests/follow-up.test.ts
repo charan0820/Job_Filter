@@ -1,5 +1,16 @@
 import { expect, test } from "vitest";
-import { followUpState, localDay, validDate } from "../src/follow-up";
+import {
+  followUpState,
+  localDay,
+  validDate,
+  nextMidnight,
+} from "../src/follow-up";
+test("the next refresh uses the following local calendar day", () => {
+  expect(nextMidnight(new Date(2026, 11, 31, 23, 59, 59))).toEqual(
+    new Date(2027, 0, 1),
+  );
+  expect(nextMidnight(new Date(2028, 1, 28))).toEqual(new Date(2028, 1, 29));
+});
 test("follow-ups change at local midnight", () => {
   const before = localDay(new Date(2026, 11, 31, 23, 59));
   const after = localDay(new Date(2027, 0, 1, 0, 1));
