@@ -103,11 +103,14 @@ try {
   );
   await page.locator("article").first().getByText("Why this rank").click();
   await page.getByText("Technical skills matched · 2").waitFor();
-  await page.getByLabel("Show", { exact: true }).selectOption("incompatible");
+  await page
+    .getByLabel("Eligibility", { exact: true })
+    .selectOption("incompatible");
   assert.equal(await page.locator("article h2").innerText(), "Sales Executive");
+  assert.match(await page.locator("article > small").innerText(), /^Rank 2 ·/);
   await sourcePeer.close();
   console.log("PASS discovery, detail enrichment, verdict ranking and filters");
-  await page.getByLabel("Show", { exact: true }).selectOption("all");
+  await page.getByLabel("Eligibility", { exact: true }).selectOption("all");
   const backend = page.locator("article").filter({
     has: page.getByRole("heading", { name: "Backend Engineer", exact: true }),
   });
@@ -148,12 +151,35 @@ try {
     .getByText(/Another worksheet changed this field/)
     .waitFor();
   await secondWorksheet.close();
-  await page.getByLabel("Show", { exact: true }).selectOption("Applied");
+  await page
+    .getByLabel("Application stage", { exact: true })
+    .selectOption("Applied");
   const applied = page.locator("article");
   await applied.getByRole("heading", { name: "Sales Executive" }).waitFor();
   assert.equal(await applied.locator("strong").innerText(), "Incompatible");
   await applied.getByText("Mark closed", { exact: true }).click();
   await applied.getByText(/Applied · Closed/).waitFor();
+  await page
+    .getByLabel("Eligibility", { exact: true })
+    .selectOption("incompatible");
+  await page.getByLabel("Availability", { exact: true }).selectOption("closed");
+  await page
+    .getByLabel("Search opportunities")
+    .fill("  SALES   pilot Hyderabad ");
+  await page.getByText("Showing 1 of 2", { exact: true }).waitFor();
+  await page.getByLabel("Availability", { exact: true }).selectOption("active");
+  await page.getByText("Showing 0 of 2", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  assert.equal(await page.locator("article").count(), 2);
+  await page.setViewportSize({ width: 360, height: 700 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page
+    .getByLabel("Application stage", { exact: true })
+    .selectOption("Applied");
   await worksheet.goto("about:blank");
   await worksheet.goto(root + "review.html#profile");
   worksheet.once("dialog", (d) => d.accept());
@@ -186,7 +212,9 @@ try {
   await restored.send("Extensions.loadUnpacked", { path: fixtureExtension });
   const dashboard = browser.pages()[0];
   await dashboard.goto(root + "opportunities.html");
-  await dashboard.getByLabel("Show", { exact: true }).selectOption("Applied");
+  await dashboard
+    .getByLabel("Application stage", { exact: true })
+    .selectOption("Applied");
   await dashboard.getByText(/Applied · Closed/).waitFor();
   assert.equal(
     await dashboard.locator("article h2").innerText(),
@@ -195,7 +223,9 @@ try {
   dashboard.once("dialog", (d) => d.accept());
   await dashboard.getByRole("button", { name: "Clear opportunities" }).click();
   await dashboard.getByText(/No opportunities yet/).waitFor();
-  await dashboard.getByLabel("Show", { exact: true }).selectOption("all");
+  await dashboard
+    .getByLabel("Application stage", { exact: true })
+    .selectOption("all");
   const manual = await browser.newPage();
   async function evaluatePaste() {
     await manual.goto("about:blank");

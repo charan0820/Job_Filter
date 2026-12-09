@@ -228,3 +228,13 @@ blockquote p {
   font-size: 0.9rem;
   font-weight: 600;
 }
+.opportunity-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  column-gap: 1rem;
+}
+.opportunity-filters select {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}

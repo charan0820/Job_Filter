@@ -22,17 +22,15 @@ import {
   notice,
   action,
 } from "./ui";
-screen(
-  "Opportunities",
-  "Listings discovered on sites you enable are saved on this device.",
-);
-const filter = select(
-  {
-    all: "All opportunities",
-    ...verdictLabels,
-    ...Object.fromEntries(statuses.map((s) => [s, s])),
-    closed: "Closed / expired",
-  },
+screen("Opportunities", "Search and track listings saved on this device.");
+const search = el("input");
+search.type = "search";
+search.placeholder = "Job title, employer, location or website";
+const statusOptions = Object.fromEntries(statuses.map((s) => [s, s]));
+const verdict = select({ all: "All verdicts", ...verdictLabels }, "all");
+const progress = select({ all: "All stages", ...statusOptions }, "all");
+const availability = select(
+  { all: "All listings", active: "Exclude closed", closed: "Closed / expired" },
   "all",
 );
 const sort = select(
@@ -45,9 +43,31 @@ const sort = select(
   "rank",
 );
 const rows = el("section");
-filter.setAttribute("aria-label", "Show");
-sort.setAttribute("aria-label", "Sort by");
-app.append(group(label("Show", filter), label("Sort by", sort)), rows);
+const filters = el("div", undefined, "opportunity-filters");
+for (const [name, control] of [
+  ["Eligibility", verdict],
+  ["Application stage", progress],
+  ["Availability", availability],
+  ["Sort by", sort],
+] as const) {
+  control.setAttribute("aria-label", name);
+  control.onchange = paint;
+  filters.append(label(name, control));
+}
+const count = el("small");
+count.setAttribute("aria-live", "polite");
+const reset = action("Reset filters", () => {
+  search.value = "";
+  verdict.value = progress.value = availability.value = "all";
+  paint();
+  search.focus();
+});
+app.append(
+  label("Search opportunities", search),
+  filters,
+  group(count, reset),
+  rows,
+);
 let jobs: Opportunity[] = [];
 async function edit(command: string, id?: string, value?: unknown) {
   const result = await chrome.runtime.sendMessage({
@@ -64,7 +84,9 @@ app.append(
   action("Clear opportunities", async () => {
     if (
       jobs.length &&
-      confirm("Delete all saved opportunities and their application statuses?")
+      confirm(
+        `Delete all ${jobs.length} opportunities, including any hidden by filters, and their application statuses?`,
+      )
     )
       await edit("clear");
   }),
@@ -97,17 +119,30 @@ function paint() {
         a.id.localeCompare(b.id),
     );
   if (sort.value === "salary") list.sort(compareSalary);
+  const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  reset.hidden =
+    !terms.length &&
+    [verdict, progress, availability].every(
+      (control) => control.value === "all",
+    );
   for (const j of list) {
     const r = j.evaluation;
     if (!r) continue;
+    if (verdict.value !== "all" && verdict.value !== r.verdict) continue;
+    if (progress.value !== "all" && progress.value !== j.status) continue;
+    const isClosed = closed(j);
     if (
-      filter.value !== "all" &&
-      filter.value !== r.verdict &&
-      filter.value !== j.status &&
-      !(filter.value === "closed" && closed(j))
+      availability.value !== "all" &&
+      isClosed !== (availability.value === "closed")
     )
       continue;
     const values = { ...j.capture.values, ...j.corrections };
+    const source = j.url ? new URL(j.url).hostname : "Manual entry";
+    const metadata = [values.employer, values.location, source]
+      .filter(Boolean)
+      .join(" · ");
+    const searchable = [values.title, metadata].join(" ").toLowerCase();
+    if (!terms.every((term) => searchable.includes(term))) continue;
     const row = el("article", undefined, "result-row");
     row.dataset.id = j.id;
     const head = el("div", undefined, "row-title");
@@ -115,19 +150,7 @@ function paint() {
       el("h2", values.title || "Title unavailable"),
       el("strong", verdictLabels[r.verdict]),
     );
-    row.append(
-      head,
-      el(
-        "p",
-        [
-          values.employer,
-          values.location,
-          j.url ? new URL(j.url).hostname : "Manual entry",
-        ]
-          .filter(Boolean)
-          .join(" · "),
-      ),
-    );
+    row.append(head, el("p", metadata));
     row.append(
       el(
         "p",
@@ -138,7 +161,7 @@ function paint() {
     row.append(
       el(
         "small",
-        `Rank ${ranks.get(j.id)} · ${j.status}${closed(j) ? " · Closed / expired" : ""} · Updated ${new Date(j.updated).toLocaleString()}`,
+        `Rank ${ranks.get(j.id)} · ${j.status}${isClosed ? " · Closed / expired" : ""} · Updated ${new Date(j.updated).toLocaleString()}`,
       ),
     );
     const breakdown = details(
@@ -174,10 +197,7 @@ function paint() {
           : []),
       ),
     );
-    const status = select(
-      Object.fromEntries(statuses.map((s) => [s, s])),
-      j.status,
-    );
+    const status = select(statusOptions, j.status);
     status.setAttribute("aria-label", "Application status");
     status.onchange = async () => {
       status.disabled = true;
@@ -207,17 +227,18 @@ function paint() {
     row.append(tracking);
     rows.append(row);
   }
+  count.textContent = `Showing ${rows.childElementCount} of ${jobs.length}`;
   if (!rows.childElementCount)
     rows.append(
       el(
         "p",
         jobs.length
-          ? "No opportunities match this filter."
+          ? "No opportunities match your search and filters."
           : "No opportunities yet. Evaluate a listing and choose Save to Opportunities, or enable discovery on the local careers pilot.",
       ),
     );
 }
-filter.onchange = sort.onchange = paint;
+search.oninput = paint;
 let revision = 0;
 async function load() {
   const id = ++revision;
