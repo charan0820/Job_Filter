@@ -14,7 +14,10 @@ try {
     manifest.optional_host_permissions.includes("https://remoteok.com/*"),
   );
   // Headless Chromium cannot approve Chrome's native site prompt.
-  manifest.host_permissions = ["https://remoteok.com/*"];
+  manifest.host_permissions = [
+    "https://remoteok.com/*",
+    "https://api.lever.co/*",
+  ];
   manifest.optional_host_permissions = ["http://127.0.0.1/*"];
   await writeFile(path, JSON.stringify(manifest));
   browser = await chromium.launchPersistentContext("", {
@@ -113,12 +116,66 @@ try {
   console.log(
     "PASS opt-in feed capture, filtered route, stable ID, status, notes, restricted pages and disable",
   );
+  const lever = (slug) =>
+    "https://api.lever.co/v0/postings/" + slug + "?mode=json";
+  const configureLever = (enable) =>
+    page.evaluate(
+      (enable) =>
+        chrome.runtime.sendMessage({ type: "configure-lever", enable }),
+      enable,
+    );
+  const uuid = "12345678-abcd-1234-1234-0123456789ab";
+  const hosted = "https://jobs.lever.co/fampay/" + uuid;
+  await feed.route("https://api.lever.co/**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          id: uuid,
+          text: "Design Intern",
+          hostedUrl: hosted,
+          applyUrl: hosted + "/apply",
+          categories: { location: "Bengaluru", commitment: "Full Time" },
+        },
+      ]),
+    }),
+  );
+  await feed.goto(lever("fampay"));
+  const once = await page.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url });
+    return chrome.runtime.sendMessage({
+      type: "check-lever",
+      tabId: tab.id,
+      page: url,
+    });
+  }, lever("fampay"));
+  assert.equal(once.ok, true, once.error);
+  await page.getByRole("heading", { name: "Design Intern" }).waitFor();
+  assert.equal(
+    await page.getByText("Open application").getAttribute("href"),
+    hosted + "/apply",
+  );
+  assert.deepEqual(
+    await page.evaluate(() => chrome.scripting.getRegisteredContentScripts()),
+    [],
+  );
+  assert.equal((await configureLever(true)).ok, true);
+  await feed.reload();
+  await page.waitForFunction(
+    async () => !!(await chrome.storage.local.get("leverResult")).leverResult,
+  );
+  await page.getByText("Showing 2 of 2").waitFor();
+  assert.equal((await configureLever(false)).ok, true);
+  console.log(
+    "PASS Lever one-time import, original application link, opt-in and repeat visit",
+  );
   if (process.argv.includes("--live")) {
     assert.equal((await config(true)).ok, true);
     await feed.unrouteAll();
     await feed.goto(api, { timeout: 30000 });
     await page.waitForFunction(
-      () => document.querySelectorAll("article").length > 1,
+      () =>
+        document.querySelectorAll("article[data-id^='remoteok']").length > 1,
       null,
       { timeout: 30000 },
     );
@@ -146,9 +203,28 @@ try {
     assert.deepEqual(missing, []);
     console.log(
       "PASS live discovery",
-      (await page.locator("article").count()) - 1,
+      (await page.locator("article[data-id^='remoteok']").count()) - 1,
       "Remote OK jobs",
     );
+    assert.equal((await configureLever(true)).ok, true);
+    for (const slug of ["fampay", "meesho", "cred"]) {
+      await feed.goto(lever(slug), { timeout: 30000 });
+      const links = await feed.evaluate(() =>
+        JSON.parse(document.querySelector("pre").textContent)
+          .slice(0, 100)
+          .map((j) => j.hostedUrl),
+      );
+      assert.ok(links.length);
+      await page.waitForFunction(
+        (expected) => {
+          const urls = new Set([...document.links].map((a) => a.href));
+          return expected.every((u) => urls.has(u));
+        },
+        links,
+        { timeout: 25000 },
+      );
+      console.log("PASS live", slug, links.length, "original postings");
+    }
   }
 } finally {
   await browser?.close();

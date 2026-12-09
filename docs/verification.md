@@ -4,7 +4,11 @@
 
 The live check compared the first 100 public posting IDs with dashboard rows in a disposable Chrome profile. All 100 appeared after the adapter began reading structured titles directly. This measures ID coverage for one response. It does not establish verdict accuracy or future availability. The separate manual preview check opened the feed through the toolbar and saved one linked posting.
 
-The deterministic browser fixture substitutes a Remote OK host grant in a temporary copy of the extension to exercise the enable switch, filtered URLs, updates, tracking retention, unrelated pages and disable. The production manifest keeps both hosts optional. Prompt approval and revocation through Chrome settings still need hands-on testing.
+The deterministic browser fixture substitutes feed host grants in a temporary copy of the extension to exercise the enable switch, filtered URLs, updates, tracking retention, unrelated pages and disable. The production manifest keeps all hosts optional. Prompt approval and revocation through Chrome settings still need hands-on testing.
+
+## Lever discovery
+
+The live browser run found all 82 original posting URLs returned in the three responses checked, covering 63 Meesho, 8 Fam and 11 CRED listings. These counts change over time. The test checks URL coverage, without verifying every eligibility decision. The separate import test exercised the production toolbar with a synthetic Meesho response and confirmed that one-time access did not persist. Fixture tests also checked repeated visits, application link validation and internship titles paired with full-time hours.
 
 ## Opportunities pilot verification
 

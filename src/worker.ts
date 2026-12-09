@@ -21,24 +21,51 @@ import {
   remotePermission,
   remoteRoutes,
 } from "./remote-source";
-const remoteAccess = { origins: [remotePermission] };
-async function remoteEnabled() {
+import {
+  boards,
+  leverBoard,
+  leverObservations,
+  leverPermission,
+} from "./lever-source";
+const feeds = [
+  {
+    key: "remote",
+    name: "Remote OK",
+    permission: remotePermission,
+    id: "remote-ok-feed",
+    routes: remoteRoutes,
+    accepts: remotePage,
+    parse: remoteObservations,
+  },
+  {
+    key: "lever",
+    name: "Lever",
+    permission: leverPermission,
+    id: "lever-employer-feed",
+    routes: boards.map((b) => b.url),
+    accepts: (url: string) => !!leverBoard(url),
+    parse: leverObservations,
+  },
+];
+type Feed = (typeof feeds)[number];
+async function feedEnabled(feed: Feed) {
+  const key = feed.key + "Discovery";
   return (
-    (await chrome.storage.local.get("remoteDiscovery")).remoteDiscovery ===
-      true && (await chrome.permissions.contains(remoteAccess))
+    (await chrome.storage.local.get(key))[key] === true &&
+    (await chrome.permissions.contains({ origins: [feed.permission] }))
   );
 }
-async function configureRemote() {
-  const id = "remote-ok-feed";
+async function configureFeed(feed: Feed) {
+  const { id } = feed;
   const scripts = await chrome.scripting.getRegisteredContentScripts({
     ids: [id],
   });
-  if (await remoteEnabled()) {
+  if (await feedEnabled(feed)) {
     if (!scripts.length)
       await chrome.scripting.registerContentScripts([
         {
           id,
-          matches: remoteRoutes,
+          matches: feed.routes,
           js: ["remote-page.js"],
           runAt: "document_idle",
         },
@@ -46,21 +73,26 @@ async function configureRemote() {
   } else if (scripts.length)
     await chrome.scripting.unregisterContentScripts({ ids: [id] });
 }
-async function discoverRemote(tabId: number, page: string) {
-  if (!remotePage(page) || !(await remoteEnabled())) return;
-  const jobs = remoteObservations(await readRemote(tabId, page));
-  if (!jobs.length) throw Error("No valid Remote OK posting IDs found.");
-  if ((await chrome.tabs.get(tabId)).url !== page || !(await remoteEnabled()))
-    return;
+async function discoverFeed(
+  feed: Feed,
+  tabId: number,
+  page: string,
+  once = false,
+) {
+  if (!feed.accepts(page) || (!once && !(await feedEnabled(feed)))) return;
+  const jobs = feed.parse(await readRemote(tabId, page, feed.accepts), page);
+  if (!jobs.length) throw Error("No identifiable postings found in this feed.");
+  if ((await chrome.tabs.get(tabId)).url !== page)
+    throw Error("Feed tab changed. Retry on the original page.");
   const { screen } = await screener();
   let count = 0;
   try {
     for (const item of jobs) {
-      if (count % 10 === 0 && !(await remoteEnabled())) break;
+      if (!once && count % 10 === 0 && !(await feedEnabled(feed))) break;
       await mutate(
         item.id,
         (old) => {
-          if (old && old.capture.source !== "public_feed") return old;
+          if (old && old.capture.source !== item.capture.source) return old;
           return screen(merge(old, item, Date.now()));
         },
         item.url,
@@ -70,20 +102,23 @@ async function discoverRemote(tabId: number, page: string) {
   } finally {
     if (count) notifyDashboard("updated");
   }
-  if (await remoteEnabled())
-    await chrome.storage.local.set({
-      remoteResult: count + " Remote OK listings checked on the last visit.",
-    });
+  const name = leverBoard(page)?.name ?? feed.name;
+  const result = count + " " + name + " listings checked.";
+  if (!once && (await feedEnabled(feed)))
+    await chrome.storage.local.set({ [feed.key + "Result"]: result });
+  return result;
 }
-function runRemote(tabId: number, page: string) {
+function runFeed(feed: Feed, tabId: number, page: string) {
   void serial(async () => {
     try {
-      await discoverRemote(tabId, page);
+      await discoverFeed(feed, tabId, page);
     } catch {
-      if (await remoteEnabled())
+      if (await feedEnabled(feed))
         await chrome.storage.local.set({
-          remoteResult:
-            "Could not finish screening. Reopen the Remote OK feed to retry.",
+          [feed.key + "Result"]:
+            "Could not finish screening. Reopen the " +
+            feed.name +
+            " feed to retry.",
         });
     }
   });
@@ -175,11 +210,15 @@ async function configure() {
   }
 }
 chrome.permissions.onRemoved.addListener((p) => {
-  if (p.origins?.includes(remotePermission))
-    void serial(async () => {
-      await chrome.storage.local.remove(["remoteDiscovery", "remoteResult"]);
-      await configureRemote();
-    });
+  for (const feed of feeds)
+    if (p.origins?.includes(feed.permission))
+      void serial(async () => {
+        await chrome.storage.local.remove([
+          feed.key + "Discovery",
+          feed.key + "Result",
+        ]);
+        await configureFeed(feed);
+      });
   if (p.origins?.includes(pilotPermission))
     void serial(async () => {
       await chrome.storage.local.remove("pilotDiscovery");
@@ -190,7 +229,7 @@ chrome.runtime.onStartup.addListener(
   () =>
     void serial(async () => {
       await configure();
-      await configureRemote();
+      await Promise.all(feeds.map(configureFeed));
       await refresh();
     }),
 );
@@ -210,7 +249,7 @@ chrome.runtime.onInstalled.addListener(
         accessLevel: "TRUSTED_CONTEXTS",
       });
       await configure();
-      await configureRemote();
+      await Promise.all(feeds.map(configureFeed));
     }),
 );
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -221,37 +260,56 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     msg.type === "remote-feed-ready" &&
     sender.frameId === 0 &&
     sender.tab?.id &&
-    sender.url &&
-    remotePage(sender.url)
+    sender.url
   ) {
-    runRemote(sender.tab.id, sender.url);
+    const feed = feeds.find((f) => f.accepts(sender.url!));
+    if (feed) runFeed(feed, sender.tab.id, sender.url);
     return;
   }
   if (
-    msg.type === "configure-remote" &&
     internal &&
-    typeof msg.enable === "boolean"
+    msg.type === "check-lever" &&
+    Number.isInteger(msg.tabId) &&
+    typeof msg.page === "string" &&
+    leverBoard(msg.page)
   ) {
+    serial(() =>
+      discoverFeed(
+        feeds.find((f) => f.key === "lever")!,
+        msg.tabId,
+        msg.page,
+        true,
+      ),
+    ).then(
+      (result) => reply({ ok: true, result }),
+      (e) => reply({ error: String(e) }),
+    );
+    return true;
+  }
+  const feed = internal && feeds.find((f) => msg.type === "configure-" + f.key);
+  if (feed && typeof msg.enable === "boolean") {
     serial(async () => {
+      const key = feed.key + "Discovery";
       if (msg.enable) {
-        if (!(await chrome.permissions.contains(remoteAccess)))
-          throw Error("Allow Remote OK access first.");
-        await chrome.storage.local.set({ remoteDiscovery: true });
-      } else
-        await chrome.storage.local.remove(["remoteDiscovery", "remoteResult"]);
+        if (
+          !(await chrome.permissions.contains({ origins: [feed.permission] }))
+        )
+          throw Error("Allow " + feed.name + " access first.");
+        await chrome.storage.local.set({ [key]: true });
+      } else await chrome.storage.local.remove([key, feed.key + "Result"]);
       try {
-        await configureRemote();
+        await configureFeed(feed);
       } catch (e) {
-        await chrome.storage.local.remove("remoteDiscovery");
+        await chrome.storage.local.remove(key);
         throw e;
       }
       if (
         msg.enable &&
         Number.isInteger(msg.tabId) &&
         typeof msg.page === "string" &&
-        remotePage(msg.page)
+        feed.accepts(msg.page)
       )
-        runRemote(msg.tabId, msg.page);
+        runFeed(feed, msg.tabId, msg.page);
     }).then(
       () => reply({ ok: true }),
       (e) => reply({ error: String(e) }),

@@ -2,6 +2,15 @@
 
 Job Lens is a local Chrome extension for reviewing job listings against a saved candidate profile. It separates mandatory compatibility, technical mentions, preference alignment and missing information. Open each requirement to inspect the exact listing evidence.
 
+## India employer feeds
+
+Open **India employer feeds** in Job Lens, choose **Meesho**, **Fam (formerly FamPay)** or **CRED**, then select **Open employer feed**. The browser shows the employer’s public JSON data. Open Job Lens again on that tab.
+
+- **Check … jobs once** adds up to 100 postings to Opportunities using temporary tab access. You can review the original posting and open a verified Lever application link when available.
+- **Enable Lever discovery** requests optional access to api.lever.co. It covers all three listed feeds, independently of Remote OK. Each visible visit refreshes those listings while retaining application progress. **Disable Lever discovery** stops future collection.
+
+The employer picker uses the [Lever Postings API](https://github.com/lever/postings-api). The board name identifies the publishing organization. Check each posting for the hiring entity and eligible locations. The feeds may include roles outside India. No applications are submitted.
+
 ## Automatic discovery on Remote OK
 
 Choose **Open Remote OK feed** in the popup. On the [public JSON feed](https://remoteok.com/api), open Job Lens again, choose **Enable Remote OK discovery** and grant Chrome site access. The raw JSON page is expected. Job Lens checks up to 100 identifiable postings from that page against your profile and adds them to **Opportunities**. Subsequent visible feed visits refresh matching IDs while preserving tracking and edits. The popup shows the last result.
@@ -111,7 +120,7 @@ The Job Lens toolbar icon shows the combined number of overdue follow-ups and th
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
 | `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |
-| `npm run test:remote` | Check Remote OK discovery in a temporary Chrome profile. Add `-- --live` to compare the dashboard against the public feed. |
+| `npm run test:remote` | Check Remote OK and Lever discovery in a temporary Chrome profile. Add `-- --live` to compare the dashboard against public feeds. |
 
 The browser suite uses Chrome's extension debugging protocol to load the local build and invoke the real toolbar action. The debug flag applies only to that disposable test process.
 

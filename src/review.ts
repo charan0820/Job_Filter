@@ -124,6 +124,7 @@ const fieldNames: Record<Field, string> = {
 const sources = {
   page_card: "Publisher job card",
   public_feed: "Remote OK public feed",
+  lever_feed: "Lever public employer feed",
   json_ld: "Publisher structured data",
   manual_text: "Manually pasted text",
   selected_text: "Selected page text",

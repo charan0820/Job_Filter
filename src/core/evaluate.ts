@@ -513,6 +513,7 @@ function assess(
     clean(s)
       .replace(/^employment type\s*:\s*/, "")
       .replace(/[_-]/g, " ")
+      .replace(/^(full|part) time employee$/, "$1 time")
       .replace(/^intern$/, "internship");
   const prose = lines.filter(
     (c) => c.e.field === "description" || c.e.field === "employment",
@@ -528,6 +529,27 @@ function assess(
     ev.push(...statedFullTime);
   }
   const accepted = p.employment.map(normalize);
+  const internshipTitle = lines.find(
+    (c) =>
+      c.e.field === "title" &&
+      c.e.source === "lever_feed" &&
+      /\b(?:intern|internship)\b/i.test(c.text),
+  );
+  if (
+    internshipTitle &&
+    ev.every((c) => c.e.source === "lever_feed") &&
+    values.every((v) => ["full time", "part time", "internship"].includes(v))
+  ) {
+    const intern = accepted.includes("internship");
+    return out(
+      intern ? "pass" : "unknown",
+      intern ? "EMPLOYMENT_MATCH" : "EMPLOYMENT_UNKNOWN",
+      intern
+        ? "The position title identifies an internship."
+        : "The title identifies an internship. Verify whether the listed hours meet your employment requirement.",
+      [internshipTitle, ...ev],
+    );
+  }
   const hits = values.filter(
     (v) =>
       accepted.includes(v) ||

@@ -1,4 +1,15 @@
-import { app, action, notice, screen, el, digest } from "./ui";
+import {
+  app,
+  action,
+  notice,
+  screen,
+  el,
+  digest,
+  select,
+  label,
+  details,
+} from "./ui";
+import { boards, leverBoard, leverPermission } from "./lever-source";
 import { loadProfile } from "./profile";
 import { pilotPage, pilotPermission } from "./discovery";
 import { localDay } from "./follow-up";
@@ -79,47 +90,98 @@ async function start() {
   void showFollowUps(dashboard);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const feed = tab?.id && tab.url && remotePage(tab.url);
-  const remote = await chrome.storage.local.get([
-    "remoteDiscovery",
-    "remoteResult",
-  ]);
-  const accessRemote = { origins: [remotePermission] };
-  const onRemote =
-    remote.remoteDiscovery === true &&
-    (await chrome.permissions.contains(accessRemote));
-  if (feed) {
+  const board = leverBoard(tab?.url ?? "");
+  if (feed)
     dashboard.before(
       action("Preview Remote OK jobs", () => open("import/" + tab.id)),
     );
-  }
-  if (feed || onRemote) {
+  if (board)
+    dashboard.before(
+      action("Check " + board.name + " jobs once", async () => {
+        notice("Checking jobs against your profile…");
+        const result = await chrome.runtime.sendMessage({
+          type: "check-lever",
+          tabId: tab.id,
+          page: tab.url,
+        });
+        if (!result?.ok) throw Error(result?.error ?? "Could not read jobs.");
+        notice(result.result + " Open Opportunities to review.");
+      }),
+    );
+  const picker = select(
+    Object.fromEntries(boards.map((b) => [b.slug, b.name])),
+    board?.slug ?? boards[0].slug,
+  );
+  app.append(
+    details(
+      "India employer feeds",
+      label("Employer", picker),
+      el(
+        "small",
+        "Open a public JSON feed, then reopen Job Lens on that tab to check up to 100 postings. Locations vary by role.",
+      ),
+      action("Open employer feed", async () => {
+        const selected = boards.find((b) => b.slug === picker.value)!;
+        await chrome.tabs.create({ url: selected.url });
+        window.close();
+      }),
+    ),
+  );
+  const settings = await chrome.storage.local.get([
+    "remoteDiscovery",
+    "remoteResult",
+    "leverDiscovery",
+    "leverResult",
+  ]);
+  for (const source of [
+    {
+      key: "remote",
+      name: "Remote OK",
+      permission: remotePermission,
+      here: feed,
+      scope: "the Remote OK feed",
+    },
+    {
+      key: "lever",
+      name: "Lever",
+      permission: leverPermission,
+      here: board,
+      scope: "the Meesho, Fam or CRED feeds on api.lever.co",
+    },
+  ]) {
+    const access = { origins: [source.permission] };
+    const on =
+      settings[source.key + "Discovery"] === true &&
+      (await chrome.permissions.contains(access));
+    if (!source.here && !on) continue;
+    const result = settings[source.key + "Result"];
     app.append(
       el(
         "small",
-        onRemote
-          ? typeof remote.remoteResult === "string"
-            ? remote.remoteResult
-            : "Remote OK discovery is on."
-          : "With site access, Job Lens saves and ranks up to 100 jobs each time you open a Remote OK feed. Other pages are skipped.",
+        on
+          ? typeof result === "string"
+            ? result
+            : source.name + " discovery is on."
+          : "With site access, Job Lens saves and ranks up to 100 jobs when you open " +
+              source.scope +
+              ".",
       ),
       action(
-        onRemote ? "Disable Remote OK discovery" : "Enable Remote OK discovery",
+        (on ? "Disable " : "Enable ") + source.name + " discovery",
         async () => {
-          if (!onRemote && !(await chrome.permissions.request(accessRemote))) {
-            notice("Access declined. You can still preview jobs manually.");
+          if (!on && !(await chrome.permissions.request(access))) {
+            notice("Access declined. One-time review is still available.");
             return;
           }
-          const result = await chrome.runtime.sendMessage({
-            type: "configure-remote",
-            enable: !onRemote,
+          const response = await chrome.runtime.sendMessage({
+            type: "configure-" + source.key,
+            enable: !on,
             tabId: tab?.id,
             page: tab?.url,
           });
-          if (!result?.ok)
-            throw Error(
-              result?.error ?? "Could not change Remote OK discovery.",
-            );
-          if (onRemote) await chrome.permissions.remove(accessRemote);
+          if (!response?.ok)
+            throw Error(response?.error ?? "Could not change discovery.");
+          if (on) await chrome.permissions.remove(access);
           window.close();
         },
       ),
@@ -156,11 +218,11 @@ async function start() {
         },
       ),
     );
-  } else if (!feed)
+  } else if (!feed && !board)
     app.append(
       el(
         "small",
-        "Use capture or paste on this page. Automatic discovery supports the Remote OK feed and the local careers pilot.",
+        "Use capture or paste here. Discovery supports selected Lever feeds, Remote OK and the local pilot.",
       ),
     );
 }

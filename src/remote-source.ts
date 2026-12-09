@@ -16,10 +16,14 @@ export function remotePage(url: string) {
   );
 }
 
-export async function readRemote(tabId: number, expected?: string) {
+export async function readRemote(
+  tabId: number,
+  expected?: string,
+  allowed = remotePage,
+) {
   const tab = await chrome.tabs.get(tabId);
-  if (!tab.url || !remotePage(tab.url) || (expected && tab.url !== expected))
-    throw Error("Open the Remote OK feed and retry from the toolbar.");
+  if (!tab.url || !allowed(tab.url) || (expected && tab.url !== expected))
+    throw Error("Open the job feed and retry from the toolbar.");
   const [snapshot] = await chrome.scripting.executeScript({
     target: { tabId },
     args: [tab.url, !!expected],
@@ -34,7 +38,7 @@ export async function readRemote(tabId: number, expected?: string) {
       "The feed changed, is unavailable or exceeds 8 million characters.",
     );
   const data: unknown = JSON.parse(snapshot.result);
-  if (!Array.isArray(data)) throw Error("Expected a Remote OK jobs feed.");
+  if (!Array.isArray(data)) throw Error("Expected a public jobs feed.");
   return data;
 }
 

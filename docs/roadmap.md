@@ -10,7 +10,8 @@ The goal is to open a supported source and find reviewed jobs in Opportunities w
 - [x] User-initiated bulk import for copied LinkedIn, Naukri and Internshala cards.
 - [x] Remote OK public feed, tag filters, optional automatic discovery on visible visits, stable listing IDs and local evaluation.
 - [ ] Prioritize LinkedIn, Naukri and Internshala. Check documented integration options, supported exports and partner access for each. Record limits and test representative real clipboard formats where automatic access is unavailable.
-- [ ] Expand to additional public job sources with India and internship coverage. Evaluate Indeed and Unstop as well.
+- [x] Add India-focused Lever feeds for Meesho, Fam and CRED with one-time checks and optional automatic discovery.
+- [ ] Broaden internship coverage and evaluate Indeed and Unstop access options.
 - [ ] Improve matching across reposts and different sites without merging unrelated vacancies. Preserve original links and user edits.
 - [ ] Verify live coverage and permission revocation per source. Compare IDs, missing fields, duplicates, verdicts and updates against visible jobs.
 
@@ -21,6 +22,7 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | Source | Available workflow | Next check |
 | --- | --- | --- |
 | Remote OK | [Public feed](https://www.remoteok.com/faq) with optional tag filters and a link to every original posting | Recheck field accuracy across different tags |
+| Lever | [Public postings](https://github.com/lever/postings-api) for Meesho, Fam and CRED | Verify additional employer boards and internship coverage |
 | LinkedIn | User-pasted listings. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
 | Naukri and Internshala | User-pasted listings. Automated access remains unverified | Test actual clipboard samples and verify supported data access before adding a live collector |
 

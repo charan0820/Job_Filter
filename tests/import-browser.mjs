@@ -114,9 +114,7 @@ try {
   await page.getByText("Application deadline passed · 2001-01-01").waitFor();
   await page.getByLabel("Availability", { exact: true }).selectOption("all");
   console.log("PASS persisted academic criteria and bulk verdicts");
-  if (process.argv.includes("--live")) {
-    const feed = await browser.newPage();
-    await feed.goto("https://remoteok.com/api", { timeout: 30000 });
+  async function clickToolbar(feed, buttonName) {
     await feed.bringToFront();
     const targets = await cdp.send("Target.getTargets", {
       filter: [{ type: "tab" }],
@@ -137,7 +135,6 @@ try {
     const { sessionId } = await cdp.send("Target.attachToTarget", {
       targetId: popup.targetId,
     });
-    const pending = browser.waitForEvent("page");
     await cdp.send("Target.sendMessageToTarget", {
       sessionId,
       message: JSON.stringify({
@@ -145,11 +142,47 @@ try {
         method: "Runtime.evaluate",
         params: {
           expression:
-            "(async()=>{for(let i=0;i<100;i++){const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Preview Remote OK jobs');if(b){b.click();return}await new Promise(r=>setTimeout(r,50))}})()",
+            "(async()=>{for(let i=0;i<100;i++){const b=[...document.querySelectorAll('button')].find(b=>b.textContent===" +
+            JSON.stringify(buttonName) +
+            ");if(b){b.click();return}await new Promise(r=>setTimeout(r,50))}})()",
           awaitPromise: true,
         },
       }),
     });
+  }
+  const employer = await browser.newPage();
+  const uuid = "11111111-2222-3333-4444-555555555555";
+  const url = "https://api.lever.co/v0/postings/meesho?mode=json";
+  await employer.route("https://api.lever.co/**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          text: "Meesho test role",
+          id: uuid,
+          hostedUrl: "https://jobs.lever.co/meesho/" + uuid,
+        },
+      ]),
+    }),
+  );
+  await employer.goto(url);
+  await clickToolbar(employer, "Check Meesho jobs once");
+  await page.getByRole("heading", { name: "Meesho test role" }).waitFor();
+  await employer.close();
+  assert.equal(
+    await page.evaluate(() =>
+      chrome.permissions.contains({ origins: ["https://api.lever.co/*"] }),
+    ),
+    false,
+  );
+  console.log(
+    "PASS one-time Lever import via toolbar without persistent host access",
+  );
+  if (process.argv.includes("--live")) {
+    const feed = await browser.newPage();
+    await feed.goto("https://remoteok.com/api", { timeout: 30000 });
+    const pending = browser.waitForEvent("page");
+    await clickToolbar(feed, "Preview Remote OK jobs");
     const preview = await pending;
     await preview
       .locator("fieldset")

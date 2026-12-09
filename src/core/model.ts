@@ -19,6 +19,7 @@ export type Source =
   | "json_ld"
   | "page_card"
   | "public_feed"
+  | "lever_feed"
   | "selected_text"
   | "manual_text"
   | "user_correction"

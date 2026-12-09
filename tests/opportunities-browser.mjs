@@ -31,6 +31,7 @@ try {
   assert.deepEqual(manifest.optional_host_permissions, [
     "http://127.0.0.1/*",
     "https://remoteok.com/*",
+    "https://api.lever.co/*",
   ]);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   manifest.optional_host_permissions = ["https://remoteok.com/*"];
