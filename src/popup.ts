@@ -1,6 +1,30 @@
 import { app, action, notice, screen, el, digest } from "./ui";
 import { loadProfile } from "./profile";
 import { pilotPage, pilotPermission } from "./discovery";
+import { localDay } from "./follow-up";
+import { followUpCounts } from "./opportunity-store";
+async function openDashboard(due = false) {
+  await chrome.tabs.create({
+    url: chrome.runtime.getURL(
+      due ? "opportunities.html#due" : "opportunities.html",
+    ),
+  });
+  window.close();
+}
+async function showFollowUps(after: HTMLButtonElement) {
+  try {
+    const counts = await followUpCounts(localDay());
+    const labels = [];
+    if (counts.overdue) labels.push(counts.overdue + " overdue");
+    if (counts.today) labels.push(counts.today + " due today");
+    if (labels.length)
+      after.after(
+        action("Follow-ups · " + labels.join(" · "), () => openDashboard(true)),
+      );
+  } catch {
+    after.after(el("small", "Could not load follow-up counts."));
+  }
+}
 const open = async (route: string) => {
   await chrome.tabs.create({
     url: chrome.runtime.getURL("review.html#" + route),
@@ -18,6 +42,7 @@ async function start() {
   } catch (e) {
     notice(String(e));
   }
+  const dashboard = action("Opportunities", () => openDashboard());
   app.append(
     el(
       "p",
@@ -40,12 +65,7 @@ async function start() {
       true,
     ),
     action("Paste a listing", () => open("paste")),
-    action("Opportunities", async () => {
-      await chrome.tabs.create({
-        url: chrome.runtime.getURL("opportunities.html"),
-      });
-      window.close();
-    }),
+    dashboard,
     action(saved ? "Edit profile" : "Set up profile", () => open("profile")),
     action("Try a sample", () => open("sample")),
     el(
@@ -54,6 +74,7 @@ async function start() {
       "hint",
     ),
   );
+  void showFollowUps(dashboard);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.url && pilotPage(tab.url)) {
     const access = { origins: [pilotPermission] };

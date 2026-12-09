@@ -50,6 +50,34 @@ try {
   });
   const page = browser.pages()[0];
   await page.goto(root + "review.html");
+  // Reproduce the previous store layout before opening the upgraded popup.
+  await page.evaluate(async () => {
+    const request = indexedDB.open("job-lens-opportunities", 2);
+    request.onupgradeneeded = () => {
+      const jobs = request.result.createObjectStore("jobs", { keyPath: "id" });
+      jobs.createIndex("url", "url");
+      jobs.createIndex("sourceKey", "sourceKey", { unique: true });
+      jobs.put({ id: "old", followUp: "2000-01-01" });
+      jobs.put({ id: "later", followUp: "2999-01-01" });
+      jobs.put({ id: "undated" });
+    };
+    await new Promise((resolve, reject) => {
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+  });
+  const upgradePopup = await browser.newPage();
+  await upgradePopup.goto(root + "popup.html");
+  await upgradePopup
+    .getByRole("button", { name: "Follow-ups · 1 overdue", exact: true })
+    .waitFor();
+  await upgradePopup.close();
+  await page.evaluate(() =>
+    chrome.runtime.sendMessage({ type: "edit-opportunity", action: "clear" }),
+  );
   const source = await browser.newPage();
   await source.goto(url);
   assert.deepEqual(
@@ -135,6 +163,42 @@ try {
   await page.getByText("Showing 0 of 2", { exact: true }).waitFor();
   await dueFilter.selectOption("overdue");
   await backend.getByText(/Follow-up · Overdue/).waitFor();
+  await dueFilter.selectOption("all");
+  const sales = page.locator("article").filter({ hasText: "Sales Executive" });
+  await sales.getByText("Track application").click();
+  await sales.getByText("Set follow-up").click();
+  await page.getByLabel("Follow-up date", { exact: true }).fill(today);
+  await page.getByText("Save date", { exact: true }).click();
+  await sales.getByText(/Follow-up · Due today/).waitFor();
+  await sales.getByText("Track application").click();
+  const popup = await browser.newPage();
+  await popup.goto(root + "popup.html");
+  const opened = browser.waitForEvent("page");
+  await popup
+    .getByRole("button", {
+      name: "Follow-ups · 1 overdue · 1 due today",
+      exact: true,
+    })
+    .click();
+  const duePage = await opened;
+  await duePage.getByText("Showing 2 of 2", { exact: true }).waitFor();
+  assert.equal(
+    await duePage.getByLabel("Follow-up", { exact: true }).inputValue(),
+    "due",
+  );
+  assert.equal(
+    await duePage.getByLabel("Sort by", { exact: true }).inputValue(),
+    "followUp",
+  );
+  await duePage
+    .locator("article")
+    .filter({ hasText: "Sales Executive" })
+    .getByText("Track application")
+    .click();
+  await duePage.getByRole("button", { name: "Clear follow-up" }).click();
+  await duePage.getByText("Showing 1 of 2", { exact: true }).waitFor();
+  await duePage.close();
+  console.log("PASS previous store upgrade, popup counts and live due list");
   await dueFilter.selectOption("all");
   await page.getByLabel("Sort by", { exact: true }).selectOption("followUp");
   assert.equal(

@@ -41,7 +41,10 @@ const dueLabels = {
   upcoming: "Upcoming",
   none: "No date",
 };
-const due = select({ all: "All follow-ups", ...dueLabels }, "all");
+const due = select(
+  { all: "All follow-ups", due: "Overdue or due today", ...dueLabels },
+  "all",
+);
 const sort = select(
   {
     rank: "Ranking",
@@ -52,6 +55,10 @@ const sort = select(
   },
   "rank",
 );
+if (location.hash === "#due") {
+  due.value = "due";
+  sort.value = "followUp";
+}
 const rows = el("section");
 const filters = el("div", undefined, "opportunity-filters");
 for (const [name, control] of [
@@ -215,7 +222,9 @@ function paint() {
     if (verdict.value !== "all" && verdict.value !== r.verdict) continue;
     if (progress.value !== "all" && progress.value !== j.status) continue;
     const state = followUpState(j.followUp, today);
-    if (due.value !== "all" && due.value !== state) continue;
+    if (due.value === "due") {
+      if (state !== "today" && state !== "overdue") continue;
+    } else if (due.value !== "all" && due.value !== state) continue;
     const isClosed = closed(j);
     if (
       availability.value !== "all" &&

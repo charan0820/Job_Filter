@@ -26,13 +26,15 @@ export interface Opportunity extends Observation {
 let database: Promise<IDBDatabase> | undefined;
 function open() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("job-lens-opportunities", 2);
+    const req = indexedDB.open("job-lens-opportunities", 3);
     req.onupgradeneeded = () => {
       const store = req.result.objectStoreNames.contains("jobs")
         ? req.transaction!.objectStore("jobs")
         : req.result.createObjectStore("jobs", { keyPath: "id" });
       if (!store.indexNames.contains("url")) store.createIndex("url", "url");
-      store.createIndex("sourceKey", "sourceKey", { unique: true });
+      if (!store.indexNames.contains("sourceKey"))
+        store.createIndex("sourceKey", "sourceKey", { unique: true });
+      store.createIndex("followUp", "followUp");
     };
     req.onsuccess = () => {
       req.result.onversionchange = () => {
@@ -46,6 +48,18 @@ function open() {
       reject(req.error);
     };
   }));
+}
+export async function followUpCounts(today: string) {
+  const db = await open();
+  const tx = db.transaction("jobs");
+  const dates = tx.objectStore("jobs").index("followUp");
+  const overdue = dates.count(IDBKeyRange.upperBound(today, true));
+  const due = dates.count(today);
+  return new Promise<{ overdue: number; today: number }>((resolve, reject) => {
+    tx.oncomplete = () =>
+      resolve({ overdue: overdue.result, today: due.result });
+    tx.onabort = () => reject(tx.error);
+  });
 }
 export async function allJobs(): Promise<Opportunity[]> {
   const db = await open();
