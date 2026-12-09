@@ -2,6 +2,14 @@
 
 Job Lens is a local Chrome extension for reviewing job listings against a saved candidate profile. It separates mandatory compatibility, technical mentions, preference alignment and missing information. Open each requirement to inspect the exact listing evidence.
 
+## Automatic discovery on Remote OK
+
+Choose **Open Remote OK feed** in the popup. On the [public JSON feed](https://remoteok.com/api), open Job Lens again, choose **Enable Remote OK discovery** and grant Chrome site access. The raw JSON page is expected. Job Lens checks up to 100 identifiable postings from that page against your profile and adds them to **Opportunities**. Subsequent visible feed visits refresh matching IDs while preserving tracking and edits. The popup shows the last result.
+
+For a narrower feed, use **Import multiple listings → Import from Remote OK** and enter tags such as python or react. You can also [open a filtered feed](https://remoteok.com/api?tag=python). See [Remote OK’s feed documentation](https://www.remoteok.com/faq).
+
+Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. LinkedIn, Naukri and Internshala still use manual capture or paste. See the [development roadmap](docs/roadmap.md).
+
 ## Academic eligibility
 
 In **Edit profile**, choose Mandatory, Preferred or Ignore for each academic criterion. All six start on Ignore, including for existing profiles. Enter degree names separated by commas, your actual or expected graduation year and your CGPA out of 10. A mandatory check with missing evidence leads to **Needs verification** unless another requirement fails.
@@ -103,12 +111,13 @@ The Job Lens toolbar icon shows the combined number of overdue follow-ups and th
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
 | `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |
+| `npm run test:remote` | Check Remote OK discovery in a temporary Chrome profile. Add `-- --live` to compare the dashboard against the public feed. |
 
 The browser suite uses Chrome's extension debugging protocol to load the local build and invoke the real toolbar action. The debug flag applies only to that disposable test process.
 
 ## Architecture
 
-- Manual capture uses a read-only top-frame snapshot and an originating-tab check. Automatic discovery uses an MV3 worker and an optional local pilot grant. A bounded content script sends job-page observations to the worker. IndexedDB transactions merge observations and keep user edits and status separate.
+- Manual capture uses a read-only top-frame snapshot and an originating-tab check. Automatic discovery uses an MV3 worker and independent optional grants for the local pilot and Remote OK. IndexedDB transactions merge observations and keep user edits and status separate.
 - The extractor accepts JobPosting JSON-LD, explicit selections and manual input. It walks arrays and @graph records, groups equivalent records only when their parsed JSON string representations match exactly, and requests a choice when distinct postings are identifiable.
 - The worksheet retains original fields and correction provenance. The pure evaluator accepts a typed profile and normalized listing without DOM, storage, time or network access. Each criterion produces a stable reason code and evidence. The profile module validates the versioned schema at both read and write.
 - The review and profile interfaces use vanilla TypeScript, semantic HTML, local icons and system fonts. The PDF and DOCX readers are packaged locally and loaded on demand.

@@ -1,5 +1,11 @@
 # Milestone 1 verification
 
+## Remote OK discovery
+
+The live check compared the first 100 public posting IDs with dashboard rows in a disposable Chrome profile. All 100 appeared after the adapter began reading structured titles directly. This measures ID coverage for one response. It does not establish verdict accuracy or future availability. The separate manual preview check opened the feed through the toolbar and saved one linked posting.
+
+The deterministic browser fixture substitutes a Remote OK host grant in a temporary copy of the extension to exercise the enable switch, filtered URLs, updates, tracking retention, unrelated pages and disable. The production manifest keeps both hosts optional. Prompt approval and revocation through Chrome settings still need hands-on testing.
+
 ## Opportunities pilot verification
 
 The integrated extension passed 114 unit and fixture tests, lint, strict TypeScript, the Vite production build, the existing manual-workflow browser suite and the Opportunities browser suite. The local careers fixture displayed two initial postings. Both produced distinct dashboard rows. Visiting a detail page enriched the corresponding card and changed its verdict. A dynamically appended result appeared after a same-document navigation.

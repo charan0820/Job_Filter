@@ -14,6 +14,80 @@ import {
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
 import { localDay, nextMidnight, validDate } from "./follow-up";
+import {
+  readRemote,
+  remoteObservations,
+  remotePage,
+  remotePermission,
+  remoteRoutes,
+} from "./remote-source";
+const remoteAccess = { origins: [remotePermission] };
+async function remoteEnabled() {
+  return (
+    (await chrome.storage.local.get("remoteDiscovery")).remoteDiscovery ===
+      true && (await chrome.permissions.contains(remoteAccess))
+  );
+}
+async function configureRemote() {
+  const id = "remote-ok-feed";
+  const scripts = await chrome.scripting.getRegisteredContentScripts({
+    ids: [id],
+  });
+  if (await remoteEnabled()) {
+    if (!scripts.length)
+      await chrome.scripting.registerContentScripts([
+        {
+          id,
+          matches: remoteRoutes,
+          js: ["remote-page.js"],
+          runAt: "document_idle",
+        },
+      ]);
+  } else if (scripts.length)
+    await chrome.scripting.unregisterContentScripts({ ids: [id] });
+}
+async function discoverRemote(tabId: number, page: string) {
+  if (!remotePage(page) || !(await remoteEnabled())) return;
+  const jobs = remoteObservations(await readRemote(tabId, page));
+  if (!jobs.length) throw Error("No valid Remote OK posting IDs found.");
+  if ((await chrome.tabs.get(tabId)).url !== page || !(await remoteEnabled()))
+    return;
+  const { screen } = await screener();
+  let count = 0;
+  try {
+    for (const item of jobs) {
+      if (count % 10 === 0 && !(await remoteEnabled())) break;
+      await mutate(
+        item.id,
+        (old) => {
+          if (old && old.capture.source !== "public_feed") return old;
+          return screen(merge(old, item, Date.now()));
+        },
+        item.url,
+      );
+      count++;
+    }
+  } finally {
+    if (count) notifyDashboard("updated");
+  }
+  if (await remoteEnabled())
+    await chrome.storage.local.set({
+      remoteResult: count + " Remote OK listings checked on the last visit.",
+    });
+}
+function runRemote(tabId: number, page: string) {
+  void serial(async () => {
+    try {
+      await discoverRemote(tabId, page);
+    } catch {
+      if (await remoteEnabled())
+        await chrome.storage.local.set({
+          remoteResult:
+            "Could not finish screening. Reopen the Remote OK feed to retry.",
+        });
+    }
+  });
+}
 const access = { origins: [pilotPermission] };
 const enabled = async () =>
   !!(await chrome.storage.local.get("pilotDiscovery")).pilotDiscovery &&
@@ -101,6 +175,11 @@ async function configure() {
   }
 }
 chrome.permissions.onRemoved.addListener((p) => {
+  if (p.origins?.includes(remotePermission))
+    void serial(async () => {
+      await chrome.storage.local.remove(["remoteDiscovery", "remoteResult"]);
+      await configureRemote();
+    });
   if (p.origins?.includes(pilotPermission))
     void serial(async () => {
       await chrome.storage.local.remove("pilotDiscovery");
@@ -111,6 +190,7 @@ chrome.runtime.onStartup.addListener(
   () =>
     void serial(async () => {
       await configure();
+      await configureRemote();
       await refresh();
     }),
 );
@@ -130,12 +210,54 @@ chrome.runtime.onInstalled.addListener(
         accessLevel: "TRUSTED_CONTEXTS",
       });
       await configure();
+      await configureRemote();
     }),
 );
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !msg || typeof msg !== "object")
     return;
   const internal = sender.url?.startsWith(chrome.runtime.getURL(""));
+  if (
+    msg.type === "remote-feed-ready" &&
+    sender.frameId === 0 &&
+    sender.tab?.id &&
+    sender.url &&
+    remotePage(sender.url)
+  ) {
+    runRemote(sender.tab.id, sender.url);
+    return;
+  }
+  if (
+    msg.type === "configure-remote" &&
+    internal &&
+    typeof msg.enable === "boolean"
+  ) {
+    serial(async () => {
+      if (msg.enable) {
+        if (!(await chrome.permissions.contains(remoteAccess)))
+          throw Error("Allow Remote OK access first.");
+        await chrome.storage.local.set({ remoteDiscovery: true });
+      } else
+        await chrome.storage.local.remove(["remoteDiscovery", "remoteResult"]);
+      try {
+        await configureRemote();
+      } catch (e) {
+        await chrome.storage.local.remove("remoteDiscovery");
+        throw e;
+      }
+      if (
+        msg.enable &&
+        Number.isInteger(msg.tabId) &&
+        typeof msg.page === "string" &&
+        remotePage(msg.page)
+      )
+        runRemote(msg.tabId, msg.page);
+    }).then(
+      () => reply({ ok: true }),
+      (e) => reply({ error: String(e) }),
+    );
+    return true;
+  }
   if (
     msg.type === "save-listing" &&
     internal &&

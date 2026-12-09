@@ -4,7 +4,7 @@
   "description": "Review a job listing against your own requirements, locally.",
   "version": "0.1.0",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
-  "optional_host_permissions": ["http://127.0.0.1/*"],
+  "optional_host_permissions": ["http://127.0.0.1/*", "https://remoteok.com/*"],
   "background": { "service_worker": "worker.js", "type": "module" },
   "action": {
     "default_popup": "popup.html",

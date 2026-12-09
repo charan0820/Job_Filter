@@ -18,6 +18,7 @@ export type Field = (typeof fields)[number];
 export type Source =
   | "json_ld"
   | "page_card"
+  | "public_feed"
   | "selected_text"
   | "manual_text"
   | "user_correction"

@@ -1,0 +1,36 @@
+# Job Lens development order
+
+Work through the phases in order. Keep the extension local-first, show evidence for decisions and retain manual screening at each step. Fix regressions and security issues as they arise.
+
+## 1. Real-world job discovery and platform integrations · In progress
+
+The goal is to open a supported source and find reviewed jobs in Opportunities with original posting links, without pasting each job.
+
+- [x] Local pilot for dynamic lists, page navigation and detail enrichment.
+- [x] User-initiated bulk import for copied LinkedIn, Naukri and Internshala cards.
+- [x] Remote OK public feed, tag filters, optional automatic discovery on visible visits, stable listing IDs and local evaluation.
+- [ ] Prioritize LinkedIn, Naukri and Internshala. Check documented integration options, supported exports and partner access for each. Record limits and test representative real clipboard formats where automatic access is unavailable.
+- [ ] Expand to additional public job sources with India and internship coverage. Evaluate Indeed and Unstop as well.
+- [ ] Improve matching across reposts and different sites without merging unrelated vacancies. Preserve original links and user edits.
+- [ ] Verify live coverage and permission revocation per source. Compare IDs, missing fields, duplicates, verdicts and updates against visible jobs.
+
+Only read pages the user opens. Keep each live source opt-in, avoid background crawling, and never bypass login or site restrictions. A working public feed does not establish integration with another board.
+
+### Current access findings
+
+| Source | Available workflow | Next check |
+| --- | --- | --- |
+| Remote OK | [Public feed](https://www.remoteok.com/faq) with optional tag filters and a link to every original posting | Recheck field accuracy across different tags |
+| LinkedIn | User-pasted listings. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
+| Naukri and Internshala | User-pasted listings. Automated access remains unverified | Test actual clipboard samples and verify supported data access before adding a live collector |
+
+## Remaining phases
+
+2. **Résumé intelligence** — extract education, experience, projects and certifications for user confirmation, then compare multiple résumés and identify skill gaps.
+3. **Remaining eligibility requirements** — skill-specific experience, work authorization, certifications, marks, education gaps, notice periods, shifts, relocation and service agreements.
+4. **Job safety** — flag fees, deposits, sensitive information requests, misleading compensation and suspicious links with supporting evidence.
+5. **Ranking and comparison** — explain tradeoffs, compare jobs, refine pay sorting and support ranking presets while keeping mandatory eligibility first.
+6. **Application management** — application history, board view, interviews, deadline reminders, bulk edits, archives and local backup and restore.
+7. **Interface and accessibility** — onboarding, side panel, keyboard workflows, undo, visual refinement and assistive technology testing.
+8. **Reliability and security** — broaden the benchmark to 100+ listings, test large collections, audit permissions, dependencies and hostile inputs.
+9. **Release** — prepare privacy disclosures, Chrome Web Store packaging, screenshots and update checks. Assess other browsers separately.

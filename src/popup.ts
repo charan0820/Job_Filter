@@ -3,6 +3,7 @@ import { loadProfile } from "./profile";
 import { pilotPage, pilotPermission } from "./discovery";
 import { localDay } from "./follow-up";
 import { followUpCounts } from "./opportunity-store";
+import { remotePage, remotePermission, remoteUrl } from "./remote-source";
 async function openDashboard(due = false) {
   await chrome.tabs.create({
     url: chrome.runtime.getURL(
@@ -77,11 +78,60 @@ async function start() {
   );
   void showFollowUps(dashboard);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id && tab.url === "https://remoteok.com/api") {
+  const feed = tab?.id && tab.url && remotePage(tab.url);
+  const remote = await chrome.storage.local.get([
+    "remoteDiscovery",
+    "remoteResult",
+  ]);
+  const accessRemote = { origins: [remotePermission] };
+  const onRemote =
+    remote.remoteDiscovery === true &&
+    (await chrome.permissions.contains(accessRemote));
+  if (feed) {
     dashboard.before(
       action("Preview Remote OK jobs", () => open("import/" + tab.id)),
     );
   }
+  if (feed || onRemote) {
+    app.append(
+      el(
+        "small",
+        onRemote
+          ? typeof remote.remoteResult === "string"
+            ? remote.remoteResult
+            : "Remote OK discovery is on."
+          : "With site access, Job Lens saves and ranks up to 100 jobs each time you open a Remote OK feed. Other pages are skipped.",
+      ),
+      action(
+        onRemote ? "Disable Remote OK discovery" : "Enable Remote OK discovery",
+        async () => {
+          if (!onRemote && !(await chrome.permissions.request(accessRemote))) {
+            notice("Access declined. You can still preview jobs manually.");
+            return;
+          }
+          const result = await chrome.runtime.sendMessage({
+            type: "configure-remote",
+            enable: !onRemote,
+            tabId: tab?.id,
+            page: tab?.url,
+          });
+          if (!result?.ok)
+            throw Error(
+              result?.error ?? "Could not change Remote OK discovery.",
+            );
+          if (onRemote) await chrome.permissions.remove(accessRemote);
+          window.close();
+        },
+      ),
+    );
+  }
+  if (!feed)
+    app.append(
+      action("Open Remote OK feed", async () => {
+        await chrome.tabs.create({ url: remoteUrl });
+        window.close();
+      }),
+    );
   if (tab?.url && pilotPage(tab.url)) {
     const access = { origins: [pilotPermission] };
     const on =
@@ -106,11 +156,11 @@ async function start() {
         },
       ),
     );
-  } else
+  } else if (!feed)
     app.append(
       el(
         "small",
-        "Automatic discovery is available on the local careers pilot. You can still capture or paste a listing.",
+        "Use capture or paste on this page. Automatic discovery supports the Remote OK feed and the local careers pilot.",
       ),
     );
 }

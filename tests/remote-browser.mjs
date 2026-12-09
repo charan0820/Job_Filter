@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { mkdtemp, cp, readFile, writeFile, rm } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { chromium } from "playwright";
+const temp = await mkdtemp(join(tmpdir(), "job-lens-feed-"));
+let browser;
+try {
+  await cp(resolve("dist"), temp, { recursive: true });
+  const path = join(temp, "manifest.json");
+  const manifest = JSON.parse(await readFile(path, "utf8"));
+  assert.ok(!manifest.host_permissions);
+  assert.ok(
+    manifest.optional_host_permissions.includes("https://remoteok.com/*"),
+  );
+  // Headless Chromium cannot approve Chrome's native site prompt.
+  manifest.host_permissions = ["https://remoteok.com/*"];
+  manifest.optional_host_permissions = ["http://127.0.0.1/*"];
+  await writeFile(path, JSON.stringify(manifest));
+  browser = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    headless: true,
+    args: ["--enable-unsafe-extension-debugging"],
+    ignoreDefaultArgs: ["--disable-extensions"],
+  });
+  browser.setDefaultTimeout(12000);
+  const cdp = await browser.browser().newBrowserCDPSession();
+  const { id } = await cdp.send("Extensions.loadUnpacked", { path: temp });
+  const page = browser.pages()[0];
+  await page.goto("chrome-extension://" + id + "/opportunities.html");
+  const config = (enable) =>
+    page.evaluate(
+      (enable) =>
+        chrome.runtime.sendMessage({ type: "configure-remote", enable }),
+      enable,
+    );
+  const feed = await browser.newPage();
+  let title = "Backend Engineer";
+  const api = "https://remoteok.com/api";
+  await feed.route("https://remoteok.com/**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify([
+        { legal: "test" },
+        {
+          position: title,
+          company: "Test",
+          url: "https://remoteok.com/remote-jobs/engineer-123",
+        },
+      ]),
+    }),
+  );
+  await feed.goto(api);
+  await page.getByText("Showing 0 of 0").waitFor();
+  assert.deepEqual(
+    await page.evaluate(() => chrome.scripting.getRegisteredContentScripts()),
+    [],
+  );
+  const enabled = await page.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url });
+    return chrome.runtime.sendMessage({
+      type: "configure-remote",
+      enable: true,
+      tabId: tab.id,
+      page: url,
+    });
+  }, api);
+  assert.equal(enabled.ok, true, enabled.error);
+  await page.getByRole("heading", { name: title }).waitFor();
+  title = "Filtered Engineer";
+  await feed.goto(api + "?tag=python");
+  await page.getByRole("heading", { name: title }).waitFor();
+  const record = page.locator("article").first();
+  const key = await record.getAttribute("data-id");
+  assert.equal(key, "remoteok|id:123");
+  for (const [action, value] of [
+    ["status", "Applied"],
+    ["notes", "Keep my note"],
+  ]) {
+    const result = await page.evaluate(
+      ({ action, value, key }) =>
+        chrome.runtime.sendMessage({
+          type: "edit-opportunity",
+          action,
+          id: key,
+          value,
+          original: "",
+        }),
+      { action, value, key },
+    );
+    assert.equal(result.ok, true, result.error);
+  }
+  title = "Updated Engineer";
+  await feed.reload();
+  await page.getByRole("heading", { name: title }).waitFor();
+  await page.getByText("Showing 1 of 1").waitFor();
+  await record
+    .getByText(/Applied/)
+    .first()
+    .waitFor();
+  await record.getByText("Edit notes").waitFor();
+  title = "Unexpected job";
+  await feed.goto(api + "?private=1");
+  await feed.goto("https://remoteok.com/account");
+  assert.equal((await config(false)).ok, true);
+  assert.deepEqual(
+    await page.evaluate(() => chrome.scripting.getRegisteredContentScripts()),
+    [],
+  );
+  await feed.goto(api);
+  await page.reload();
+  await page.getByRole("heading", { name: "Updated Engineer" }).waitFor();
+  console.log(
+    "PASS opt-in feed capture, filtered route, stable ID, status, notes, restricted pages and disable",
+  );
+  if (process.argv.includes("--live")) {
+    assert.equal((await config(true)).ok, true);
+    await feed.unrouteAll();
+    await feed.goto(api, { timeout: 30000 });
+    await page.waitForFunction(
+      () => document.querySelectorAll("article").length > 1,
+      null,
+      { timeout: 30000 },
+    );
+    const expected = await feed.evaluate(() =>
+      JSON.parse(document.querySelector("pre").textContent)
+        .filter((x) => x.position && x.url)
+        .slice(0, 100)
+        .map((x) => String(x.id)),
+    );
+    const saved = await page
+      .locator("article")
+      .evaluateAll((rows) => rows.map((r) => r.dataset.id.split(":").at(-1)));
+    const missing = expected.filter((id) => !saved.includes(id));
+    if (missing.length)
+      console.log(
+        "Missing",
+        await feed.evaluate(
+          (ids) =>
+            JSON.parse(document.querySelector("pre").textContent)
+              .filter((x) => ids.includes(String(x.id)))
+              .map((x) => [x.url, x.position, x.description?.length]),
+          missing,
+        ),
+      );
+    assert.deepEqual(missing, []);
+    console.log(
+      "PASS live discovery",
+      (await page.locator("article").count()) - 1,
+      "Remote OK jobs",
+    );
+  }
+} finally {
+  await browser?.close();
+  await rm(temp, { recursive: true, force: true });
+}

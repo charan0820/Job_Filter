@@ -1,25 +1,10 @@
 import { action, app, details, el, group, label, notice, screen } from "./ui";
-import { copiedCards, remoteFeed, splitListings } from "./import-listings";
+import { copiedCards, splitListings, remoteFeed } from "./import-listings";
+import { readRemote, remoteUrl } from "./remote-source";
 import type { CandidateProfile } from "./core/model";
 import { evaluate } from "./core/evaluate";
 import { applicationWindow } from "./core/timing";
 import { verdictLabels } from "./ranking";
-
-async function readFeed(tabId: number) {
-  const [snapshot] = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: () => {
-      if (location.href !== "https://remoteok.com/api") return;
-      const text = document.querySelector("pre")?.textContent;
-      return text && text.length <= 8000000 ? text : undefined;
-    },
-  });
-  if (!snapshot.result)
-    throw Error("Open the Remote OK feed and retry from the toolbar.");
-  const jobs = remoteFeed(JSON.parse(snapshot.result));
-  if (!jobs.length) throw Error("No identifiable Remote OK jobs were found.");
-  return jobs;
-}
 
 export async function importScreen(profile: CandidateProfile, tabId: number) {
   screen(
@@ -32,16 +17,35 @@ export async function importScreen(profile: CandidateProfile, tabId: number) {
     "Title: Backend Engineer\nCompany: Example\nLocation: Hyderabad\nSalary: 6 LPA\nhttps://example.org/jobs/42\n---\nTitle: Data Analyst";
   const preview = el("section");
   const source = el("a", "Open Remote OK feed");
-  source.href = "https://remoteok.com/api";
+  source.href = remoteUrl;
   source.target = "_blank";
   source.rel = "noopener noreferrer";
+  const tag = el("input");
+  tag.placeholder = "python, react";
+  tag.maxLength = 410;
+  const filtered = action("Open filtered feed", async () => {
+    const tags = tag.value
+      .toLowerCase()
+      .split(",")
+      .map((s) => s.trim());
+    if (tags.length > 10 || tags.some((t) => !/^[a-z0-9_-]{1,40}$/.test(t)))
+      throw Error(
+        "Enter 1–10 comma-separated tags using letters, numbers, hyphens or underscores.",
+      );
+    await chrome.tabs.create({
+      url:
+        remoteUrl + (tags.length === 1 ? "?tag=" : "?tags=") + tags.join(","),
+    });
+  });
   const instructions = details(
     "Import from Remote OK",
     source,
     el(
       "p",
-      "On the feed tab, open Job Lens and choose Preview Remote OK jobs. Only jobs you select are saved.",
+      "Open Job Lens on the feed tab. Preview jobs to save selected listings, or enable discovery to save up to 100 automatically on each visit. Opening a filtered feed sends only the tags you enter to Remote OK.",
     ),
+    label("Remote OK tags", tag),
+    filtered,
   );
   const pages = el("div");
   function invalidate() {
@@ -180,7 +184,8 @@ export async function importScreen(profile: CandidateProfile, tabId: number) {
   if (!tabId) return;
   try {
     notice("Reading the open Remote OK feed…");
-    const jobs = await readFeed(tabId);
+    const jobs = remoteFeed(await readRemote(tabId));
+    if (!jobs.length) throw Error("No identifiable Remote OK jobs were found.");
     const page = el("select");
     for (let i = 0; i < jobs.length; i += 10) {
       const option = el(

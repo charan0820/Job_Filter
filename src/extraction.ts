@@ -36,10 +36,13 @@ export function manual(
   const entries = new Map<Field, { excerpt: string; path: string }[]>();
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     const match = /^([a-z ]{1,24}):\s*(.+)$/i.exec(line.trim());
-    if (!match || /[.!?]\s/.test(match[2])) continue;
+    if (!match) continue;
     const key = match[1].toLowerCase();
     if (!Object.hasOwn(labels, key)) continue;
     const field = labels[key];
+    const value =
+      field === "title" ? match[2].replace(/^(?:sr|jr)\.\s+/i, "") : match[2];
+    if (/[.!?]\s/.test(value)) continue;
     const values = entries.get(field) ?? [];
     values.push({ excerpt: match[2], path: "line " + (index + 1) });
     entries.set(field, values);

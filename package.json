@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:browser": "node tests/browser.mjs",
     "test:import": "node tests/import-browser.mjs",
+    "test:remote": "node tests/remote-browser.mjs",
     "test:opportunities": "node tests/opportunities-browser.mjs",
     "pilot": "node scripts/pilot.mjs"
   },

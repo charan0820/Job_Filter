@@ -28,9 +28,12 @@ try {
   await cp(resolve("dist"), fixtureExtension, { recursive: true });
   const manifestPath = join(fixtureExtension, "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  assert.deepEqual(manifest.optional_host_permissions, ["http://127.0.0.1/*"]);
-  manifest.host_permissions = manifest.optional_host_permissions;
-  delete manifest.optional_host_permissions;
+  assert.deepEqual(manifest.optional_host_permissions, [
+    "http://127.0.0.1/*",
+    "https://remoteok.com/*",
+  ]);
+  manifest.host_permissions = ["http://127.0.0.1/*"];
+  manifest.optional_host_permissions = ["https://remoteok.com/*"];
   await writeFile(manifestPath, JSON.stringify(manifest));
   const { id } = await cdp.send("Extensions.loadUnpacked", {
     path: fixtureExtension,

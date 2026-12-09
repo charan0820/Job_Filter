@@ -55,6 +55,10 @@ try {
   const page = await browser.newPage();
   const storage = () => page.evaluate(() => chrome.storage.local.get(null));
   await page.goto(root + "review.html#profile");
+  const denied = await page.evaluate(() =>
+    chrome.runtime.sendMessage({ type: "configure-remote", enable: true }),
+  );
+  assert.match(denied.error, /Allow Remote OK access first/);
   assert.equal(
     await page.evaluate(() =>
       chrome.permissions.contains({ origins: ["http://127.0.0.1/*"] }),
