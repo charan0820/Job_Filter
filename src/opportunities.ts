@@ -5,6 +5,7 @@ import {
   type Opportunity,
 } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
+import { localDay, followUpState } from "./follow-up";
 import {
   compareRank,
   compareSalary,
@@ -34,11 +35,19 @@ const availability = select(
   { all: "All listings", active: "Exclude closed", closed: "Closed / expired" },
   "all",
 );
+const dueLabels = {
+  today: "Due today",
+  overdue: "Overdue",
+  upcoming: "Upcoming",
+  none: "No date",
+};
+const due = select({ all: "All follow-ups", ...dueLabels }, "all");
 const sort = select(
   {
     rank: "Ranking",
     eligibility: "Eligibility",
     recent: "Recently discovered",
+    followUp: "Follow-up date, earliest first",
     salary: "Salary by currency and pay period",
   },
   "rank",
@@ -49,6 +58,7 @@ for (const [name, control] of [
   ["Eligibility", verdict],
   ["Application stage", progress],
   ["Availability", availability],
+  ["Follow-up", due],
   ["Sort by", sort],
 ] as const) {
   control.setAttribute("aria-label", name);
@@ -59,7 +69,7 @@ const count = el("small");
 count.setAttribute("aria-live", "polite");
 const reset = action("Reset filters", () => {
   search.value = "";
-  verdict.value = progress.value = availability.value = "all";
+  verdict.value = progress.value = availability.value = due.value = "all";
   paint();
   search.focus();
 });
@@ -88,32 +98,45 @@ async function edit(
   await load();
 }
 // Keep the editor outside the result list so incoming updates preserve the draft.
-function editNotes(job: Opportunity, title: string) {
+function editTracking(job: Opportunity, field: "notes" | "followUp") {
+  const title = job.corrections.title ?? job.capture.values.title;
+  const isDate = field === "followUp";
   const dialog = el("dialog");
-  const heading = el("h2", title);
-  heading.id = "notes-title";
+  const heading = el("h2", title || "Untitled opportunity");
+  heading.id = "tracking-title";
   dialog.setAttribute("aria-labelledby", heading.id);
-  const input = el("textarea");
-  input.rows = 7;
-  input.maxLength = MAX_TEXT;
-  input.value = job.notes ?? "";
+  const input = isDate ? el("input") : el("textarea");
+  if (input instanceof HTMLInputElement) {
+    input.type = "date";
+    input.max = "9999-12-31";
+  } else {
+    input.rows = 7;
+    input.maxLength = MAX_TEXT;
+  }
+  input.value = job[field] ?? "";
   const message = el("p", undefined, "warning");
   message.setAttribute("role", "alert");
   const cancel = action("Cancel", () => dialog.close());
   const save = action(
-    "Save notes",
+    isDate ? "Save date" : "Save notes",
     async () => {
+      if (!input.reportValidity()) return;
       input.readOnly = true;
       cancel.disabled = true;
       try {
-        await edit("notes", job.id, input.value, job.notes ?? "");
+        await edit(field, job.id, input.value, job[field] ?? "");
         dialog.close();
-        notice(
-          input.value.trim() ? "Notes saved on this device." : "Notes cleared.",
-        );
+        if (isDate)
+          notice(input.value ? "Follow-up date saved." : "Follow-up cleared.");
+        else
+          notice(
+            input.value.trim()
+              ? "Notes saved on this device."
+              : "Notes cleared.",
+          );
       } catch (error) {
         message.textContent =
-          error instanceof Error ? error.message : "Could not save notes.";
+          error instanceof Error ? error.message : "Could not save changes.";
       } finally {
         input.readOnly = false;
         cancel.disabled = false;
@@ -127,7 +150,7 @@ function editNotes(job: Opportunity, title: string) {
   dialog.onclose = () => dialog.remove();
   dialog.append(
     heading,
-    label("Private notes", input),
+    label(isDate ? "Follow-up date" : "Private notes", input),
     el("small", "Saved on this device. Leave blank and save to clear."),
     message,
     group(save, cancel),
@@ -154,6 +177,7 @@ function link(text: string, url: string) {
   return a;
 }
 function paint() {
+  const today = localDay();
   const expanded = new Set(
     [...rows.querySelectorAll("details[open]")].map(
       (d) =>
@@ -174,10 +198,15 @@ function paint() {
         a.id.localeCompare(b.id),
     );
   if (sort.value === "salary") list.sort(compareSalary);
+  if (sort.value === "followUp")
+    list.sort((a, b) => {
+      if (a.followUp && b.followUp) return a.followUp.localeCompare(b.followUp);
+      return Number(!!b.followUp) - Number(!!a.followUp);
+    });
   const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   reset.hidden =
     !terms.length &&
-    [verdict, progress, availability].every(
+    [verdict, progress, availability, due].every(
       (control) => control.value === "all",
     );
   for (const j of list) {
@@ -185,6 +214,8 @@ function paint() {
     if (!r) continue;
     if (verdict.value !== "all" && verdict.value !== r.verdict) continue;
     if (progress.value !== "all" && progress.value !== j.status) continue;
+    const state = followUpState(j.followUp, today);
+    if (due.value !== "all" && due.value !== state) continue;
     const isClosed = closed(j);
     if (
       availability.value !== "all" &&
@@ -219,6 +250,19 @@ function paint() {
         `Rank ${ranks.get(j.id)} · ${j.status}${isClosed ? " · Closed / expired" : ""} · Updated ${new Date(j.updated).toLocaleString()}`,
       ),
     );
+    if (j.followUp) {
+      const date = new Date(j.followUp + "T12:00:00").toLocaleDateString(
+        undefined,
+        { dateStyle: "medium" },
+      );
+      row.append(
+        el(
+          "p",
+          `Follow-up · ${dueLabels[state]} · ${date}`,
+          state === "overdue" ? "warning" : "source",
+        ),
+      );
+    }
     const breakdown = details(
       "Why this rank",
       ...factors(r).map((f) => el("p", f.label + " · " + f.value)),
@@ -234,7 +278,7 @@ function paint() {
       breakdown,
       group(
         action(j.notes ? "Edit notes" : "Add notes", () =>
-          editNotes(j, values.title || "Untitled opportunity"),
+          editTracking(j, "notes"),
         ),
         link(
           "Review evidence",
@@ -272,6 +316,16 @@ function paint() {
       "Track application",
       label("Application status", status),
       group(
+        action(j.followUp ? "Reschedule follow-up" : "Set follow-up", () =>
+          editTracking(j, "followUp"),
+        ),
+        ...(j.followUp
+          ? [
+              action("Clear follow-up", () =>
+                edit("followUp", j.id, "", j.followUp),
+              ),
+            ]
+          : []),
         action(j.manualClosed ? "Remove manual closure" : "Mark closed", () =>
           edit("closed", j.id, !j.manualClosed),
         ),
@@ -301,6 +355,30 @@ function paint() {
     );
 }
 search.oninput = paint;
+let dayTimer = 0;
+function refreshDay() {
+  window.clearTimeout(dayTimer);
+  const now = new Date();
+  const midnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+  );
+  dayTimer = window.setTimeout(
+    () => {
+      paint();
+      refreshDay();
+    },
+    midnight.getTime() - now.getTime() + 50,
+  );
+}
+refreshDay();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    paint();
+    refreshDay();
+  }
+});
 let revision = 0;
 async function load() {
   const id = ++revision;

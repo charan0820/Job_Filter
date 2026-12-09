@@ -46,6 +46,7 @@ Build and reload the unpacked extension. Run `npm run pilot` and open [the local
 4. Expand **Track application** to record progress or mark a posting closed. Application progress survives closure, profile edits and browser restarts. Use **Delete opportunity** for one record or **Clear opportunities** for the whole list. Disabling discovery stops collection and preserves saved records.
 5. Search by job title, employer, location or website. Combine **Eligibility**, **Application stage** and **Availability** to narrow the list. **Reset filters** clears the search and filters while keeping the selected sort. Each rank refers to the full list.
 6. Choose **Add notes** to keep follow-up questions or interview details on this device. **Edit notes** reopens the saved text. Save an empty note to clear it. Notes stay separate from screening evidence and are deleted with the opportunity.
+7. Under **Track application**, choose **Set follow-up** and save a date. Use the **Follow-up** filter to find overdue, due today, upcoming or undated applications. Dates follow your device’s calendar and appear in the dashboard only. Reschedule or clear them from the same menu.
 
 The pilot serves synthetic listings. LinkedIn, Indeed and Naukri currently use the manual workflow. A live adapter requires an authorized origin, agreed routes and a comparison of visible postings with discovered records.
 

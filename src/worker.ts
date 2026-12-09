@@ -7,6 +7,7 @@ import {
 import { clearJobs, merge, mutate, statuses } from "./opportunity-store";
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
+import { validDate } from "./follow-up";
 const access = { origins: [pilotPermission] };
 const enabled = async () =>
   !!(await chrome.storage.local.get("pilotDiscovery")).pilotDiscovery &&
@@ -180,6 +181,21 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         await mutate(msg.id, (job) => {
           if (!job) throw Error("This opportunity has been deleted.");
           switch (msg.action) {
+            case "followUp": {
+              const date = msg.value;
+              if (typeof date !== "string" || (date && !validDate(date)))
+                throw Error("Choose a valid follow-up date.");
+              if (
+                (job.followUp ?? "") !== msg.original &&
+                (job.followUp ?? "") !== date
+              )
+                throw Error(
+                  "Another tab changed this date. Reopen the follow-up to see it.",
+                );
+              if (date) job.followUp = date;
+              else delete job.followUp;
+              break;
+            }
             case "notes":
               if (typeof msg.value !== "string" || msg.value.length > MAX_TEXT)
                 throw Error("Enter up to 64,000 characters of notes.");

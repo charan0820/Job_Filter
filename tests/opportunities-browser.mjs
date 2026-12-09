@@ -119,6 +119,29 @@ try {
     .getByLabel("Application status", { exact: true })
     .selectOption("Applied");
   await backend.getByText(/Rank .*Applied/).waitFor();
+  await backend.getByText("Set follow-up").click();
+  const today = await page.evaluate(() =>
+    new Date().toLocaleDateString("sv-SE"),
+  );
+  await page.getByLabel("Follow-up date", { exact: true }).fill(today);
+  await page.getByText("Save date", { exact: true }).click();
+  await backend.getByText(/Follow-up · Due today/).waitFor();
+  const dueFilter = page.getByLabel("Follow-up", { exact: true });
+  await dueFilter.selectOption("today");
+  assert.equal(await page.locator("article").count(), 1);
+  await backend.getByText("Reschedule follow-up").click();
+  await page.getByLabel("Follow-up date", { exact: true }).fill("2001-03-01");
+  await page.getByText("Save date", { exact: true }).click();
+  await page.getByText("Showing 0 of 2", { exact: true }).waitFor();
+  await dueFilter.selectOption("overdue");
+  await backend.getByText(/Follow-up · Overdue/).waitFor();
+  await dueFilter.selectOption("all");
+  await page.getByLabel("Sort by", { exact: true }).selectOption("followUp");
+  assert.equal(
+    await page.locator("article h2").first().innerText(),
+    "Backend Engineer",
+  );
+  await backend.getByText("Track application").click();
   const note = "Follow up on Friday\n<script>untrusted</script>";
   const otherDashboard = await browser.newPage();
   await otherDashboard.goto(root + "opportunities.html");
@@ -236,6 +259,11 @@ try {
     .getByLabel("Application stage", { exact: true })
     .selectOption("Applied");
   await dashboard.getByText(/Applied · Closed/).waitFor();
+  await dashboard.getByText(/Follow-up · Overdue/).waitFor();
+  await dashboard.getByText("Track application").click();
+  await dashboard.getByText("Clear follow-up").click();
+  await dashboard.getByText("Set follow-up").waitFor();
+  console.log("PASS follow-up scheduling, due filters, restart and clearing");
   await dashboard.getByText("Edit notes").click();
   assert.equal(await dashboard.getByLabel("Private notes").inputValue(), note);
   assert.equal(await dashboard.locator("dialog script").count(), 0);

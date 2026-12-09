@@ -11,6 +11,7 @@ export const statuses = [
 ] as const;
 export interface Opportunity extends Observation {
   notes?: string;
+  followUp?: string;
   firstSeen: number;
   lastSeen: number;
   updated: number;
