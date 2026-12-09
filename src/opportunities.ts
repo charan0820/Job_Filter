@@ -5,6 +5,7 @@ import {
   type Opportunity,
 } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
+import { opportunityCsv, type ExportRow } from "./opportunity-csv";
 import { localDay, followUpState, nextMidnight } from "./follow-up";
 import {
   compareRank,
@@ -73,6 +74,19 @@ for (const [name, control] of [
   filters.append(label(name, control));
 }
 const count = el("small");
+const visible: ExportRow[] = [];
+const exportButton = action("Export CSV", () => {
+  const file = new Blob([opportunityCsv(visible)], {
+    type: "text/csv;charset=utf-8",
+  });
+  const download = el("a");
+  download.href = URL.createObjectURL(file);
+  download.download = `job-lens-${localDay()}.csv`;
+  download.click();
+  window.setTimeout(() => URL.revokeObjectURL(download.href), 10000);
+});
+exportButton.disabled = true;
+exportButton.title = "Download the visible results without private notes";
 count.setAttribute("aria-live", "polite");
 const reset = action("Reset filters", () => {
   search.value = "";
@@ -83,7 +97,7 @@ const reset = action("Reset filters", () => {
 app.append(
   label("Search opportunities", search),
   filters,
-  group(count, reset),
+  group(count, reset, exportButton),
   rows,
 );
 let jobs: Opportunity[] = [];
@@ -193,6 +207,7 @@ function paint() {
     ),
   );
   rows.replaceChildren();
+  visible.length = 0;
   const list = [...jobs].sort(compareRank);
   const ranks = new Map(list.map((j, i) => [j.id, i + 1]));
   if (sort.value === "recent")
@@ -238,6 +253,8 @@ function paint() {
       .join(" · ");
     const searchable = [values.title, metadata].join(" ").toLowerCase();
     if (!terms.every((term) => searchable.includes(term))) continue;
+    const rank = ranks.get(j.id)!;
+    visible.push({ job: j, rank, isClosed });
     const row = el("article", undefined, "result-row");
     row.dataset.id = j.id;
     const head = el("div", undefined, "row-title");
@@ -256,7 +273,7 @@ function paint() {
     row.append(
       el(
         "small",
-        `Rank ${ranks.get(j.id)} · ${j.status}${isClosed ? " · Closed / expired" : ""} · Updated ${new Date(j.updated).toLocaleString()}`,
+        `Rank ${rank} · ${j.status}${isClosed ? " · Closed / expired" : ""} · Updated ${new Date(j.updated).toLocaleString()}`,
       ),
     );
     if (j.followUp) {
@@ -352,7 +369,8 @@ function paint() {
     row.append(tracking);
     rows.append(row);
   }
-  count.textContent = `Showing ${rows.childElementCount} of ${jobs.length}`;
+  exportButton.disabled = !visible.length;
+  count.textContent = `Showing ${visible.length} of ${jobs.length}`;
   if (!rows.childElementCount)
     rows.append(
       el(

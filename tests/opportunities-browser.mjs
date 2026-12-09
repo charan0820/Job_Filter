@@ -293,6 +293,21 @@ try {
   assert.equal(await applied.locator("strong").innerText(), "Incompatible");
   await applied.getByText("Mark closed", { exact: true }).click();
   await applied.getByText(/Applied · Closed/).waitFor();
+  const downloadReady = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const download = await downloadReady;
+  assert.match(
+    download.suggestedFilename(),
+    /^job-lens-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
+  const csv = await readFile(await download.path(), "utf8");
+  assert.equal(csv.trim().split("\r\n").length, 2);
+  assert.ok(csv.includes('"Sales Executive","Pilot Works"'));
+  assert.ok(csv.includes('"Incompatible","Applied","Yes","2001-03-01"'));
+  assert.ok(!csv.includes("Follow up on Friday"));
+  console.log(
+    "PASS filtered CSV download, corrections and private note exclusion",
+  );
   await page
     .getByLabel("Eligibility", { exact: true })
     .selectOption("incompatible");
@@ -302,6 +317,9 @@ try {
     .fill("  SALES   pilot Hyderabad ");
   await page.getByText("Showing 1 of 2", { exact: true }).waitFor();
   await page.getByLabel("Availability", { exact: true }).selectOption("active");
+  assert.ok(
+    await page.getByRole("button", { name: "Export CSV" }).isDisabled(),
+  );
   await page.getByText("Showing 0 of 2", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Reset filters" }).click();
   assert.equal(await page.locator("article").count(), 2);
