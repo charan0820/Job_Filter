@@ -1,13 +1,14 @@
 import {
   clean,
   studentStatuses,
-  type academicFilters,
+  type eligibilityFilters,
   type CandidateProfile,
   type Evidence,
   type FilterResult,
 } from "./model";
 
-type Key = (typeof academicFilters)[number];
+import { duration, joining } from "./timing";
+type Key = (typeof eligibilityFilters)[number];
 type Claim = { text: string; e: Evidence };
 type Finding = { pass: boolean; detail: string };
 const degreeNames: Record<string, string> = {
@@ -258,7 +259,7 @@ function student(
   };
 }
 function check(
-  key: Key,
+  key: Exclude<Key, "duration" | "joining">,
   text: string,
   p: CandidateProfile,
   structured: boolean,
@@ -329,7 +330,7 @@ function check(
   };
 }
 
-export function academicResults(
+export function eligibilityResults(
   p: CandidateProfile,
   filter: Key,
   lines: Claim[],
@@ -350,20 +351,36 @@ export function academicResults(
     [];
   let preferred = false,
     previous: Evidence | undefined;
+  let heading = "";
   for (const { text, e } of lines) {
-    if (!["description", "education", "qualifications"].includes(e.field))
+    if (
+      !["description", "education", "qualifications"].includes(e.field) &&
+      !(filter === "joining" && e.field === "startDate")
+    )
       continue;
     if (
       e.field !== previous?.field ||
       e.source !== previous.source ||
       e.path !== previous.path
-    )
+    ) {
       preferred = false;
+      heading = "";
+    }
     previous = e;
     for (const raw of text.split(/[\r\n;]+/)) {
-      const line = clean(raw)
+      let line = clean(raw)
         .replace(/^[-*•]\s*/, "")
         .replace(/[.;]$/, "");
+      const prior = heading;
+      heading = "";
+      if (
+        (filter === "duration" && /^(?:internship )?duration:?$/.test(line)) ||
+        (filter === "joining" && /^(?:start date|joining date):?$/.test(line))
+      ) {
+        heading = raw.trim();
+        continue;
+      }
+      if (prior) line = clean(prior).replace(/:$/, "") + ": " + line;
       if (
         /^(?:preferred qualifications|nice to have|desired qualifications|requirements|minimum qualifications|required qualifications|qualifications|eligibility|education):?$/.test(
           line,
@@ -386,12 +403,22 @@ export function academicResults(
           /\s+(?:is )?(?:preferred|required|mandatory|optional|only)$/,
           "",
         );
-      const result = check(filter, body, p, e.field === "education");
+      const result =
+        filter === "duration"
+          ? duration(body, p)
+          : filter === "joining"
+            ? joining(body, p, e.field === "startDate")
+            : check(filter, body, p, e.field === "education");
       if (result !== undefined)
         found.push({
           optional,
           result,
-          e: { ...e, excerpt: raw.trim() || e.excerpt },
+          e: {
+            ...e,
+            excerpt: prior
+              ? prior + "\n" + raw.trim()
+              : raw.trim() || e.excerpt,
+          },
         });
     }
   }
@@ -402,14 +429,20 @@ export function academicResults(
     branch: "branch or specialization",
     backlogs: "academic backlog",
     studentStatus: "student status",
+    duration: "internship duration",
+    joining: "joining date",
   }[filter];
+  const prefix =
+    filter === "duration" || filter === "joining"
+      ? filter.toUpperCase()
+      : "ACADEMIC";
   if (!found.length)
     return [
       {
         filter,
         mode,
         status: "unknown",
-        reasonCode: "ACADEMIC_MISSING",
+        reasonCode: prefix + "_MISSING",
         explanation: "No explicit " + name + " requirement was identified.",
         evidence: [],
       },
@@ -426,12 +459,12 @@ export function academicResults(
         mode: optional ? "preferred" : mode,
         status: result ? (result.pass ? "pass" : "fail") : "unknown",
         reasonCode: conflict
-          ? "ACADEMIC_CONFLICT"
+          ? prefix + "_CONFLICT"
           : !result
-            ? "ACADEMIC_UNCLEAR"
+            ? prefix + "_UNCLEAR"
             : result.pass
-              ? "ACADEMIC_MATCH"
-              : "ACADEMIC_OUTSIDE",
+              ? prefix + "_MATCH"
+              : prefix + "_OUTSIDE",
         explanation:
           result?.detail ??
           "Verify the " +

@@ -1,6 +1,6 @@
 import {
   clean,
-  academicFilters,
+  eligibilityFilters,
   filters,
   plainRecord,
   type CandidateProfile,
@@ -15,7 +15,7 @@ import {
 import { mentions, escapePattern } from "./skills";
 import { readableDescription } from "../extraction";
 import { experienceResults } from "./experience";
-import { academicResults } from "./academics";
+import { eligibilityResults } from "./academics";
 import { countryNames } from "./countries";
 import { minimumPay } from "./minimum-pay";
 
@@ -472,12 +472,14 @@ function role(
     candidates,
   );
 }
-function isAcademic(key: Filter): key is (typeof academicFilters)[number] {
-  return academicFilters.some((k) => k === key);
+function isEligibility(
+  key: Filter,
+): key is (typeof eligibilityFilters)[number] {
+  return eligibilityFilters.some((k) => k === key);
 }
 function assess(
   p: CandidateProfile,
-  key: Exclude<Filter, "experience" | (typeof academicFilters)[number]>,
+  key: Exclude<Filter, "experience" | (typeof eligibilityFilters)[number]>,
   lines: Claim[],
 ): Outcome {
   if (p.modes[key] === "ignored")
@@ -587,7 +589,7 @@ export function evaluate(
   const lines = claims(listing);
   const results = filters.flatMap((filter): FilterResult[] => {
     if (filter === "experience") return experienceResults(p, listing);
-    if (isAcademic(filter)) return academicResults(p, filter, lines);
+    if (isEligibility(filter)) return eligibilityResults(p, filter, lines);
     const [status, reasonCode, explanation, used] = assess(p, filter, lines);
     const evidence = [...new Set(used.map((c) => c.e))];
     return [

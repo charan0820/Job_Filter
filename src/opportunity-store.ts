@@ -1,4 +1,5 @@
 import type { Observation } from "./discovery";
+import { applicationWindow } from "./core/timing";
 import { fields, type Field, type EvaluationResult } from "./core/model";
 export const statuses = [
   "Discovered",
@@ -226,11 +227,9 @@ export function merge(
   return next;
 }
 export function closed(job: Opportunity, now = Date.now()) {
-  const d = job.deadline ?? "";
-  const expiry = /^\d{4}-\d{2}-\d{2}$/.test(d)
-    ? Date.parse(d + "T23:59:59.999-12:00")
-    : /T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(d)
-      ? Date.parse(d)
-      : NaN;
-  return job.manualClosed || job.publisherClosed === true || expiry < now;
+  return (
+    job.manualClosed ||
+    job.publisherClosed === true ||
+    applicationWindow(job.capture, job.corrections, job.deadline, now).closed
+  );
 }

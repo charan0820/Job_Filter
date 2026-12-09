@@ -11,6 +11,8 @@ export const fields = [
   "skills",
   "experience",
   "education",
+  "deadline",
+  "startDate",
 ] as const;
 export type Field = (typeof fields)[number];
 export type Source =
@@ -47,6 +49,11 @@ export const academicFilters = [
   "backlogs",
   "studentStatus",
 ] as const;
+export const eligibilityFilters = [
+  ...academicFilters,
+  "duration",
+  "joining",
+] as const;
 export const studentStatuses = {
   enrolled: "Enrolled before final year",
   final: "Final-year student",
@@ -60,7 +67,7 @@ export const filters = [
   "compensation",
   "employment",
   "experience",
-  ...academicFilters,
+  ...eligibilityFilters,
 ] as const;
 export type Filter = (typeof filters)[number];
 export interface CandidateProfile {
@@ -81,6 +88,9 @@ export interface CandidateProfile {
   backlogs: number | null;
   clearedBacklogs: boolean | null;
   studentStatus: keyof typeof studentStatuses | null;
+  duration: number | null;
+  durationUnit: "weeks" | "months";
+  joining: string;
   remoteAnywhere: boolean;
   skills: string[];
 }

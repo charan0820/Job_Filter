@@ -14,6 +14,7 @@ import { emptyProfile, loadProfile } from "./profile";
 import { profileForm } from "./profile-ui";
 import { capture } from "./capture";
 import { manual } from "./extraction";
+import { applicationWindow } from "./core/timing";
 import { evaluate } from "./core/evaluate";
 import {
   fields,
@@ -117,6 +118,8 @@ const fieldNames: Record<Field, string> = {
   skills: "Listing skills",
   experience: "Experience requirements",
   education: "Education requirements",
+  deadline: "Application deadline",
+  startDate: "Joining date",
 };
 const sources = {
   page_card: "Publisher job card",
@@ -225,6 +228,7 @@ function review() {
       : "Check the captured fields and correct extraction mistakes. Closing or reloading this tab discards the current listing.",
   );
   app.append(el("p", sources[listing.source], "source"));
+  showDeadline(listing);
   warnings.forEach((w) => app.append(el("p", w, "hint")));
   const checks = emptyProfile();
   checks.compensation = "must_be_paid";
@@ -248,7 +252,14 @@ function review() {
     app.append(el("p", r.explanation, "warning"));
   for (const field of fields) {
     if (
-      ["education", "skills", "qualifications", "region"].includes(field) &&
+      [
+        "education",
+        "skills",
+        "qualifications",
+        "region",
+        "deadline",
+        "startDate",
+      ].includes(field) &&
       !listing.values[field] &&
       !corrections[field]
     )
@@ -349,6 +360,8 @@ function resultRow(r: FilterResult) {
   return row;
 }
 const questions: Record<Filter, string> = {
+  duration: "How long is the internship and is its duration flexible?",
+  joining: "What is the latest acceptable joining date?",
   degree: "Which degrees and specializations are accepted?",
   graduationYear: "Which graduation batches are eligible?",
   cgpa: "What minimum CGPA and grading scale apply?",
@@ -366,6 +379,11 @@ const questions: Record<Filter, string> = {
     "How much professional experience is required, and does it need to be in a particular skill or field?",
   compensation: "Can you confirm the pay and disclose the amount?",
 };
+function showDeadline(capture: RawListingCapture) {
+  const info = applicationWindow(capture, corrections);
+  if (info.message)
+    app.append(el("p", info.message, info.closed ? "warning" : "hint"));
+}
 function results() {
   if (!listing) return paste();
   const r = evaluate(profile ?? emptyProfile(), { ...listing, corrections });
@@ -390,6 +408,7 @@ function results() {
           ? "The listing describes these criteria as preferences. See Preference alignment for details."
           : "Set mandatory criteria in your profile to receive a compatibility verdict."),
   );
+  showDeadline(listing);
   app.append(
     el("h2", "Mandatory requirements"),
     el(

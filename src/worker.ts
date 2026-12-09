@@ -59,7 +59,11 @@ async function scheduleBadge() {
     await updateBadge();
 }
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === dayAlarm) void serial(scheduleBadge);
+  if (alarm.name === dayAlarm)
+    void serial(async () => {
+      await scheduleBadge();
+      await refresh();
+    });
 });
 chrome.runtime.onStartup.addListener(() => void serial(scheduleBadge));
 chrome.runtime.onInstalled.addListener(() => void serial(scheduleBadge));

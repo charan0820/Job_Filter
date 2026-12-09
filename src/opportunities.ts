@@ -1,10 +1,6 @@
-import {
-  allJobs,
-  closed,
-  statuses,
-  type Opportunity,
-} from "./opportunity-store";
+import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
+import { applicationWindow } from "./core/timing";
 import { opportunityCsv, type ExportRow } from "./opportunity-csv";
 import { localDay, followUpState, nextMidnight } from "./follow-up";
 import {
@@ -198,7 +194,9 @@ function link(text: string, url: string) {
   return a;
 }
 function paint() {
-  const today = localDay();
+  const now = new Date();
+  const today = localDay(now);
+  let nextChange = nextMidnight(now).getTime();
   const expanded = new Set(
     [...rows.querySelectorAll("details[open]")].map(
       (d) =>
@@ -240,7 +238,16 @@ function paint() {
     if (due.value === "due") {
       if (state !== "today" && state !== "overdue") continue;
     } else if (due.value !== "all" && due.value !== state) continue;
-    const isClosed = closed(j);
+    const windowInfo = applicationWindow(
+      j.capture,
+      j.corrections,
+      j.deadline,
+      now.getTime(),
+    );
+    if (!windowInfo.closed && windowInfo.deadline?.includes("T"))
+      nextChange = Math.min(nextChange, Date.parse(windowInfo.deadline));
+    const isClosed =
+      j.manualClosed || j.publisherClosed === true || windowInfo.closed;
     if (
       availability.value !== "all" &&
       isClosed !== (availability.value === "closed")
@@ -264,6 +271,10 @@ function paint() {
       el("strong", verdictLabels[r.verdict]),
     );
     row.append(head, el("p", metadata));
+    if (windowInfo.message)
+      row.append(
+        el("p", windowInfo.message, windowInfo.closed ? "warning" : "hint"),
+      );
     row.append(
       el(
         "p",
@@ -296,8 +307,6 @@ function paint() {
     );
     if (expanded.has(j.id + "Why this rank")) breakdown.open = true;
     if (j.posted) breakdown.append(el("p", "Posted " + j.posted));
-    if (j.deadline)
-      breakdown.append(el("p", "Application deadline " + j.deadline));
     breakdown.append(
       el("p", "Last seen " + new Date(j.lastSeen).toLocaleString()),
     );
@@ -373,6 +382,8 @@ function paint() {
     rows.append(row);
   }
   exportButton.disabled = !visible.length;
+  window.clearTimeout(dayTimer);
+  dayTimer = window.setTimeout(paint, nextChange - Date.now() + 50);
   count.textContent = `Showing ${visible.length} of ${jobs.length}`;
   if (!rows.childElementCount)
     rows.append(
@@ -386,24 +397,8 @@ function paint() {
 }
 search.oninput = paint;
 let dayTimer = 0;
-function refreshDay() {
-  window.clearTimeout(dayTimer);
-  const now = new Date();
-  const midnight = nextMidnight(now);
-  dayTimer = window.setTimeout(
-    () => {
-      paint();
-      refreshDay();
-    },
-    midnight.getTime() - now.getTime() + 50,
-  );
-}
-refreshDay();
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    paint();
-    refreshDay();
-  }
+  if (!document.hidden) paint();
 });
 let revision = 0;
 async function load() {

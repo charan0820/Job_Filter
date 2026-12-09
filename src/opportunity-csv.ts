@@ -1,4 +1,5 @@
 import type { Opportunity } from "./opportunity-store";
+import { applicationWindow } from "./core/timing";
 import { payLabel, verdictLabels } from "./ranking";
 
 export interface ExportRow {
@@ -47,7 +48,7 @@ export function opportunityCsv(rows: ExportRow[]) {
         job.status,
         isClosed ? "Yes" : "No",
         job.followUp,
-        job.deadline,
+        applicationWindow(job.capture, job.corrections, job.deadline).deadline,
         job.url,
         job.apply,
       ]

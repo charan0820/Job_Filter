@@ -96,4 +96,6 @@ export const names = {
   branch: "Branch or specialization",
   backlogs: "Academic backlogs",
   studentStatus: "Student eligibility",
+  duration: "Internship duration",
+  joining: "Joining availability",
 };

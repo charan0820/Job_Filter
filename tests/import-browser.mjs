@@ -61,6 +61,8 @@ try {
     "Branch or specialization",
     "Academic backlogs",
     "Student eligibility",
+    "Internship duration",
+    "Joining availability",
   ])
     await page.getByLabel(name + " priority").selectOption("required");
   await page.getByLabel("Degrees (comma-separated)").fill("B.Tech");
@@ -72,12 +74,14 @@ try {
     .getByLabel("Have you cleared any past backlogs?")
     .selectOption("yes");
   await page.getByLabel("Current student status").selectOption("final");
+  await page.getByLabel("Longest internship you can commit to").fill("4");
+  await page.getByLabel("Earliest date you can join").fill("2090-06-15");
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.getByLabel("Listing text").waitFor();
   await page
     .getByLabel("Listing text")
     .fill(
-      "B.Tech in CSE\nBatch: 2026\nMinimum CGPA: 7\nNo history of backlogs\nFinal-year students only",
+      "B.Tech in CSE\nBatch: 2026\nMinimum CGPA: 7\nNo history of backlogs\nFinal-year students only\nDuration: 6 months\nStart date: 2090-06-01\nApply by 1 Jan 2001",
     );
   await page
     .getByRole("button", { name: "Review listing", exact: true })
@@ -87,17 +91,28 @@ try {
     .getByRole("heading", { name: "Incompatible", exact: true })
     .waitFor();
   await page.getByText("required · ACADEMIC_OUTSIDE").waitFor();
+  await page.getByText("required · DURATION_OUTSIDE").waitFor();
+  await page.getByText("required · JOINING_OUTSIDE").waitFor();
+  await page.getByText("Application deadline passed · 2001-01-01").waitFor();
   await page.goto(root + "review.html#import");
   await page.reload();
   await page
     .getByLabel("Listing text")
     .fill(
-      "Title: Dev\nB.Tech in Computer Science and Engineering\nBatch: 2026\nMinimum CGPA: 7\nNo active backlogs\nCurrent students only\n---\nTitle: Analyst\nB.Tech in ECE\nBatch: 2026\nMinimum CGPA: 7\nNo active backlogs\nGraduates only",
+      "Title: Dev\nB.Tech in Computer Science and Engineering\nBatch: 2026\nMinimum CGPA: 7\nNo active backlogs\nCurrent students only\nDuration: 4 months\nJoin by 2090-06-15\n---\nTitle: Analyst\nB.Tech in ECE\nBatch: 2026\nMinimum CGPA: 7\nNo active backlogs\nGraduates only\nDeadline: 2001-01-01",
     );
   await page.getByText("Preview listings").click();
   await page.getByText("Meets requirements", { exact: true }).waitFor();
   await page.getByText("Incompatible", { exact: true }).waitFor();
+  await page.getByText("Application deadline passed · 2001-01-01").waitFor();
+  await page.getByLabel("Analyst").check();
+  await page.getByText("Save selected to Opportunities").click();
+  await page.getByText("1 saved · 0 already tracked.").waitFor();
   await page.goto(root + "opportunities.html");
+  await page.getByLabel("Availability", { exact: true }).selectOption("closed");
+  await page.getByText("Showing 1 of 3").waitFor();
+  await page.getByText("Application deadline passed · 2001-01-01").waitFor();
+  await page.getByLabel("Availability", { exact: true }).selectOption("all");
   console.log("PASS persisted academic criteria and bulk verdicts");
   if (process.argv.includes("--live")) {
     const feed = await browser.newPage();

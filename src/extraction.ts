@@ -93,6 +93,8 @@ export function posting(obj: Record<string, unknown>): RawListingCapture {
     ["skills", "skills"],
     ["qualifications", "qualifications"],
     ["education", "educationRequirements"],
+    ["deadline", "validThrough"],
+    ["startDate", "jobStartDate"],
     ["compensation", "incentiveCompensation"],
   ] as const) {
     const values = obj[key];

@@ -48,7 +48,42 @@ export function profileForm(
         p.modes[key] = mode.value as Mode;
       };
       section.append(label(names[key] + " priority", mode));
-      if (key === "branch") {
+      if (key === "duration") {
+        const max = el("input");
+        max.type = "number";
+        max.min = "1";
+        max.step = "1";
+        max.value = p.duration?.toString() ?? "";
+        max.oninput = () => {
+          p.duration = max.value === "" ? null : max.valueAsNumber;
+        };
+        const unit = select(
+          { weeks: "Weeks", months: "Months" },
+          p.durationUnit,
+        );
+        unit.onchange = () => {
+          p.durationUnit = unit.value as CandidateProfile["durationUnit"];
+        };
+        section.append(
+          label("Longest internship you can commit to", max),
+          label("Duration unit", unit),
+          el(
+            "small",
+            "A shorter internship fits. Different units require verification.",
+          ),
+        );
+      } else if (key === "joining") {
+        const date = el("input");
+        date.type = "date";
+        date.value = p.joining;
+        date.oninput = () => {
+          p.joining = date.value;
+        };
+        section.append(
+          label("Earliest date you can join", date),
+          el("small", "Choose today if you can start immediately."),
+        );
+      } else if (key === "branch") {
         const input = el("input");
         input.maxLength = 100;
         input.value = p.branch;

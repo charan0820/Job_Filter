@@ -23,6 +23,14 @@ Final-year students only
 
 The degree check compares named credentials. Confirm equivalent qualifications separately. Job Lens treats unscaled CGPA cutoffs above 4 through 10 as ten-point scores. It leaves lower unscaled cutoffs, percentages and other scales for verification. Explicit employer preferences appear under preference alignment.
 
+## Internship timing and application deadlines
+
+In **Edit profile**, set your maximum internship duration in weeks or months and the earliest date you can join. Each check starts on Ignore. A duration range that crosses your maximum, mismatched units, or a start date already in the past needs verification. Immediate starts use today’s local date.
+
+Job Lens recognizes explicit lines such as “Duration: 4 months”, “Join by 15 June 2027” and “Apply by 1 Jun 2027”. Use a four-digit year and either a named month or YYYY-MM-DD. Ambiguous numeric dates stay unconfirmed.
+
+Application status is separate from your compatibility verdict. Date-only deadlines stay open through the local calendar day. Timestamps with an explicit time zone use the publisher’s cutoff. **Opportunities → Availability → Exclude closed** hides expired jobs and explicit closures. You can still save expired jobs for your records. The extension checks the information captured from the listing and does not revisit the site to confirm whether applications reopened.
+
 ## Import multiple listings
 
 Choose **Import multiple listings** in the popup and paste up to 50 jobs. Job Lens recognizes linked cards in some rich clipboard formats from LinkedIn, Naukri and Internshala. Check the detected boundaries, titles and links. If your browser copies plain text, put each posting URL on a separate line and separate jobs with a line containing only `---`. Add labels such as `Title:`, `Company:`, `Location:` and `Stipend:` where needed. Choose **Preview listings**, select the jobs you want and save them to **Opportunities**. These boards are never scanned automatically.

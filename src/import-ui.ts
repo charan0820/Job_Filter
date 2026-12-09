@@ -2,6 +2,7 @@ import { action, app, details, el, group, label, notice, screen } from "./ui";
 import { copiedCards, remoteFeed, splitListings } from "./import-listings";
 import type { CandidateProfile } from "./core/model";
 import { evaluate } from "./core/evaluate";
+import { applicationWindow } from "./core/timing";
 import { verdictLabels } from "./ranking";
 
 async function readFeed(tabId: number) {
@@ -71,12 +72,22 @@ export async function importScreen(profile: CandidateProfile, tabId: number) {
           .filter(Boolean)
           .join(" · ") || "Listing " + (index + 1);
       const info = el("small", url || "No posting link");
+      const windowInfo = applicationWindow(capture);
       const reason =
         result.hardFilters.find((r) => r.status === "fail") ??
         result.hardFilters.find((r) => r.status === "unknown");
       row.append(
         label(name, box),
         el("strong", verdictLabels[result.verdict]),
+        ...(windowInfo.message
+          ? [
+              el(
+                "p",
+                windowInfo.message,
+                windowInfo.closed ? "warning" : "hint",
+              ),
+            ]
+          : []),
         el("p", reason?.explanation ?? ""),
         info,
         details(

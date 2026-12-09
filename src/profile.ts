@@ -1,11 +1,12 @@
 import {
   clean,
-  academicFilters,
+  eligibilityFilters,
   studentStatuses,
   filters,
   plainRecord,
   type CandidateProfile,
 } from "./core/model";
+import { validDate } from "./follow-up";
 export function emptyProfile(): CandidateProfile {
   return {
     version: 1,
@@ -23,6 +24,8 @@ export function emptyProfile(): CandidateProfile {
       branch: "ignored",
       backlogs: "ignored",
       studentStatus: "ignored",
+      duration: "ignored",
+      joining: "ignored",
     },
     target: [],
     excluded: [],
@@ -38,6 +41,9 @@ export function emptyProfile(): CandidateProfile {
     backlogs: null,
     clearedBacklogs: null,
     studentStatus: null,
+    duration: null,
+    durationUnit: "months",
+    joining: "",
     remoteAnywhere: false,
     skills: [],
   };
@@ -120,6 +126,31 @@ export function parseProfile(input: unknown): CandidateProfile {
     };
   }
   p.remoteAnywhere = input.remoteAnywhere;
+  if (input.durationUnit !== undefined) {
+    if (input.durationUnit !== "weeks" && input.durationUnit !== "months")
+      throw Error("Choose weeks or months.");
+    p.durationUnit = input.durationUnit;
+  }
+  if (input.duration != null) {
+    if (
+      typeof input.duration !== "number" ||
+      !Number.isSafeInteger(input.duration) ||
+      input.duration <= 0 ||
+      input.durationUnit === undefined
+    )
+      throw Error(
+        "Enter a positive whole number and unit for internship duration.",
+      );
+    p.duration = input.duration;
+  }
+  if (input.joining !== undefined) {
+    if (
+      typeof input.joining !== "string" ||
+      (input.joining && !validDate(input.joining))
+    )
+      throw Error("Choose a valid earliest joining date.");
+    p.joining = input.joining;
+  }
   if (input.branch !== undefined) {
     if (typeof input.branch !== "string" || input.branch.length > 100)
       throw Error("Enter a branch of up to 100 characters.");
@@ -186,7 +217,7 @@ export function parseProfile(input: unknown): CandidateProfile {
     throw Error("Choose a supported work arrangement.");
   for (const key of filters) {
     if (
-      academicFilters.some((k) => k === key) &&
+      eligibilityFilters.some((k) => k === key) &&
       input.modes[key] === undefined &&
       input[key] === undefined
     )
@@ -209,7 +240,8 @@ export function parseProfile(input: unknown): CandidateProfile {
           : key === "graduationYear" ||
               key === "cgpa" ||
               key === "backlogs" ||
-              key === "studentStatus"
+              key === "studentStatus" ||
+              key === "duration"
             ? p[key] === null
             : !p[key].length)
     )

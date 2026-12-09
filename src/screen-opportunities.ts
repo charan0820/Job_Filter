@@ -2,11 +2,14 @@ import { evaluate } from "./core/evaluate";
 import { loadProfile, emptyProfile } from "./profile";
 import { allJobs, mutate, type Opportunity } from "./opportunity-store";
 import { rankingVersion } from "./ranking";
+import { localDay } from "./follow-up";
 export async function screener() {
   const p = (await loadProfile()) ?? emptyProfile();
   const bytes = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(JSON.stringify(p)),
+    new TextEncoder().encode(
+      JSON.stringify(p) + (p.modes.joining === "ignored" ? "" : localDay()),
+    ),
   );
   const key =
     rankingVersion +
