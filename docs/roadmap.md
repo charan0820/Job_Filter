@@ -11,8 +11,9 @@ The goal is to open a supported source and find reviewed jobs in Opportunities w
 - [x] Remote OK public feed, tag filters, optional automatic discovery on visible visits, stable listing IDs and local evaluation.
 - [ ] Prioritize LinkedIn, Naukri and Internshala. Check documented integration options, supported exports and partner access for each. Record limits and test representative real clipboard formats where automatic access is unavailable.
 - [x] Add India-focused Lever feeds for Meesho, Fam and CRED with one-time checks and optional automatic discovery.
-- [ ] Broaden internship coverage and evaluate Indeed and Unstop access options.
-- [ ] Improve matching across reposts and different sites without merging unrelated vacancies. Preserve original links and user edits.
+- [x] Expand to five more employer boards and add internship-only imports and filtering.
+- [x] Flag possible cross-site duplicates for comparison while retaining each record and application history.
+- [ ] Evaluate Indeed and Unstop access options and improve detection of reposts with changed wording.
 - [ ] Verify live coverage and permission revocation per source. Compare IDs, missing fields, duplicates, verdicts and updates against visible jobs.
 
 Only read pages the user opens. Keep each live source opt-in, avoid background crawling, and never bypass login or site restrictions. A working public feed does not establish integration with another board.
@@ -22,7 +23,7 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | Source | Available workflow | Next check |
 | --- | --- | --- |
 | Remote OK | [Public feed](https://www.remoteok.com/faq) with optional tag filters and a link to every original posting | Recheck field accuracy across different tags |
-| Lever | [Public postings](https://github.com/lever/postings-api) for Meesho, Fam and CRED | Verify additional employer boards and internship coverage |
+| Lever | [Public postings](https://github.com/lever/postings-api) for eight employer boards | Benchmark eligibility accuracy on a sample of internships |
 | LinkedIn | User-pasted listings. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
 | Naukri and Internshala | User-pasted listings. Automated access remains unverified | Test actual clipboard samples and verify supported data access before adding a live collector |
 

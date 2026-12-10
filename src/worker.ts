@@ -14,6 +14,7 @@ import {
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
 import { localDay, nextMidnight, validDate } from "./follow-up";
+import { isInternship } from "./listing-matches";
 import {
   readRemote,
   remoteObservations,
@@ -61,15 +62,25 @@ async function configureFeed(feed: Feed) {
     ids: [id],
   });
   if (await feedEnabled(feed)) {
+    const matches =
+      feed.key === "lever" &&
+      !(await chrome.storage.local.get("leverExpanded")).leverExpanded
+        ? boards.filter((b) => b.original).map((b) => b.url)
+        : feed.routes;
     if (!scripts.length)
       await chrome.scripting.registerContentScripts([
         {
           id,
-          matches: feed.routes,
+          matches,
           js: ["remote-page.js"],
           runAt: "document_idle",
         },
       ]);
+    else if (
+      scripts[0].matches?.length !== matches.length ||
+      matches.some((url) => !scripts[0].matches?.includes(url))
+    )
+      await chrome.scripting.updateContentScripts([{ ...scripts[0], matches }]);
   } else if (scripts.length)
     await chrome.scripting.unregisterContentScripts({ ids: [id] });
 }
@@ -78,8 +89,16 @@ async function discoverFeed(
   tabId: number,
   page: string,
   once = false,
+  internshipsOnly = false,
 ) {
   if (!feed.accepts(page) || (!once && !(await feedEnabled(feed)))) return;
+  if (
+    !once &&
+    feed.key === "lever" &&
+    !leverBoard(page)?.original &&
+    !(await chrome.storage.local.get("leverExpanded")).leverExpanded
+  )
+    return;
   const jobs = feed.parse(await readRemote(tabId, page, feed.accepts), page);
   if (!jobs.length) throw Error("No identifiable postings found in this feed.");
   if ((await chrome.tabs.get(tabId)).url !== page)
@@ -88,6 +107,7 @@ async function discoverFeed(
   let count = 0;
   try {
     for (const item of jobs) {
+      if (internshipsOnly && !isInternship(item.capture.values)) continue;
       if (!once && count % 10 === 0 && !(await feedEnabled(feed))) break;
       await mutate(
         item.id,
@@ -103,7 +123,9 @@ async function discoverFeed(
     if (count) notifyDashboard("updated");
   }
   const name = leverBoard(page)?.name ?? feed.name;
-  const result = count + " " + name + " listings checked.";
+  const result = internshipsOnly
+    ? count + " internship listings checked out of " + jobs.length + " jobs."
+    : count + " " + name + " listings checked.";
   if (!once && (await feedEnabled(feed)))
     await chrome.storage.local.set({ [feed.key + "Result"]: result });
   return result;
@@ -216,6 +238,7 @@ chrome.permissions.onRemoved.addListener((p) => {
         await chrome.storage.local.remove([
           feed.key + "Discovery",
           feed.key + "Result",
+          feed.key + "Expanded",
         ]);
         await configureFeed(feed);
       });
@@ -279,6 +302,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         msg.tabId,
         msg.page,
         true,
+        msg.internshipsOnly === true,
       ),
     ).then(
       (result) => reply({ ok: true, result }),
@@ -295,8 +319,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           !(await chrome.permissions.contains({ origins: [feed.permission] }))
         )
           throw Error("Allow " + feed.name + " access first.");
-        await chrome.storage.local.set({ [key]: true });
-      } else await chrome.storage.local.remove([key, feed.key + "Result"]);
+        await chrome.storage.local.set({
+          [key]: true,
+          ...(feed.key === "lever" ? { leverExpanded: true } : {}),
+        });
+      } else
+        await chrome.storage.local.remove([
+          key,
+          feed.key + "Result",
+          feed.key + "Expanded",
+        ]);
       try {
         await configureFeed(feed);
       } catch (e) {

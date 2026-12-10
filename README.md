@@ -4,10 +4,13 @@ Job Lens is a local Chrome extension for reviewing job listings against a saved 
 
 ## India employer feeds
 
-Open **India employer feeds** in Job Lens, choose **Meesho**, **Fam (formerly FamPay)** or **CRED**, then select **Open employer feed**. The browser shows the employer’s public JSON data. Open Job Lens again on that tab.
+Open **India employer feeds** in Job Lens, choose Meesho, Fam (formerly FamPay), CRED, Wayground, Hevo Data, Merkle Science, Weekday or Drivetrain, then select **Open employer feed**. The browser shows the employer’s public JSON data. Open Job Lens again on that tab.
 
 - **Check … jobs once** adds up to 100 postings to Opportunities using temporary tab access. You can review the original posting and open a verified Lever application link when available.
-- **Enable Lever discovery** requests optional access to api.lever.co. It covers all three listed feeds, independently of Remote OK. Each visible visit refreshes those listings while retaining application progress. **Disable Lever discovery** stops future collection.
+- **Check internships only** limits a one-time check to roles explicitly labelled intern or internship in the title or employment type. It does not restrict the country. Use **Role type → Internships only** in Opportunities to filter saved jobs.
+- **Enable Lever discovery** requests optional access to api.lever.co. It checks all roles on the eight listed feeds independently of Remote OK. Each visible visit refreshes those listings while retaining application progress. If you enabled the original three feeds, disable and re-enable Lever discovery to include the five new boards. Disable it before opening a feed if you only want to import internships.
+
+Use **Cross-site matches → Possible duplicates** to find postings with matching employer, title and location on different sites. Expand **Possible duplicate** to see the other listing’s application stage and review its evidence. These suggestions use normalized fields, including Bangalore and Bengaluru as alternate spellings. Similar openings may be different vacancies. Each keeps its own original link, notes and status.
 
 The employer picker uses the [Lever Postings API](https://github.com/lever/postings-api). The board name identifies the publishing organization. Check each posting for the hiring entity and eligible locations. The feeds may include roles outside India. No applications are submitted.
 

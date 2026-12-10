@@ -7,9 +7,15 @@ export const boards = [
   ["meesho", "Meesho"],
   ["fampay", "Fam (formerly FamPay)"],
   ["cred", "CRED"],
+  ["Wayground", "Wayground"],
+  ["hevodata", "Hevo Data"],
+  ["merklescience", "Merkle Science"],
+  ["weekdayworks", "Weekday"],
+  ["drivetrain", "Drivetrain"],
 ].map(([slug, name]) => ({
   slug,
   name,
+  original: ["meesho", "fampay", "cred"].includes(slug),
   url: "https://api.lever.co/v0/postings/" + slug + "?mode=json",
 }));
 export function leverBoard(page: string) {

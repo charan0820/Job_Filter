@@ -207,7 +207,16 @@ try {
       "Remote OK jobs",
     );
     assert.equal((await configureLever(true)).ok, true);
-    for (const slug of ["fampay", "meesho", "cred"]) {
+    for (const slug of [
+      "fampay",
+      "meesho",
+      "cred",
+      "Wayground",
+      "hevodata",
+      "merklescience",
+      "weekdayworks",
+      "drivetrain",
+    ]) {
       await feed.goto(lever(slug), { timeout: 30000 });
       const links = await feed.evaluate(() =>
         JSON.parse(document.querySelector("pre").textContent)

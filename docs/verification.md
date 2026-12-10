@@ -8,7 +8,9 @@ The deterministic browser fixture substitutes feed host grants in a temporary co
 
 ## Lever discovery
 
-The live browser run found all 82 original posting URLs returned in the three responses checked, covering 63 Meesho, 8 Fam and 11 CRED listings. These counts change over time. The test checks URL coverage, without verifying every eligibility decision. The separate import test exercised the production toolbar with a synthetic Meesho response and confirmed that one-time access did not persist. Fixture tests also checked repeated visits, application link validation and internship titles paired with full-time hours.
+The eight-board browser run matched 253 original URLs from the public responses, covering 63 Meesho, 8 Fam, 11 CRED, 9 Wayground, 41 Hevo Data, 25 Merkle Science, 59 Weekday and 37 Drivetrain postings. These counts change over time. The test checks URL coverage without verifying every eligibility decision.
+
+The production toolbar test used a synthetic Hevo Data response. An internship-only check imported the intern and skipped the sales manager without retaining site access. A separate pasted LinkedIn entry with the same employer and title and an alternate city spelling appeared alongside the first record under Possible duplicates. The test opened the comparison and reset the filters. Other fixture tests cover repeated visits, application link validation and internship titles paired with full-time hours.
 
 ## Opportunities pilot verification
 

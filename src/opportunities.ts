@@ -1,5 +1,6 @@
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
+import { isInternship, possibleDuplicates } from "./listing-matches";
 import { applicationWindow } from "./core/timing";
 import { opportunityCsv, type ExportRow } from "./opportunity-csv";
 import { localDay, followUpState, nextMidnight } from "./follow-up";
@@ -28,6 +29,14 @@ search.placeholder = "Job title, employer, location or website";
 const statusOptions = Object.fromEntries(statuses.map((s) => [s, s]));
 const verdict = select({ all: "All verdicts", ...verdictLabels }, "all");
 const progress = select({ all: "All stages", ...statusOptions }, "all");
+const roleType = select(
+  { all: "All roles", intern: "Internships only" },
+  "all",
+);
+const repeats = select(
+  { all: "All postings", matches: "Possible duplicates" },
+  "all",
+);
 const availability = select(
   { all: "All listings", active: "Exclude closed", closed: "Closed / expired" },
   "all",
@@ -61,6 +70,8 @@ const filters = el("div", undefined, "opportunity-filters");
 for (const [name, control] of [
   ["Eligibility", verdict],
   ["Application stage", progress],
+  ["Role type", roleType],
+  ["Cross-site matches", repeats],
   ["Availability", availability],
   ["Follow-up", due],
   ["Sort by", sort],
@@ -86,7 +97,13 @@ exportButton.title = "Download the visible results without private notes";
 count.setAttribute("aria-live", "polite");
 const reset = action("Reset filters", () => {
   search.value = "";
-  verdict.value = progress.value = availability.value = due.value = "all";
+  verdict.value =
+    progress.value =
+    availability.value =
+    due.value =
+    roleType.value =
+    repeats.value =
+      "all";
   paint();
   search.focus();
 });
@@ -97,6 +114,7 @@ app.append(
   rows,
 );
 let jobs: Opportunity[] = [];
+let duplicates = possibleDuplicates(jobs);
 async function edit(
   command: string,
   id?: string,
@@ -226,7 +244,7 @@ function paint() {
   const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   reset.hidden =
     !terms.length &&
-    [verdict, progress, availability, due].every(
+    [verdict, progress, availability, due, roleType, repeats].every(
       (control) => control.value === "all",
     );
   for (const j of list) {
@@ -234,6 +252,10 @@ function paint() {
     if (!r) continue;
     if (verdict.value !== "all" && verdict.value !== r.verdict) continue;
     if (progress.value !== "all" && progress.value !== j.status) continue;
+    const matches = duplicates.get(j.id);
+    if (repeats.value === "matches" && !matches) continue;
+    const values = { ...j.capture.values, ...j.corrections };
+    if (roleType.value === "intern" && !isInternship(values)) continue;
     const state = followUpState(j.followUp, today);
     if (due.value === "due") {
       if (state !== "today" && state !== "overdue") continue;
@@ -253,7 +275,6 @@ function paint() {
       isClosed !== (availability.value === "closed")
     )
       continue;
-    const values = { ...j.capture.values, ...j.corrections };
     const host = j.url ? new URL(j.url).hostname : "Manual entry";
     const source = host === "remoteok.com" ? "Remote OK" : host;
     const metadata = [values.employer, values.location, source]
@@ -271,6 +292,23 @@ function paint() {
       el("strong", verdictLabels[r.verdict]),
     );
     row.append(head, el("p", metadata));
+    if (matches) {
+      const related = details(
+        "Possible duplicate",
+        el(
+          "p",
+          "The employer, title and location match another site. Compare the postings before applying.",
+        ),
+        ...matches.map((other) =>
+          link(
+            new URL(other.url).hostname + " · " + other.status,
+            "review.html#opportunity/" + encodeURIComponent(other.id),
+          ),
+        ),
+      );
+      related.open = expanded.has(j.id + "Possible duplicate");
+      row.append(related);
+    }
     if (windowInfo.message)
       row.append(
         el("p", windowInfo.message, windowInfo.closed ? "warning" : "hint"),
@@ -407,6 +445,7 @@ async function load() {
     const records = await allJobs();
     if (id !== revision) return;
     jobs = records.filter((j) => j.evaluation);
+    duplicates = possibleDuplicates(jobs);
     paint();
     notice("");
   } catch {

@@ -91,23 +91,40 @@ async function start() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const feed = tab?.id && tab.url && remotePage(tab.url);
   const board = leverBoard(tab?.url ?? "");
+  const settings = await chrome.storage.local.get([
+    "remoteDiscovery",
+    "remoteResult",
+    "leverDiscovery",
+    "leverResult",
+    "leverExpanded",
+  ]);
+  const leverOn =
+    settings.leverDiscovery === true &&
+    (await chrome.permissions.contains({ origins: [leverPermission] }));
   if (feed)
     dashboard.before(
       action("Preview Remote OK jobs", () => open("import/" + tab.id)),
     );
-  if (board)
-    dashboard.before(
-      action("Check " + board.name + " jobs once", async () => {
-        notice("Checking jobs against your profile…");
-        const result = await chrome.runtime.sendMessage({
-          type: "check-lever",
-          tabId: tab.id,
-          page: tab.url,
-        });
-        if (!result?.ok) throw Error(result?.error ?? "Could not read jobs.");
-        notice(result.result + " Open Opportunities to review.");
-      }),
-    );
+  if (board && !(leverOn && (board.original || settings.leverExpanded))) {
+    const check = (internshipsOnly: boolean) =>
+      action(
+        internshipsOnly
+          ? "Check internships only"
+          : "Check " + board.name + " jobs once",
+        async () => {
+          notice("Checking jobs against your profile…");
+          const result = await chrome.runtime.sendMessage({
+            type: "check-lever",
+            internshipsOnly,
+            tabId: tab.id,
+            page: tab.url,
+          });
+          if (!result?.ok) throw Error(result?.error ?? "Could not read jobs.");
+          notice(result.result + " Open Opportunities to review.");
+        },
+      );
+    dashboard.before(check(false), check(true));
+  }
   const picker = select(
     Object.fromEntries(boards.map((b) => [b.slug, b.name])),
     board?.slug ?? boards[0].slug,
@@ -118,7 +135,9 @@ async function start() {
       label("Employer", picker),
       el(
         "small",
-        "Open a public JSON feed, then reopen Job Lens on that tab to check up to 100 postings. Locations vary by role.",
+        leverOn
+          ? "Enabled feeds import all roles on opening. Use the Internships only filter in Opportunities."
+          : "Open a public JSON feed, then reopen Job Lens to check all jobs or just internships. Locations vary by role.",
       ),
       action("Open employer feed", async () => {
         const selected = boards.find((b) => b.slug === picker.value)!;
@@ -127,12 +146,6 @@ async function start() {
       }),
     ),
   );
-  const settings = await chrome.storage.local.get([
-    "remoteDiscovery",
-    "remoteResult",
-    "leverDiscovery",
-    "leverResult",
-  ]);
   for (const source of [
     {
       key: "remote",
@@ -146,7 +159,10 @@ async function start() {
       name: "Lever",
       permission: leverPermission,
       here: board,
-      scope: "the Meesho, Fam or CRED feeds on api.lever.co",
+      scope:
+        "any of the " +
+        boards.length +
+        " listed employer feeds on api.lever.co",
     },
   ]) {
     const access = { origins: [source.permission] };
@@ -155,6 +171,15 @@ async function start() {
       (await chrome.permissions.contains(access));
     if (!source.here && !on) continue;
     const result = settings[source.key + "Result"];
+    if (source.key === "lever" && on && !settings.leverExpanded)
+      app.append(
+        el(
+          "small",
+          "Your existing permission covers Meesho, Fam and CRED. Disable and re-enable Lever discovery to include all " +
+            boards.length +
+            " boards.",
+        ),
+      );
     app.append(
       el(
         "small",

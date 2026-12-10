@@ -152,22 +152,31 @@ try {
   }
   const employer = await browser.newPage();
   const uuid = "11111111-2222-3333-4444-555555555555";
-  const url = "https://api.lever.co/v0/postings/meesho?mode=json";
+  const url = "https://api.lever.co/v0/postings/hevodata?mode=json";
   await employer.route("https://api.lever.co/**", (route) =>
     route.fulfill({
       contentType: "application/json",
       body: JSON.stringify([
         {
-          text: "Meesho test role",
+          text: "Data Engineer Intern",
+          categories: { location: "Bangalore, India" },
           id: uuid,
-          hostedUrl: "https://jobs.lever.co/meesho/" + uuid,
+          hostedUrl: "https://jobs.lever.co/hevodata/" + uuid,
+        },
+        {
+          text: "Senior Sales Manager",
+          id: uuid.replace("1111", "2222"),
+          hostedUrl:
+            "https://jobs.lever.co/hevodata/" + uuid.replace("1111", "2222"),
         },
       ]),
     }),
   );
   await employer.goto(url);
-  await clickToolbar(employer, "Check Meesho jobs once");
-  await page.getByRole("heading", { name: "Meesho test role" }).waitFor();
+  await clickToolbar(employer, "Check internships only");
+  await page.getByRole("heading", { name: "Data Engineer Intern" }).waitFor();
+  await page.getByText("Showing 4 of 4").waitFor();
+  assert.equal(await page.getByText("Senior Sales Manager").count(), 0);
   await employer.close();
   assert.equal(
     await page.evaluate(() =>
@@ -177,6 +186,28 @@ try {
   );
   console.log(
     "PASS one-time Lever import via toolbar without persistent host access",
+  );
+  const pasted = await browser.newPage();
+  await pasted.goto(root + "review.html#import");
+  await pasted
+    .getByLabel("Listing text")
+    .fill(
+      "Title: Data Engineer Intern\nCompany: Hevo Data\nLocation: Bengaluru\nhttps://www.linkedin.com/jobs/view/1234567/",
+    );
+  await pasted.getByText("Preview listings").click();
+  await pasted.getByLabel("Select all").check();
+  await pasted.getByText("Save selected to Opportunities").click();
+  await pasted.getByText("1 saved · 0 already tracked.").waitFor();
+  await pasted.close();
+  await page.getByLabel("Role type").selectOption("intern");
+  await page.getByLabel("Cross-site matches").selectOption("matches");
+  await page.getByText("Showing 2 of 5").waitFor();
+  await page.getByText("Possible duplicate", { exact: true }).first().click();
+  await page.locator("article details[open] a").first().waitFor();
+  await page.getByText("Reset filters").click();
+  await page.getByText("Showing 5 of 5").waitFor();
+  console.log(
+    "PASS internship subset and cross-site matches stay separately reviewable",
   );
   if (process.argv.includes("--live")) {
     const feed = await browser.newPage();
