@@ -32,6 +32,11 @@ try {
     "http://127.0.0.1/*",
     "https://remoteok.com/*",
     "https://api.lever.co/*",
+    "https://www.linkedin.com/*",
+    "https://in.linkedin.com/*",
+    "https://linkedin.com/*",
+    "https://internshala.com/*",
+    "https://www.internshala.com/*",
   ]);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   manifest.optional_host_permissions = ["https://remoteok.com/*"];

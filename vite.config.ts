@@ -9,11 +9,12 @@ export default defineConfig({
         opportunities: "opportunities.html",
         review: "review.html",
         worker: "src/worker.ts",
+        "board-page": "src/board-page.ts",
         "discover-page": "src/discover-page.ts",
       },
       output: {
         entryFileNames: (chunk) =>
-          ["worker", "discover-page"].includes(chunk.name)
+          ["worker", "discover-page", "board-page"].includes(chunk.name)
             ? "[name].js"
             : "assets/[name]-[hash].js",
       },

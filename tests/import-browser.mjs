@@ -115,7 +115,9 @@ try {
   console.log("PASS persisted academic criteria and bulk verdicts");
   async function clickToolbar(feed, buttonName) {
     await feed.bringToFront();
-    const before = (await cdp.send("Target.getTargets")).targetInfos.map(t => t.targetId);
+    const before = (await cdp.send("Target.getTargets")).targetInfos.map(
+      (t) => t.targetId,
+    );
     const targets = await cdp.send("Target.getTargets", {
       filter: [{ type: "tab" }],
     });
@@ -162,6 +164,13 @@ try {
       }),
     );
     await board.goto(url);
+    assert.equal(
+      await page.evaluate(
+        (origin) => chrome.permissions.contains({ origins: [origin] }),
+        new URL(url).origin + "/*",
+      ),
+      false,
+    );
     await board
       .locator("main")
       .evaluate((node) => window.getSelection().selectAllChildren(node));

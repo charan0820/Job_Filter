@@ -29,8 +29,8 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | Paytm | Two manually opened Lever pages with one-time checks | Check page overlap as listings change |
 | Indeed | Copied cards with job keys. The [developer agreement](https://docs.indeed.com/legal-terms/developer-agreement) limits API use to approved integrations | Verify available partner access before adding automation |
 | Unstop | Copied job and internship cards. Public API access for this use remains unverified | Validate more clipboard formats and check for documented feed access |
-| LinkedIn | Highlight one job to screen it, or paste copied cards for batch screening. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
-| Internshala | Highlight one job or internship, or paste copied cards for batch screening | Test real clipboard samples and verify supported data access for discovery |
+| LinkedIn | Opt-in toolbar screening of the open job detail panel. Highlight and paste workflows also available. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
+| Internshala | Opt-in toolbar screening of open job and internship detail pages, with highlight and paste workflows | Test real clipboard samples and verify supported data access for discovery |
 | Naukri | User-pasted listings | Test actual clipboard samples and verify supported data access before adding a live collector |
 
 ## 2. Résumé intelligence · In progress

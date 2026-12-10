@@ -1,3 +1,4 @@
+import { browseBoard, browseVerdict, startBrowse } from "./browse-board";
 import {
   pilotOrigin,
   pilotPage,
@@ -232,7 +233,49 @@ async function configure() {
           .catch(() => {});
   }
 }
+async function clearBrowse(tabId: number) {
+  if (
+    !["Fit", "Check", "Miss", "Setup", "…"].includes(
+      await chrome.action.getBadgeText({ tabId }),
+    )
+  )
+    return;
+  await chrome.action.setBadgeText({ tabId });
+  await chrome.action.setTitle({
+    tabId,
+    title: await chrome.action.getTitle({}),
+  });
+}
+chrome.tabs.onUpdated.addListener((id, change, tab) => {
+  if (change.url || change.status === "loading")
+    void serial(() => clearBrowse(id)).catch(() => {});
+  if (change.url || change.status === "complete")
+    void startBrowse(tab).catch(() => {});
+});
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  void chrome.tabs
+    .get(tabId)
+    .then(startBrowse)
+    .catch(() => {});
+});
 chrome.permissions.onRemoved.addListener((p) => {
+  for (const origin of p.origins ?? []) {
+    if (!browseBoard(origin.replace("*", "jobs/"))) continue;
+    void chrome.tabs
+      .query({})
+      .then((tabs) =>
+        Promise.all(
+          tabs.map(async (tab) => {
+            if (!tab.id) return;
+            const stopped = await chrome.tabs
+              .sendMessage(tab.id, { type: "stop-board", origin })
+              .catch(() => false);
+            if (stopped) await serial(() => clearBrowse(tab.id!));
+          }),
+        ),
+      )
+      .catch(() => {});
+  }
   for (const feed of feeds)
     if (p.origins?.includes(feed.permission))
       void serial(async () => {
@@ -259,6 +302,11 @@ chrome.runtime.onStartup.addListener(
 );
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.profile)
+    void chrome.tabs
+      .query({ active: true })
+      .then((tabs) => Promise.all(tabs.map(startBrowse)))
+      .catch(() => {});
+  if (area === "local" && changes.profile)
     void serial(refresh).catch((e) =>
       notifyDashboard(
         "progress",
@@ -280,6 +328,46 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !msg || typeof msg !== "object")
     return;
   const internal = sender.url?.startsWith(chrome.runtime.getURL(""));
+  if (internal && msg.type === "start-board" && Number.isInteger(msg.tabId)) {
+    chrome.tabs
+      .get(msg.tabId)
+      .then(startBrowse)
+      .then(
+        () => reply({ ok: true }),
+        () => reply({ ok: false }),
+      );
+    return true;
+  }
+  if (msg.type === "browse-verdict" && sender.tab?.id && sender.frameId === 0) {
+    const tabId = sender.tab.id;
+    serial(async () => {
+      const board = browseBoard(msg.page);
+      if (
+        !board ||
+        !sender.url ||
+        new URL(sender.url).origin !== new URL(msg.page).origin ||
+        !(await chrome.permissions.contains({ origins: [board.origin] }))
+      )
+        return { stop: true };
+      if (
+        typeof msg.text !== "string" ||
+        msg.text.length > MAX_TEXT ||
+        (await chrome.tabs.get(tabId)).url !== msg.page
+      )
+        return { ok: false };
+      const verdict = msg.text
+        ? await browseVerdict(msg.text)
+        : {
+            badge: "…",
+            title: "Job Lens · Waiting for a supported job description",
+          };
+      if ((await chrome.tabs.get(tabId)).url !== msg.page) return { ok: false };
+      await chrome.action.setTitle({ tabId, title: verdict.title });
+      await chrome.action.setBadgeText({ tabId, text: verdict.badge });
+      return { ok: true };
+    }).then(reply, () => reply({ ok: false }));
+    return true;
+  }
   if (
     msg.type === "remote-feed-ready" &&
     sender.frameId === 0 &&

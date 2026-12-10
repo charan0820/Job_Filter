@@ -17,6 +17,8 @@ try {
   manifest.host_permissions = [
     "https://remoteok.com/*",
     "https://api.lever.co/*",
+    "https://www.linkedin.com/*",
+    "https://internshala.com/*",
   ];
   manifest.optional_host_permissions = ["http://127.0.0.1/*"];
   await writeFile(path, JSON.stringify(manifest));
@@ -257,6 +259,60 @@ try {
       console.log("PASS live", slug, links.length, "original postings");
     }
   }
+  await page.goto("chrome-extension://" + id + "/review.html#profile");
+  await page
+    .getByLabel("Internship duration priority")
+    .selectOption("required");
+  await page.getByLabel("Longest internship you can commit to").fill("4");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  for (const [url, selector] of [
+    ["https://www.linkedin.com/jobs/search/?currentJobId=123", "job-details"],
+    [
+      "https://internshala.com/internship/detail/test-internship",
+      "internship_details",
+    ],
+  ]) {
+    const board = await browser.newPage();
+    await board.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body:
+          '<main><h1>Software internship</h1><div id="' +
+          selector +
+          '">Duration: 6 months</div></main>',
+      }),
+    );
+    await board.goto(url);
+    await board.bringToFront();
+    const tabId = await page.evaluate(
+      async (url) => (await chrome.tabs.query({ url }))[0].id,
+      url,
+    );
+    const badge = (expected) =>
+      page.waitForFunction(
+        async ([tabId, expected]) =>
+          (await chrome.action.getBadgeText({ tabId })) === expected,
+        [tabId, expected],
+      );
+    await badge("Miss");
+    await board
+      .locator("#" + selector)
+      .evaluate((n) => (n.textContent = "Duration: 3 months"));
+    await badge("Fit");
+    await board.locator("#" + selector).evaluate((n) => n.remove());
+    await badge("…");
+    await board.evaluate(() => history.pushState({}, "", "/"));
+    await page.waitForFunction(
+      async (tabId) =>
+        (await chrome.action.getBadgeText({ tabId })) ===
+        (await chrome.action.getBadgeText({})),
+      tabId,
+    );
+    await board.close();
+  }
+  console.log(
+    "PASS automatic toolbar verdicts for both boards and changing detail panels",
+  );
 } finally {
   await browser?.close();
   await rm(temp, { recursive: true, force: true });

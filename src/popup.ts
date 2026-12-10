@@ -16,6 +16,7 @@ import {
   leverPermission,
 } from "./lever-source";
 import { loadProfile } from "./profile";
+import { browseBoard } from "./browse-board";
 import { pilotPage, pilotPermission } from "./discovery";
 import { localDay } from "./follow-up";
 import { followUpCounts } from "./opportunity-store";
@@ -61,15 +62,8 @@ async function start() {
   }
   const dashboard = action("Opportunities", () => openDashboard());
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const boardName = tab?.url?.match(
-    /^https:\/\/(?:(?:www|in)\.)?linkedin\.com\/jobs(?:\/|[?#]|$)/i,
-  )
-    ? "LinkedIn"
-    : tab?.url?.match(
-          /^https:\/\/(?:www\.)?internshala\.com\/(?:jobs?|internships?)(?:\/|[?#]|$)/i,
-        )
-      ? "Internshala"
-      : "";
+  const browsing = browseBoard(tab?.url);
+  const boardName = browsing?.name;
   app.append(
     el(
       "p",
@@ -114,6 +108,41 @@ async function start() {
     ),
   );
   void showFollowUps(dashboard);
+  if (browsing && tab.id) {
+    const origins = [browsing.origin];
+    const on = await chrome.permissions.contains({ origins });
+    const toggle = action(
+      (on ? "Disable" : "Enable") + " automatic screening on " + boardName,
+      async () => {
+        if (on) await chrome.permissions.remove({ origins });
+        else if (!(await chrome.permissions.request({ origins }))) {
+          notice("Site access was declined.");
+          return;
+        }
+        if (!on) {
+          const started = await chrome.runtime.sendMessage({
+            type: "start-board",
+            tabId: tab.id,
+          });
+          if (!started?.ok)
+            throw Error(
+              "Site access enabled. Reload this job page to start screening.",
+            );
+        }
+        window.close();
+      },
+    );
+    const title = await chrome.action.getTitle({ tabId: tab.id });
+    app.prepend(
+      toggle,
+      el(
+        "small",
+        on && title.startsWith("Job Lens · ")
+          ? title
+          : "Open a job description to see its verdict on the Job Lens toolbar icon.",
+      ),
+    );
+  }
   const feed = tab?.id && tab.url && remotePage(tab.url);
   const board = leverBoard(tab?.url ?? "");
   const oneTime = board?.manual;
