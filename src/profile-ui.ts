@@ -26,6 +26,14 @@ import {
 } from "./core/model";
 import { mentions } from "./core/skills";
 import { readResume } from "./resume";
+import { resumeSuggestions, type ResumeField } from "./resume-profile";
+const resumeLabels: Record<ResumeField, string> = {
+  degree: "Degree",
+  branch: "Branch",
+  graduationYear: "Graduation year",
+  cgpa: "CGPA",
+  experienceYears: "Professional experience (years)",
+};
 export function profileForm(
   current: CandidateProfile | undefined,
   done: (p: CandidateProfile | undefined) => void,
@@ -37,6 +45,9 @@ export function profileForm(
       "Candidate profile",
       "Choose which requirements decide the verdict. Preferred criteria appear separately.",
     );
+    const targets = new Map<ResumeField, HTMLInputElement>();
+    const resumeSlot = el("section");
+    app.append(resumeSlot);
     for (const key of filters) {
       const section = el("section", undefined, "setting");
       section.append(el("h2", names[key]));
@@ -85,6 +96,7 @@ export function profileForm(
         );
       } else if (key === "branch") {
         const input = el("input");
+        targets.set(key, input);
         input.maxLength = 100;
         input.value = p.branch;
         input.oninput = () => {
@@ -131,6 +143,7 @@ export function profileForm(
       } else if (key === "graduationYear" || key === "cgpa") {
         const input = el("input"),
           year = key === "graduationYear";
+        targets.set(key, input);
         input.type = "number";
         input.min = year ? "1900" : "0";
         input.max = year ? "2100" : "10";
@@ -154,6 +167,7 @@ export function profileForm(
           );
       } else if (key === "experience") {
         const years = el("input");
+        targets.set("experienceYears", years);
         years.type = "number";
         years.min = "0";
         years.max = "100";
@@ -234,6 +248,7 @@ export function profileForm(
       } else {
         const input = el("input");
         input.value = p[key].join(", ");
+        if (key === "degree") targets.set(key, input);
         input.maxLength = 10000;
         input.oninput = () => {
           p[key] = input.value
@@ -315,7 +330,7 @@ export function profileForm(
       file.value = "";
       suggestions.replaceChildren();
     };
-    const parse = action("Find skill mentions", async () => {
+    const parse = action("Find profile suggestions", async () => {
       const picked = file.files?.[0];
       const start = revision;
       const active = () =>
@@ -343,7 +358,100 @@ export function profileForm(
           (s) =>
             !p.skills.some((v) => v.toLowerCase() === s.name.toLowerCase()),
         );
+        const proposed = resumeSuggestions(text).filter(({ field, value }) =>
+          field === "degree"
+            ? !p.degree.some((d) => d.toLowerCase() === value.toLowerCase())
+            : String(p[field]) !== value,
+        );
         reset();
+        if (proposed.length)
+          suggestions.append(
+            el("h3", "Education and experience"),
+            el(
+              "p",
+              "Accept a suggestion to update the form. Review the values below before saving. Priorities stay unchanged.",
+            ),
+          );
+        for (const { field, value, evidence, note } of proposed) {
+          const target = targets.get(field)!;
+          const row = el("section", undefined, "result-row");
+          const name = resumeLabels[field];
+          const edit = el("input");
+          edit.type = target.type;
+          edit.min = target.min;
+          edit.max = target.max;
+          edit.step = target.step;
+          edit.maxLength = 100;
+          edit.value = value;
+          row.append(
+            label("Suggested " + name, edit),
+            el("blockquote", evidence, "import-text"),
+          );
+          if (note) row.append(el("small", note));
+          const currentValue = target.value;
+          if (currentValue)
+            row.append(
+              el(
+                "small",
+                (field === "degree"
+                  ? "Add to degrees"
+                  : "Replace current value") +
+                  " · " +
+                  currentValue,
+              ),
+            );
+          row.append(
+            group(
+              action("Accept " + name, () => {
+                if (
+                  field !== "degree" &&
+                  target.value !== currentValue &&
+                  !window.confirm(
+                    "Replace your updated " +
+                      name.toLowerCase() +
+                      " with this suggestion?",
+                  )
+                )
+                  return;
+                const candidate = edit.value.trim();
+                if (
+                  !candidate ||
+                  !edit.checkValidity() ||
+                  candidate.length > 100
+                )
+                  throw Error(
+                    "Check the suggested " +
+                      name.toLowerCase() +
+                      " before accepting.",
+                  );
+                if (field === "degree") {
+                  if (candidate.includes(","))
+                    throw Error("Accept one degree at a time.");
+                  if (
+                    !p.degree.some(
+                      (d) => d.toLowerCase() === candidate.toLowerCase(),
+                    )
+                  )
+                    target.value = [
+                      ...p.degree.filter(Boolean),
+                      candidate,
+                    ].join(", ");
+                } else target.value = candidate;
+                target.dispatchEvent(new Event("input", { bubbles: true }));
+                row.remove();
+                if (field !== "degree")
+                  suggestions
+                    .querySelectorAll('[data-field="' + field + '"]')
+                    .forEach((n) => n.remove());
+                notice(name + " updated in the form. Save profile to keep it.");
+              }),
+              action("Reject " + name, () => row.remove()),
+            ),
+          );
+          row.dataset.field = field;
+          suggestions.append(row);
+        }
+        if (found.length) suggestions.append(el("h3", "Skill mentions"));
         for (const { name } of found) {
           const row = group(
             el("span", name),
@@ -358,9 +466,9 @@ export function profileForm(
           suggestions.append(row);
         }
         notice(
-          found.length
+          found.length || proposed.length
             ? "Review each suggestion before saving."
-            : "No new recognized skill mentions.",
+            : "No new profile suggestions found.",
         );
       } catch (e) {
         if (!active()) return;
@@ -368,18 +476,20 @@ export function profileForm(
         throw e;
       }
     });
-    file.onchange = resume.oninput = () => {
+    file.onchange = resume.oninput = (event) => {
+      if (event.target === resume) file.value = "";
+      else if (file.files?.length) resume.value = "";
       revision++;
       suggestions.replaceChildren();
       notice("");
     };
     const panel = details(
-      "Suggest skills from a résumé",
+      "Suggest profile details from a résumé",
       label("Paste résumé text", resume),
       label("Or choose a résumé file", file),
       el(
         "small",
-        "Text-based PDF or Word (.docx) up to 5 MiB, or UTF-8 text up to 64 KB. Read on this device.",
+        "Review education, experience and skills locally. Choose a text-based PDF or Word (.docx) up to 5 MiB, or UTF-8 text up to 64 KB. Closing this section clears unaccepted suggestions.",
       ),
       parse,
       suggestions,
@@ -390,7 +500,7 @@ export function profileForm(
         notice("");
       }
     };
-    skillSection.append(panel);
+    resumeSlot.append(panel);
     const dirty = el("p", "", "hint");
     const updateDirty = () => {
       dirty.textContent =

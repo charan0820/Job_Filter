@@ -74,16 +74,18 @@ try {
   );
   assert.deepEqual(await storage(), {});
   await page.getByRole("button", { name: "Load demo values" }).click();
-  await page.getByText("Suggest skills from a résumé").click();
+  await page.getByText("Suggest profile details from a résumé").click();
   await page.getByLabel("Or choose a résumé file").setInputFiles({
     name: "example.bin",
     mimeType: "application/octet-stream",
     buffer: Buffer.from("plain data"),
   });
-  await page.getByRole("button", { name: "Find skill mentions" }).click();
+  await page.getByRole("button", { name: "Find profile suggestions" }).click();
   await page.getByText("Choose a PDF, DOCX, or TXT file.").waitFor();
   const template = await browser.newPage();
-  await template.setContent("<p>private-resume-marker Docker Rust</p>");
+  await template.setContent(
+    "<p>private-resume-marker Docker Rust</p><p>Education</p><p>B.Tech in CSE 2021 - 2025</p><p>CGPA: 8.2/10</p><p>Work Experience</p><p>Developer Jan 2023 - Dec 2024</p>",
+  );
   const pdf = await template.pdf();
   await template.setContent("<main></main>");
   const blankPdf = await template.pdf();
@@ -100,7 +102,7 @@ try {
   await zip.add(
     "word/document.xml",
     new TextReader(
-      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>private-resume-marker Dock</w:t></w:r><w:r><w:t>er Rust</w:t></w:r></w:p></w:body></w:document>',
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>private-resume-marker Dock</w:t></w:r><w:r><w:t>er Rust</w:t></w:r></w:p><w:p><w:r><w:t>B.Tech in CSE 2021 - 2025</w:t></w:r></w:p><w:p><w:r><w:t>CGPA: 8.2/10</w:t></w:r></w:p><w:p><w:r><w:t>Work Experience</w:t></w:r></w:p><w:p><w:r><w:t>Developer Jan 2023 - Dec 2024</w:t></w:r></w:p></w:body></w:document>',
     ),
   );
   const docx = Buffer.from(await zip.close());
@@ -115,7 +117,9 @@ try {
       mimeType: "application/octet-stream",
       buffer,
     });
-    await page.getByRole("button", { name: "Find skill mentions" }).click();
+    await page
+      .getByRole("button", { name: "Find profile suggestions" })
+      .click();
     await page.getByRole("status").filter({ hasText: message }).waitFor();
     assert.deepEqual(await storage(), {});
   }
@@ -130,11 +134,31 @@ try {
     {
       name: "resume.txt",
       mimeType: "text/plain",
-      buffer: Buffer.from("private-resume-marker Docker Rust"),
+      buffer: Buffer.from(
+        "private-resume-marker Docker Rust\nB.Tech in CSE 2021 - 2025\nCGPA: 8.2/10\nWork Experience\nDeveloper Jan 2023 - Dec 2024",
+      ),
     },
   ]) {
     await picker.setInputFiles(upload);
-    await page.getByRole("button", { name: "Find skill mentions" }).click();
+    await page
+      .getByRole("button", { name: "Find profile suggestions" })
+      .click();
+    for (const [field, expected] of [
+      ["Degree", "B.Tech"],
+      ["Branch", "CSE"],
+      ["Graduation year", "2025"],
+      ["CGPA", "8.2"],
+      ["Professional experience (years)", "2"],
+    ]) {
+      assert.equal(
+        await page
+          .getByLabel("Suggested " + field, { exact: true })
+          .inputValue(),
+        expected,
+      );
+    }
+    await page.getByRole("button", { name: "Reject CGPA" }).click();
+    assert.equal(await page.getByLabel("Your CGPA out of 10").inputValue(), "");
     await page.getByRole("button", { name: "Reject Rust" }).click();
     await page.getByRole("button", { name: "Reject Docker" }).click();
     assert.deepEqual(await storage(), {});
@@ -142,8 +166,22 @@ try {
   console.log("PASS local PDF, compressed DOCX and TXT résumé suggestions");
   await page
     .getByLabel("Paste résumé text")
-    .fill("private-resume-marker Docker Rust");
-  await page.getByRole("button", { name: "Find skill mentions" }).click();
+    .fill(
+      "private-resume-marker Docker Rust\nB.Tech in CSE 2021 - 2025\nCGPA: 8.2/10\nWork Experience\nDeveloper Jan 2023 - Dec 2024",
+    );
+  await page.getByRole("button", { name: "Find profile suggestions" }).click();
+  await page.getByLabel("Suggested CGPA").fill("8.4");
+  for (const field of [
+    "Degree",
+    "Branch",
+    "Graduation year",
+    "CGPA",
+    "Professional experience (years)",
+  ])
+    await page
+      .getByRole("button", { name: "Accept " + field, exact: true })
+      .click();
+  assert.deepEqual(await storage(), {});
   await page.getByRole("button", { name: "Accept Docker" }).click();
   await page.getByRole("button", { name: "Reject Rust" }).click();
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -151,6 +189,20 @@ try {
   const data = await storage();
   assert.deepEqual(Object.keys(data), ["profile"]);
   assert.ok(data.profile.skills.includes("Docker"));
+  assert.deepEqual(data.profile.degree, ["B.Tech"]);
+  assert.equal(data.profile.branch, "CSE");
+  assert.equal(data.profile.graduationYear, 2025);
+  assert.equal(data.profile.cgpa, 8.4);
+  assert.equal(data.profile.experienceYears, 2);
+  for (const key of [
+    "degree",
+    "branch",
+    "graduationYear",
+    "cgpa",
+    "experience",
+  ])
+    assert.equal(data.profile.modes[key], "ignored");
+  assert.ok(!JSON.stringify(data).includes("Developer Jan"));
   assert.ok(!JSON.stringify(data).match(/private-resume-marker|Rust/));
   await page
     .getByLabel("Listing text")

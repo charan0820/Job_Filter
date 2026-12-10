@@ -31,9 +31,15 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | LinkedIn | User-pasted listings. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
 | Naukri and Internshala | User-pasted listings. Automated access remains unverified | Test actual clipboard samples and verify supported data access before adding a live collector |
 
+## 2. Résumé intelligence · In progress
+
+- [x] Local PDF, DOCX, TXT and pasted-text suggestions for skills, degrees, branch, graduation year, CGPA and professional experience.
+- [x] Show supporting excerpts, handle overlapping work periods and require acceptance before saving. Preserve filter priorities.
+- [ ] Separate projects, internships and certifications from professional roles and offer structured review.
+- [ ] Compare multiple résumés and identify skill gaps against individual job requirements.
+
 ## Remaining phases
 
-2. **Résumé intelligence** — extract education, experience, projects and certifications for user confirmation, then compare multiple résumés and identify skill gaps.
 3. **Remaining eligibility requirements** — skill-specific experience, work authorization, certifications, marks, education gaps, notice periods, shifts, relocation and service agreements.
 4. **Job safety** — flag fees, deposits, sensitive information requests, misleading compensation and suspicious links with supporting evidence.
 5. **Ranking and comparison** — explain tradeoffs, compare jobs, refine pay sorting and support ranking presets while keeping mandatory eligibility first.

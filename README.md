@@ -88,7 +88,11 @@ Required skills: Python, SQL.
 
 The expected verdict is **Meets requirements**. Delete the pay sentence from a fresh paste and the same profile should receive **Needs verification**.
 
-In **Edit profile → Suggest skills from a résumé**, choose a text-based PDF or Word (.docx) file up to 5 MiB, upload a UTF-8 .txt file up to 64 KB, or paste text. Select **Find skill mentions**, accept the suggestions you want, then save. For scanned or password-protected documents, use a selectable-text export or paste the text.
+In **Edit profile → Suggest profile details from a résumé**, choose a text-based PDF or Word (.docx) file up to 5 MiB, choose a UTF-8 .txt file up to 64 KB, or paste text. Select **Find profile suggestions**. For scanned or password-protected documents, use a selectable-text export or paste the text.
+
+Review the supporting lines for degree, branch, graduation year, CGPA and professional experience. Edit individual suggestions before accepting them. Degrees are added to the list. For fields with one value, choose the suggestion that matches the qualification you want to use. Skills still have individual accept and reject controls. Filter priorities stay unchanged. Choose **Save profile** to persist the accepted values or **Cancel** to discard the draft.
+
+Experience is an estimate. Job Lens recognizes explicit totals and month ranges such as “Jan 2023 – Jun 2024” or “01/2025 to Present” under a work experience heading. It counts both endpoint months, counts overlaps only once, and excludes gaps and clearly labelled internship and project entries. Year-only ranges are too ambiguous to count. Review multi-column résumés and roles with partial months carefully. CGPA suggestions use a ten-point scale. Unscaled scores above 4 through 10 are labelled as assumptions. Percentages and four-point GPAs are not converted.
 
 In **Edit profile → Professional experience**, enter your total years (including zero or decimals) and choose Mandatory or Preferred. An explicit minimum of 18 months can be compared against 1.5 years. Employer preferences stay in Preference alignment. Missing minimums and skill-specific requirements such as “3 years of Java” need verification. Existing profiles start with this criterion ignored.
 

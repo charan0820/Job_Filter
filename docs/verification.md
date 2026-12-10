@@ -1,5 +1,9 @@
 # Milestone 1 verification
 
+## Résumé profile extraction
+
+The Chrome fixture checks degree, branch, graduation year, CGPA and experience suggestions from a generated PDF, a compressed Word document and a text file. The pasted-text flow edits CGPA before acceptance, saves the five values and one skill, and verifies that filter priorities remain unchanged. Storage checks exclude the raw résumé marker, work history excerpt and rejected skill. Unit tests cover overlapping work periods, gaps, ongoing roles, unsupported grading scales, competing qualifications and explicit totals. The fixtures do not measure accuracy on arbitrary layouts or scanned pages.
+
 ## Remote OK discovery
 
 The live check compared the first 100 public posting IDs with dashboard rows in a disposable Chrome profile. All 100 appeared after the adapter began reading structured titles directly. This measures ID coverage for one response. It does not establish verdict accuracy or future availability. The separate manual preview check opened the feed through the toolbar and saved one linked posting.
