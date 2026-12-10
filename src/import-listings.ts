@@ -12,6 +12,19 @@ export function boardUrl(raw: string) {
     return;
   const host = url.hostname.replace(/^(www|in)\./, "");
   const path = url.pathname;
+  if (
+    host === "indeed.com" &&
+    /^\/(?:viewjob|m\/viewjob|rc\/clk|pagead\/clk)\/?$/.test(path)
+  ) {
+    const keys = url.searchParams.getAll("jk");
+    if (keys.length === 1 && /^[a-f0-9]{16}$/i.test(keys[0]))
+      return url.origin + "/viewjob?jk=" + keys[0];
+  }
+  if (["unstop.com", "www.unstop.com"].includes(url.hostname)) {
+    const posting =
+      /^(\/(?:jobs|internships)\/[a-z0-9_-]+-\d+)(?:\/amp)?\/?$/i.exec(path);
+    if (posting) return "https://unstop.com" + posting[1];
+  }
   if (host === "linkedin.com") {
     const id = /^\/jobs\/view\/(?:[^/]*-)?(\d+)\/?$/.exec(path)?.[1];
     if (id) return "https://www.linkedin.com/jobs/view/" + id + "/";
@@ -36,11 +49,16 @@ export function copiedCards(html: string) {
   const cards = new Map<string, string>();
   for (const link of root.querySelectorAll("a[href]")) {
     const url = boardUrl(link.getAttribute("href")!);
-    const title = link.textContent?.trim().replace(/\s+/g, " ");
+    const title = (
+      link.querySelector("h2,h3,[data-testid='job-title']") ?? link
+    ).textContent
+      ?.trim()
+      .replace(/\s+/g, " ");
     if (!url || !title || cards.has(url)) continue;
-    const card = link.closest(
-      "article,li,[data-job-id],.individual_internship,.srp-jobtuple-wrapper",
-    );
+    const card =
+      link.closest(
+        "article,li,[data-job-id],.individual_internship,.srp-jobtuple-wrapper,.job_seen_beacon,[data-testid='job-card'],[data-opportunity-id]",
+      ) ?? (link.querySelector("h2,h3") ? link : null);
     if (
       !card ||
       Array.from(card.querySelectorAll("a[href]")).some((a) => {
@@ -50,6 +68,25 @@ export function copiedCards(html: string) {
     )
       return "";
     const copy = card.cloneNode(true) as Element;
+    const fields: string[] = [];
+    for (const [label, selector] of [
+      [
+        "Company",
+        "[data-testid='company-name'],[data-field='company'],.companyName",
+      ],
+      [
+        "Location",
+        "[data-testid='text-location'],[data-field='location'],.companyLocation",
+      ],
+    ]) {
+      const nodes = copy.querySelectorAll(selector);
+      if (nodes.length !== 1) continue;
+      const value = nodes[0].textContent?.trim().replace(/\s+/g, " ");
+      if (value && !/^(?:company|location):/i.test(value)) {
+        fields.push(label + ": " + value);
+        nodes[0].remove();
+      }
+    }
     for (const node of copy.querySelectorAll("div,p,br,li,h2,h3,h4,span,a")) {
       node.before("\n");
       node.after("\n");
@@ -59,7 +96,7 @@ export function copiedCards(html: string) {
       .map((line) => line.trim())
       .filter((line) => line && line !== title)
       .join("\n");
-    cards.set(url, ["Title: " + title, url, text].join("\n"));
+    cards.set(url, ["Title: " + title, url, ...fields, text].join("\n"));
     if (cards.size > 50) return "";
   }
   return [...cards.values()].join("\n---\n");

@@ -8,6 +8,8 @@ The deterministic browser fixture substitutes feed host grants in a temporary co
 
 ## Lever discovery
 
+In the expanded live check, the two one-time Paytm pages returned 100 and 89 posting links. Every link appeared in Opportunities. The automated discovery routes remain limited to the eight other boards. The Indeed and Unstop checks used synthetic clipboard HTML in Chrome. They verified canonical links, company and location extraction, and a pair of separately saved Indeed postings under Possible reposts. These checks do not establish live clipboard coverage on all site layouts.
+
 The eight-board browser run matched 253 original URLs from the public responses, covering 63 Meesho, 8 Fam, 11 CRED, 9 Wayground, 41 Hevo Data, 25 Merkle Science, 59 Weekday and 37 Drivetrain postings. These counts change over time. The test checks URL coverage without verifying every eligibility decision.
 
 The production toolbar test used a synthetic Hevo Data response. An internship-only check imported the intern and skipped the sales manager without retaining site access. A separate pasted LinkedIn entry with the same employer and title and an alternate city spelling appeared alongside the first record under Possible duplicates. The test opened the comparison and reset the filters. Other fixture tests cover repeated visits, application link validation and internship titles paired with full-time hours.

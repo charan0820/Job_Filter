@@ -44,7 +44,7 @@ const feeds = [
     permission: leverPermission,
     id: "lever-employer-feed",
     routes: boards.map((b) => b.url),
-    accepts: (url: string) => !!leverBoard(url),
+    accepts: (url: string) => boards.some((b) => b.url === url),
     parse: leverObservations,
   },
 ];
@@ -91,7 +91,8 @@ async function discoverFeed(
   once = false,
   internshipsOnly = false,
 ) {
-  if (!feed.accepts(page) || (!once && !(await feedEnabled(feed)))) return;
+  const accepts = once ? (url: string) => !!leverBoard(url) : feed.accepts;
+  if (!accepts(page) || (!once && !(await feedEnabled(feed)))) return;
   if (
     !once &&
     feed.key === "lever" &&
@@ -99,7 +100,7 @@ async function discoverFeed(
     !(await chrome.storage.local.get("leverExpanded")).leverExpanded
   )
     return;
-  const jobs = feed.parse(await readRemote(tabId, page, feed.accepts), page);
+  const jobs = feed.parse(await readRemote(tabId, page, accepts), page);
   if (!jobs.length) throw Error("No identifiable postings found in this feed.");
   if ((await chrome.tabs.get(tabId)).url !== page)
     throw Error("Feed tab changed. Retry on the original page.");

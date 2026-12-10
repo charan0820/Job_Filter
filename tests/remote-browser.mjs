@@ -160,6 +160,13 @@ try {
     [],
   );
   assert.equal((await configureLever(true)).ok, true);
+  const registered = await page.evaluate(() =>
+    chrome.scripting.getRegisteredContentScripts({
+      ids: ["lever-employer-feed"],
+    }),
+  );
+  assert.equal(registered[0].matches.length, 8);
+  assert.ok(registered[0].matches.every((url) => !url.includes("paytm")));
   await feed.reload();
   await page.waitForFunction(
     async () => !!(await chrome.storage.local.get("leverResult")).leverResult,
@@ -216,8 +223,23 @@ try {
       "merklescience",
       "weekdayworks",
       "drivetrain",
+      "paytm:0",
+      "paytm:100",
     ]) {
-      await feed.goto(lever(slug), { timeout: 30000 });
+      const [board, skip] = slug.split(":");
+      const address = lever(board) + (skip ? "&limit=100&skip=" + skip : "");
+      await feed.goto(address, { timeout: 30000 });
+      if (skip) {
+        const imported = await page.evaluate(async (url) => {
+          const [tab] = await chrome.tabs.query({ url });
+          return chrome.runtime.sendMessage({
+            type: "check-lever",
+            tabId: tab.id,
+            page: url,
+          });
+        }, address);
+        assert.equal(imported.ok, true, imported.error);
+      }
       const links = await feed.evaluate(() =>
         JSON.parse(document.querySelector("pre").textContent)
           .slice(0, 100)

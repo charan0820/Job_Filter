@@ -15,11 +15,26 @@ export const boards = [
 ].map(([slug, name]) => ({
   slug,
   name,
+  label: name,
+  manual: false,
   original: ["meesho", "fampay", "cred"].includes(slug),
   url: "https://api.lever.co/v0/postings/" + slug + "?mode=json",
 }));
+// Keep one-time sources outside the registered automatic discovery routes.
+export const manualBoards = [0, 100].map((skip) => ({
+  slug: "paytm",
+  name: "Paytm",
+  manual: true,
+  original: false,
+  url:
+    "https://api.lever.co/v0/postings/paytm?mode=json&limit=100&skip=" + skip,
+  label: "Paytm · page " + (skip / 100 + 1),
+}));
 export function leverBoard(page: string) {
-  return boards.find((b) => b.url === page);
+  return (
+    boards.find((b) => b.url === page) ??
+    manualBoards.find((b) => b.url === page)
+  );
 }
 export function leverObservations(
   records: unknown[],

@@ -1,5 +1,29 @@
 import { expect, it } from "vitest";
 import { boardUrl, remoteFeed, splitListings } from "../src/import-listings";
+it("keeps direct Indeed job keys and Unstop posting paths, rejecting ambiguous links", () => {
+  const key = "abcde12345678901";
+  for (const route of ["rc/clk", "viewjob", "m/viewjob", "pagead/clk"])
+    expect(
+      boardUrl("https://in.indeed.com/" + route + "?from=search&jk=" + key),
+    ).toBe("https://in.indeed.com/viewjob?jk=" + key);
+  expect(
+    boardUrl(
+      "https://www.unstop.com/internships/data-intern-12345/amp?ref=test",
+    ),
+  ).toBe("https://unstop.com/internships/data-intern-12345");
+  expect(boardUrl("https://unstop.com/jobs/engineer-9876?ref=test")).toBe(
+    "https://unstop.com/jobs/engineer-9876",
+  );
+  for (const url of [
+    "https://in.indeed.com/viewjob?jk=" + key + "&jk=" + key,
+    "https://in.indeed.com/jobs?vjk=" + key,
+    "https://indeed.com.example.org/viewjob?jk=" + key,
+    "https://unstop.com/jobs/search",
+    "https://unstop.com/competitions/contest-123",
+    "https://unstop.com/jobs/a-123/more",
+  ])
+    expect(boardUrl(url)).toBeUndefined();
+});
 
 it("keeps posting identifiers and drops tracking parameters", () => {
   expect(boardUrl("https://in.linkedin.com/jobs/view/test-123/?trk=x")).toBe(

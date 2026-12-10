@@ -200,7 +200,7 @@ try {
   await pasted.getByText("1 saved · 0 already tracked.").waitFor();
   await pasted.close();
   await page.getByLabel("Role type").selectOption("intern");
-  await page.getByLabel("Cross-site matches").selectOption("matches");
+  await page.getByLabel("Related listings").selectOption("matches");
   await page.getByText("Showing 2 of 5").waitFor();
   await page.getByText("Possible duplicate", { exact: true }).first().click();
   await page.locator("article details[open] a").first().waitFor();
@@ -208,6 +208,54 @@ try {
   await page.getByText("Showing 5 of 5").waitFor();
   console.log(
     "PASS internship subset and cross-site matches stay separately reviewable",
+  );
+  const boardPaste = await browser.newPage();
+  await boardPaste.goto(root + "review.html#import");
+  const boardText = boardPaste.getByLabel("Listing text");
+  await boardText.evaluate((node) => {
+    const data = new DataTransfer();
+    const description =
+      "Develop API integrations for our product and build automated integration tests with the engineering team using Python, SQL and other tools.";
+    const card = (key, title) =>
+      '<div class="job_seen_beacon"><a href="https://in.indeed.com/rc/clk?jk=' +
+      key +
+      '&amp;ref=private">' +
+      title +
+      '</a><span data-testid="company-name">Example</span><div data-testid="text-location">Pune</div><p>' +
+      description +
+      "</p></div>";
+    data.setData(
+      "text/html",
+      card("0123456789abcdef", "Backend Engineer") +
+        card("abcdef0123456789", "Back-End Engineer") +
+        '<a href="https://unstop.com/internships/dev-intern-12345/amp?ref=private"><h3>Developer Intern</h3><p>Company: Demo</p></a>',
+    );
+    node.dispatchEvent(
+      new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: data,
+      }),
+    );
+  });
+  assert.doesNotMatch(await boardText.inputValue(), /ref=private|\/amp/);
+  assert.match(
+    await boardText.inputValue(),
+    /Company: Example\nLocation: Pune/,
+  );
+  await boardPaste.getByText("Preview listings").click();
+  await boardPaste.getByText("3 listings to review").waitFor();
+  await boardPaste.getByLabel("Select all").check();
+  await boardPaste.getByText("Save selected to Opportunities").click();
+  await boardPaste.getByText("3 saved · 0 already tracked.").waitFor();
+  await boardPaste.close();
+  await page.getByLabel("Related listings").selectOption("reposts");
+  await page.getByText("Showing 2 of 8").waitFor();
+  await page.getByText("Possible repost", { exact: true }).first().click();
+  await page.locator("article details[open] a").first().waitFor();
+  await page.getByText("Reset filters").click();
+  console.log(
+    "PASS copied Indeed and Unstop cards, tracking removal and same-site reposts",
   );
   if (process.argv.includes("--live")) {
     const feed = await browser.newPage();

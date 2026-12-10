@@ -9,7 +9,12 @@ import {
   label,
   details,
 } from "./ui";
-import { boards, leverBoard, leverPermission } from "./lever-source";
+import {
+  boards,
+  manualBoards,
+  leverBoard,
+  leverPermission,
+} from "./lever-source";
 import { loadProfile } from "./profile";
 import { pilotPage, pilotPermission } from "./discovery";
 import { localDay } from "./follow-up";
@@ -91,6 +96,7 @@ async function start() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const feed = tab?.id && tab.url && remotePage(tab.url);
   const board = leverBoard(tab?.url ?? "");
+  const oneTime = board?.manual;
   const settings = await chrome.storage.local.get([
     "remoteDiscovery",
     "remoteResult",
@@ -105,7 +111,14 @@ async function start() {
     dashboard.before(
       action("Preview Remote OK jobs", () => open("import/" + tab.id)),
     );
-  if (board && !(leverOn && (board.original || settings.leverExpanded))) {
+  if (
+    board &&
+    (oneTime || !(leverOn && (board.original || settings.leverExpanded)))
+  ) {
+    if (oneTime)
+      dashboard.before(
+        el("small", "Paytm is one-time only. Check each page separately."),
+      );
     const check = (internshipsOnly: boolean) =>
       action(
         internshipsOnly
@@ -125,9 +138,10 @@ async function start() {
       );
     dashboard.before(check(false), check(true));
   }
+  const choices = [...boards, ...manualBoards];
   const picker = select(
-    Object.fromEntries(boards.map((b) => [b.slug, b.name])),
-    board?.slug ?? boards[0].slug,
+    Object.fromEntries(choices.map((b) => [b.url, b.label])),
+    board?.url ?? boards[0].url,
   );
   app.append(
     details(
@@ -140,7 +154,7 @@ async function start() {
           : "Open a public JSON feed, then reopen Job Lens to check all jobs or just internships. Locations vary by role.",
       ),
       action("Open employer feed", async () => {
-        const selected = boards.find((b) => b.slug === picker.value)!;
+        const selected = choices.find((b) => b.url === picker.value)!;
         await chrome.tabs.create({ url: selected.url });
         window.close();
       }),
@@ -158,7 +172,7 @@ async function start() {
       key: "lever",
       name: "Lever",
       permission: leverPermission,
-      here: board,
+      here: board && !oneTime,
       scope:
         "any of the " +
         boards.length +

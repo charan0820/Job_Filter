@@ -8,9 +8,10 @@ Open **India employer feeds** in Job Lens, choose Meesho, Fam (formerly FamPay),
 
 - **Check … jobs once** adds up to 100 postings to Opportunities using temporary tab access. You can review the original posting and open a verified Lever application link when available.
 - **Check internships only** limits a one-time check to roles explicitly labelled intern or internship in the title or employment type. It does not restrict the country. Use **Role type → Internships only** in Opportunities to filter saved jobs.
+- **Paytm** offers two one-time feed pages in the same picker. Open each page separately and check either all postings or just internships. The second page starts after the first 100 results. Listings may shift as the employer updates its feed.
 - **Enable Lever discovery** requests optional access to api.lever.co. It checks all roles on the eight listed feeds independently of Remote OK. Each visible visit refreshes those listings while retaining application progress. If you enabled the original three feeds, disable and re-enable Lever discovery to include the five new boards. Disable it before opening a feed if you only want to import internships.
 
-Use **Cross-site matches → Possible duplicates** to find postings with matching employer, title and location on different sites. Expand **Possible duplicate** to see the other listing’s application stage and review its evidence. These suggestions use normalized fields, including Bangalore and Bengaluru as alternate spellings. Similar openings may be different vacancies. Each keeps its own original link, notes and status.
+Use **Related listings → Cross-site duplicates** to compare matching employers, titles and locations on different sites. **Possible reposts** looks for different links on the same site with at least 120 characters of matching normalized description. Job Lens recognizes common title variations such as “Sr.” and “Senior” and alternate spellings such as Bangalore and Bengaluru. Expand a suggestion to review the other record and its application stage. Similar openings may be distinct vacancies. Each keeps its own link, notes and status.
 
 The employer picker uses the [Lever Postings API](https://github.com/lever/postings-api). The board name identifies the publishing organization. Check each posting for the hiring entity and eligible locations. The feeds may include roles outside India. No applications are submitted.
 
@@ -53,7 +54,7 @@ Application status is separate from your compatibility verdict. Date-only deadli
 
 ## Import multiple listings
 
-Choose **Import multiple listings** in the popup and paste up to 50 jobs. Job Lens recognizes linked cards in some rich clipboard formats from LinkedIn, Naukri and Internshala. Check the detected boundaries, titles and links. If your browser copies plain text, put each posting URL on a separate line and separate jobs with a line containing only `---`. Add labels such as `Title:`, `Company:`, `Location:` and `Stipend:` where needed. Choose **Preview listings**, select the jobs you want and save them to **Opportunities**. These boards are never scanned automatically.
+Choose **Import multiple listings** in the popup and paste up to 50 jobs. Job Lens recognizes linked cards in some rich clipboard formats from LinkedIn, Naukri, Internshala, Indeed and Unstop. Indeed links need a job key in the URL. Unstop links need a job or internship path ending in a numeric ID. Check the detected boundaries, titles and links. If your browser copies plain text, put each posting URL on a separate line and separate jobs with a line containing only `---`. Add labels such as `Title:`, `Company:`, `Location:` and `Stipend:` where needed. Choose **Preview listings**, select the jobs you want and save them to **Opportunities**. These boards are never scanned automatically.
 
 For a live sample, open the [Remote OK feed](https://remoteok.com/api), click the extension and choose **Preview Remote OK jobs**. Save selections before changing pages. Saved jobs link back to Remote OK. After building, run `npm run test:import` locally or `npm run test:import -- --live` to include the live feed.
 

@@ -1,6 +1,10 @@
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
-import { isInternship, possibleDuplicates } from "./listing-matches";
+import {
+  isInternship,
+  possibleDuplicates,
+  possibleReposts,
+} from "./listing-matches";
 import { applicationWindow } from "./core/timing";
 import { opportunityCsv, type ExportRow } from "./opportunity-csv";
 import { localDay, followUpState, nextMidnight } from "./follow-up";
@@ -34,7 +38,11 @@ const roleType = select(
   "all",
 );
 const repeats = select(
-  { all: "All postings", matches: "Possible duplicates" },
+  {
+    all: "All postings",
+    matches: "Cross-site duplicates",
+    reposts: "Possible reposts",
+  },
   "all",
 );
 const availability = select(
@@ -71,7 +79,7 @@ for (const [name, control] of [
   ["Eligibility", verdict],
   ["Application stage", progress],
   ["Role type", roleType],
-  ["Cross-site matches", repeats],
+  ["Related listings", repeats],
   ["Availability", availability],
   ["Follow-up", due],
   ["Sort by", sort],
@@ -115,6 +123,7 @@ app.append(
 );
 let jobs: Opportunity[] = [];
 let duplicates = possibleDuplicates(jobs);
+let reposts = possibleReposts(jobs);
 async function edit(
   command: string,
   id?: string,
@@ -253,6 +262,8 @@ function paint() {
     if (verdict.value !== "all" && verdict.value !== r.verdict) continue;
     if (progress.value !== "all" && progress.value !== j.status) continue;
     const matches = duplicates.get(j.id);
+    const repost = reposts.get(j.id);
+    if (repeats.value === "reposts" && !repost) continue;
     if (repeats.value === "matches" && !matches) continue;
     const values = { ...j.capture.values, ...j.corrections };
     if (roleType.value === "intern" && !isInternship(values)) continue;
@@ -292,6 +303,26 @@ function paint() {
       el("strong", verdictLabels[r.verdict]),
     );
     row.append(head, el("p", metadata));
+    if (repost) {
+      const related = details(
+        "Possible repost",
+        el(
+          "p",
+          "Another posting on this site has the same employer, role, location and description. Check your prior application before applying.",
+        ),
+        ...repost.map((other) =>
+          link(
+            "First seen " +
+              new Date(other.firstSeen).toLocaleDateString() +
+              " · " +
+              other.status,
+            "review.html#opportunity/" + encodeURIComponent(other.id),
+          ),
+        ),
+      );
+      related.open = expanded.has(j.id + "Possible repost");
+      row.append(related);
+    }
     if (matches) {
       const related = details(
         "Possible duplicate",
@@ -446,6 +477,7 @@ async function load() {
     if (id !== revision) return;
     jobs = records.filter((j) => j.evaluation);
     duplicates = possibleDuplicates(jobs);
+    reposts = possibleReposts(jobs);
     paint();
     notice("");
   } catch {

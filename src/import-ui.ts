@@ -9,7 +9,7 @@ import { verdictLabels } from "./ranking";
 export async function importScreen(profile: CandidateProfile, tabId: number) {
   screen(
     "Import multiple listings",
-    "Paste copied job cards from LinkedIn, Naukri or Internshala. For plain text, separate jobs with --- on its own line and include one posting URL per job.",
+    "Paste copied job cards from LinkedIn, Naukri, Internshala, Indeed or Unstop. For plain text, separate jobs with --- on its own line and include one posting URL per job.",
   );
   const input = el("textarea");
   input.rows = 10;
