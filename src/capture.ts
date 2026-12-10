@@ -1,7 +1,10 @@
 import { extract } from "./extraction";
 import type { CaptureResult } from "./core/model";
 // Chrome serializes this function. Keep it self-contained and read only the top frame.
-function snapshot() {
+function snapshot(selectionOnly: boolean) {
+  const selection = (window.getSelection()?.toString() ?? "").slice(0, 64001);
+  if (selectionOnly)
+    return { url: location.href, scripts: [], selection } as const;
   const nodes = document.querySelectorAll(
     'script[type="application/ld+json" i]',
   );
@@ -16,12 +19,12 @@ function snapshot() {
       return { error: "Structured data exceeds the capture limit." } as const;
     scripts.push(raw);
   }
-  const selection = (window.getSelection()?.toString() ?? "").slice(0, 64001);
   return { url: location.href, scripts, selection } as const;
 }
 export async function capture(
   tabId: number,
   url: string,
+  selectionOnly = false,
 ): Promise<CaptureResult> {
   try {
     if (!/^https?:\/\//i.test(url))
@@ -32,6 +35,7 @@ export async function capture(
     const [frame] = await chrome.scripting.executeScript({
       target: { tabId },
       func: snapshot,
+      args: [selectionOnly],
     });
     const data = frame?.result;
     if (!data || data.error)
@@ -44,7 +48,13 @@ export async function capture(
         kind: "failed",
         reason: "The source page changed. Capture it again or paste the text.",
       };
-    return extract(data.scripts!, data.selection!);
+    if (selectionOnly && !data.selection?.trim())
+      return {
+        kind: "failed",
+        reason:
+          "Highlight one job description on the board and open Job Lens again, or paste the description here.",
+      };
+    return extract([...data.scripts!], data.selection!);
   } catch {
     return {
       kind: "failed",

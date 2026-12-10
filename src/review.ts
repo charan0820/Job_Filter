@@ -515,20 +515,28 @@ async function start() {
       paste(String(e));
     }
   } else if (route === "sample") sample();
-  else if (route.startsWith("capture/")) {
+  else if (route.startsWith("capture/") || route.startsWith("screen/")) {
+    const selectionOnly = route.startsWith("screen/");
     screen("Capturing listing", "Reading the source tab you selected.");
     const [, id, hash] = route.split("/");
     try {
       const tab = await chrome.tabs.get(Number(id));
       if (!tab.url || (await digest(tab.url)) !== hash)
         throw Error("Source page changed.");
-      const result = await capture(Number(id), tab.url);
+      const result = await capture(Number(id), tab.url, selectionOnly);
       if (result.kind === "failed") paste(result.reason);
       else {
         warnings = result.warnings;
         if (result.kind === "success") {
-          if (/^https?:\/\//i.test(tab.url)) postingUrl = tab.url;
-          begin(result.listing);
+          if (selectionOnly) {
+            const { boardUrl } = await import("./import-listings");
+            postingUrl = boardUrl(tab.url) ?? "";
+            listing = result.listing;
+            results();
+          } else {
+            if (/^https?:\/\//i.test(tab.url)) postingUrl = tab.url;
+            begin(result.listing);
+          }
         } else {
           screen(
             "Choose a listing",

@@ -60,24 +60,45 @@ async function start() {
     notice(String(e));
   }
   const dashboard = action("Opportunities", () => openDashboard());
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const boardName = tab?.url?.match(
+    /^https:\/\/(?:(?:www|in)\.)?linkedin\.com\/jobs(?:\/|[?#]|$)/i,
+  )
+    ? "LinkedIn"
+    : tab?.url?.match(
+          /^https:\/\/(?:www\.)?internshala\.com\/(?:jobs?|internships?)(?:\/|[?#]|$)/i,
+        )
+      ? "Internshala"
+      : "";
   app.append(
     el(
       "p",
       saved ? "Profile saved on this device" : "No profile configured",
       "profile-status",
     ),
+    ...(boardName
+      ? [
+          el(
+            "small",
+            "Highlight one job description on " +
+              boardName +
+              " to check it against your profile.",
+          ),
+        ]
+      : []),
     action(
-      "Capture current listing",
+      boardName ? "Screen highlighted job" : "Capture current listing",
       async () => {
-        const [tab] = await chrome.tabs.query({
-          active: true,
-          currentWindow: true,
-        });
         if (!tab?.id || !tab.url) {
           await open("unavailable");
           return;
         }
-        await open("capture/" + tab.id + "/" + (await digest(tab.url)));
+        await open(
+          (boardName ? "screen/" : "capture/") +
+            tab.id +
+            "/" +
+            (await digest(tab.url)),
+        );
       },
       true,
     ),
@@ -93,7 +114,6 @@ async function start() {
     ),
   );
   void showFollowUps(dashboard);
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const feed = tab?.id && tab.url && remotePage(tab.url);
   const board = leverBoard(tab?.url ?? "");
   const oneTime = board?.manual;
@@ -257,7 +277,7 @@ async function start() {
         },
       ),
     );
-  } else if (!feed && !board)
+  } else if (!feed && !board && !boardName)
     app.append(
       el(
         "small",

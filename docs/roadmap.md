@@ -8,6 +8,7 @@ The goal is to open a supported source and find reviewed jobs in Opportunities w
 
 - [x] Local pilot for dynamic lists, page navigation and detail enrichment.
 - [x] User-initiated bulk import for copied LinkedIn, Naukri and Internshala cards.
+- [x] Immediate profile screening for a highlighted LinkedIn or Internshala job, and automatic batch verdicts when pasting copied listings. Verified with synthetic Chrome fixtures.
 - [x] Remote OK public feed, tag filters, optional automatic discovery on visible visits, stable listing IDs and local evaluation.
 - [ ] Prioritize LinkedIn, Naukri and Internshala. Check documented integration options, supported exports and partner access for each. Record limits and test representative real clipboard formats where automatic access is unavailable.
 - [x] Add India-focused Lever feeds for Meesho, Fam and CRED with one-time checks and optional automatic discovery.
@@ -28,8 +29,9 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | Paytm | Two manually opened Lever pages with one-time checks | Check page overlap as listings change |
 | Indeed | Copied cards with job keys. The [developer agreement](https://docs.indeed.com/legal-terms/developer-agreement) limits API use to approved integrations | Verify available partner access before adding automation |
 | Unstop | Copied job and internship cards. Public API access for this use remains unverified | Validate more clipboard formats and check for documented feed access |
-| LinkedIn | User-pasted listings. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
-| Naukri and Internshala | User-pasted listings. Automated access remains unverified | Test actual clipboard samples and verify supported data access before adding a live collector |
+| LinkedIn | Highlight one job to screen it, or paste copied cards for batch screening. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
+| Internshala | Highlight one job or internship, or paste copied cards for batch screening | Test real clipboard samples and verify supported data access for discovery |
+| Naukri | User-pasted listings | Test actual clipboard samples and verify supported data access before adding a live collector |
 
 ## 2. Résumé intelligence · In progress
 

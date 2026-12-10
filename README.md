@@ -21,7 +21,7 @@ Choose **Open Remote OK feed** in the popup. On the [public JSON feed](https://r
 
 For a narrower feed, use **Import multiple listings → Import from Remote OK** and enter tags such as python or react. You can also [open a filtered feed](https://remoteok.com/api?tag=python). See [Remote OK’s feed documentation](https://www.remoteok.com/faq).
 
-Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. LinkedIn, Naukri and Internshala still use manual capture or paste. See the [development roadmap](docs/roadmap.md).
+Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. On LinkedIn Jobs or Internshala, highlight one job description, open Job Lens and choose **Screen highlighted job** for an immediate eligibility verdict. For several jobs, choose **Import multiple listings** and paste the copied cards to screen the batch. Choose which results to save. See the [development roadmap](docs/roadmap.md).
 
 ## Academic eligibility
 

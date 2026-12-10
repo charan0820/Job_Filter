@@ -37,7 +37,6 @@ try {
   });
   assert.ok(!(await input.inputValue()).includes("trackingId"));
   assert.match(await input.inputValue(), /\nCompany: Test Works/);
-  await page.getByText("Preview listings").click();
   await page.getByText("3 listings to review").waitFor();
   await page.getByLabel("Select all").check();
   await page.getByLabel("Analyst").uncheck();
@@ -116,6 +115,7 @@ try {
   console.log("PASS persisted academic criteria and bulk verdicts");
   async function clickToolbar(feed, buttonName) {
     await feed.bringToFront();
+    const before = (await cdp.send("Target.getTargets")).targetInfos.map(t => t.targetId);
     const targets = await cdp.send("Target.getTargets", {
       filter: [{ type: "tab" }],
     });
@@ -127,7 +127,7 @@ try {
     let popup;
     for (let i = 0; i < 100 && !popup; i++) {
       popup = (await cdp.send("Target.getTargets")).targetInfos.find(
-        (t) => t.url === root + "popup.html",
+        (t) => t.url === root + "popup.html" && !before.includes(t.targetId),
       );
       if (!popup) await new Promise((ok) => setTimeout(ok, 50));
     }
@@ -150,6 +150,34 @@ try {
       }),
     });
   }
+  for (const url of [
+    "https://www.linkedin.com/jobs/view/12345678/",
+    "https://internshala.com/internship/detail/test-role",
+  ]) {
+    const board = await browser.newPage();
+    await board.route(url, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<script type="application/ld+json">{"@type":"JobPosting","title":"Unselected job"}</script><main>Title: Selected internship<br>Duration: 6 months</main>',
+      }),
+    );
+    await board.goto(url);
+    await board
+      .locator("main")
+      .evaluate((node) => window.getSelection().selectAllChildren(node));
+    const opened = browser.waitForEvent("page");
+    await clickToolbar(board, "Screen highlighted job");
+    const result = await opened;
+    await result
+      .getByRole("heading", { name: "Incompatible", exact: true })
+      .waitFor();
+    await result.getByText("required · DURATION_OUTSIDE").waitFor();
+    await result.close();
+    await board.close();
+  }
+  console.log(
+    "PASS LinkedIn and Internshala selection-only automatic screening",
+  );
   const employer = await browser.newPage();
   const uuid = "11111111-2222-3333-4444-555555555555";
   const url = "https://api.lever.co/v0/postings/hevodata?mode=json";

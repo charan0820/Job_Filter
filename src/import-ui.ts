@@ -55,13 +55,15 @@ export async function importScreen(profile: CandidateProfile, tabId: number) {
   input.oninput = invalidate;
   input.onpaste = (event) => {
     const cards = copiedCards(event.clipboardData?.getData("text/html") ?? "");
-    if (!cards) return;
+    const pasted = cards || event.clipboardData?.getData("text/plain");
+    if (!pasted || input.readOnly) return;
     event.preventDefault();
-    input.setRangeText(cards, input.selectionStart, input.selectionEnd, "end");
-    invalidate();
-    notice(
-      "Recognized job links. Check the listing boundaries and add missing details before previewing.",
-    );
+    input.setRangeText(pasted, input.selectionStart, input.selectionEnd, "end");
+    try {
+      show();
+    } catch (e) {
+      notice(e instanceof Error ? e.message : "Check the listing text.");
+    }
   };
   function show(scroll = true) {
     invalidate();
