@@ -8,6 +8,7 @@ import type {
 
 interface Requirement {
   months: number | null;
+  upperMonths?: number;
   independentScoped?: boolean;
   preferred: boolean;
   evidence: Evidence;
@@ -147,6 +148,21 @@ export function experienceResults(
     for (const raw of text.split(/[\r\n;]+|(?<=[.!?])\s+(?=[A-Z0-9])/u)) {
       const line = raw.trim();
       if (!line) continue;
+      const advertised =
+        /^Advertised experience range:\s*(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*years?$/i.exec(
+          line,
+        );
+      if (advertised) {
+        const min = Number(advertised[1]) * 12;
+        const max = Number(advertised[2]) * 12;
+        requirements.push({
+          months: min <= max ? min : null,
+          upperMonths: max,
+          preferred: false,
+          evidence: { ...e, excerpt: line },
+        });
+        continue;
+      }
       if (sections.test(line)) {
         section = line;
         continue;
@@ -241,7 +257,21 @@ export function experienceResults(
         explanation:
           "Total career experience alone cannot verify the stated experience criterion.",
       });
-    else {
+    else if (
+      group.some(
+        (r) =>
+          r.upperMonths !== undefined &&
+          p.experienceYears! * 12 > r.upperMonths,
+      )
+    ) {
+      results.push({
+        ...common,
+        status: "unknown",
+        reasonCode: "EXPERIENCE_ABOVE_RANGE",
+        explanation:
+          "Your experience exceeds the advertised range. Verify whether the employer accepts more experienced applicants.",
+      });
+    } else {
       const meets = p.experienceYears * 12 >= months;
       results.push({
         ...common,

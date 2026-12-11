@@ -19,6 +19,7 @@ try {
     "https://api.lever.co/*",
     "https://www.linkedin.com/*",
     "https://internshala.com/*",
+    "https://www.naukri.com/*",
   ];
   manifest.optional_host_permissions = ["http://127.0.0.1/*"];
   await writeFile(path, JSON.stringify(manifest));
@@ -268,6 +269,10 @@ try {
   for (const [url, selector] of [
     ["https://www.linkedin.com/jobs/view/123/", "active-description"],
     [
+      "https://www.naukri.com/job-listings-software-intern-123456",
+      "naukri-detail",
+    ],
+    [
       "https://internshala.com/internship/detail/test-internship",
       "internship_details",
     ],
@@ -279,7 +284,11 @@ try {
         body:
           selector === "active-description"
             ? '<title>Software internship | Example | LinkedIn</title><main><section><header><h2>About the job</h2></header><div id="active-description">Join the team for a software internship.<br>Duration: 6 months</div></section><section><h2>More jobs</h2>Duration: 12 months</section></main>'
-            : '<main><h1>Software internship</h1><div id="' +
+            : '<main><h1>Software internship</h1><div class="' +
+              (selector === "naukri-detail"
+                ? "styles_JDC__dang-inner-html__test"
+                : "") +
+              '" id="' +
               selector +
               '">Duration: 6 months</div></main>',
       }),
@@ -317,7 +326,7 @@ try {
     await board.close();
   }
   console.log(
-    "PASS automatic toolbar verdicts for both boards and changing detail panels",
+    "PASS automatic toolbar verdicts for all three boards and changing detail panels",
   );
 } finally {
   await browser?.close();

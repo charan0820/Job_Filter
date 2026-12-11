@@ -21,7 +21,7 @@ Choose **Open Remote OK feed** in the popup. On the [public JSON feed](https://r
 
 For a narrower feed, use **Import multiple listings → Import from Remote OK** and enter tags such as python or react. You can also [open a filtered feed](https://remoteok.com/api?tag=python). See [Remote OK’s feed documentation](https://www.remoteok.com/faq).
 
-Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. On LinkedIn Jobs or Internshala, open Job Lens, choose **Enable automatic screening** for the site and allow site access. Pin the toolbar icon. Opening a job or switching its detail panel updates the badge. **Fit** meets your requirements, **Miss** fails a requirement, **Check** needs verification, and **Setup** means you need mandatory criteria. An ellipsis means the description is unavailable. Hover for the reason. Screening runs locally and keeps no listing history. Use the popup toggle to disable it. For several jobs, choose **Import multiple listings** and paste the copied cards to screen the batch. Choose which results to save. See the [development roadmap](docs/roadmap.md).
+Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. On a Naukri job detail page, LinkedIn Jobs or Internshala, open Job Lens, choose **Enable automatic screening** for the site and allow site access. Pin the toolbar icon. Opening a job or switching its detail panel updates the badge. **Fit** meets your requirements, **Miss** fails a requirement, **Check** needs verification, and **Setup** means you need mandatory criteria. An ellipsis means the description is unavailable. Hover for the reason. Screening runs locally and keeps no listing history. Use the popup toggle to disable it. For several jobs, choose **Import multiple listings** and paste the copied cards to screen the batch. Choose which results to save. See the [development roadmap](docs/roadmap.md).
 
 ## Academic eligibility
 
@@ -110,7 +110,7 @@ Build and reload the unpacked extension. Run `npm run pilot` and open [the local
 6. Choose **Add notes** to keep follow-up questions or interview details on this device. **Edit notes** reopens the saved text. Save an empty note to clear it. Notes stay separate from screening evidence and are deleted with the opportunity.
 7. Under **Track application**, choose **Set follow-up** and save a date. The toolbar popup counts overdue follow-ups and those due today using your device’s calendar. Choose **Follow-ups** to open both groups together, earliest first. The shortcut appears only when something is due. Reschedule or clear dates from **Track application**.
 
-The pilot serves synthetic listings. Indeed and Naukri use the manual workflow. A live adapter requires an authorized origin, agreed routes and a comparison of visible postings with discovered records.
+The pilot serves synthetic listings. Indeed uses the manual workflow. A live adapter requires an authorized origin, agreed routes and a comparison of visible postings with discovered records.
 
 8. Choose **Export CSV** to download the visible opportunities in the selected order. The file includes the full-list rank, corrected job details, verdict, application stage, closure, dates and posting links. Private notes, listing descriptions and profile data are excluded.
 

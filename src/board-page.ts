@@ -19,16 +19,44 @@
   }
   function description() {
     const path = location.pathname;
+    const find = (selectors: string) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selectors)).find(
+        (n) => n.checkVisibility() && n.innerText.trim(),
+      );
+    if (/^(?:www\.)?naukri\.com$/.test(location.hostname)) {
+      if (!/^\/job-listings-[^/]+\/?$/i.test(path)) return "";
+      const title = find("h1[class*='jd-header-title']") ?? find("main h1");
+      const body = find(
+        "[class*='styles_JDC__dang-inner-html'], .dang-inner-html, [itemprop='description']",
+      );
+      if (!title || !body) return "";
+      const fields = [
+        ["Company", "[class*='styles_jd-header-comp-name'] a:first-child"],
+        ["Location", "[class*='styles_jhc__location']"],
+        ["Experience", "[class*='styles_jhc__exp__']"],
+        ["Work mode", "[class*='styles_jhc__wfhmode__']"],
+        ["Compensation", "[class*='styles_jhc__salary']"],
+      ];
+      const lines = ["Title: " + title.innerText.trim()];
+      for (const [label, selector] of fields) {
+        const value = find(selector)?.innerText.trim().replace(/\s+/g, " ");
+        if (value) {
+          const range =
+            label === "Experience" &&
+            /^\d+(?:\.\d+)?\s*[-–]\s*\d+(?:\.\d+)?\s*years?$/i.test(value);
+          lines.push(
+            (range ? "Advertised experience range" : label) + ": " + value,
+          );
+        }
+      }
+      return [...lines, body.innerText.trim()].join("\n").slice(0, 64000);
+    }
     if (
       linked
         ? !/^\/jobs(?:\/|$)/.test(path)
         : !/^\/(?:job|internship)\/detail\//.test(path)
     )
       return "";
-    const find = (selectors: string) =>
-      Array.from(document.querySelectorAll<HTMLElement>(selectors)).find(
-        (n) => n.checkVisibility() && n.innerText.trim(),
-      );
     let body = find(
       linked
         ? "#job-details, .jobs-description__content, .description__text .show-more-less-html__markup, [itemprop='description']"

@@ -260,7 +260,11 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
 });
 chrome.permissions.onRemoved.addListener((p) => {
   for (const origin of p.origins ?? []) {
-    if (!browseBoard(origin.replace("*", "jobs/"))) continue;
+    if (
+      !browseBoard(origin.replace("*", "jobs/")) &&
+      !["https://www.naukri.com/*", "https://naukri.com/*"].includes(origin)
+    )
+      continue;
     void chrome.tabs
       .query({})
       .then((tabs) =>

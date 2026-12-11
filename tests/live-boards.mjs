@@ -6,6 +6,11 @@ import { tmpdir } from "node:os";
 
 const sites = [
   [
+    "Naukri",
+    "https://www.naukri.com/software-engineer-jobs",
+    'a[href*="/job-listings-"]',
+  ],
+  [
     "LinkedIn",
     "https://in.linkedin.com/jobs/software-engineering-jobs",
     'a[href*="/jobs/view/"]',
@@ -24,7 +29,7 @@ try {
   const manifest = JSON.parse(await readFile(file, "utf8"));
   // Supply site access in the disposable build in place of Chrome's native prompt.
   manifest.host_permissions = manifest.optional_host_permissions.filter((x) =>
-    /(?:linkedin|internshala)\.com\//.test(x),
+    /(?:linkedin|internshala|naukri)\.com\//.test(x),
   );
   manifest.optional_host_permissions =
     manifest.optional_host_permissions.filter(
@@ -33,6 +38,7 @@ try {
   await writeFile(file, JSON.stringify(manifest));
   browser = await chromium.launchPersistentContext("", {
     channel: "chromium",
+    headless: !process.argv.includes("--headed"),
     args: ["--enable-unsafe-extension-debugging"],
     ignoreDefaultArgs: ["--disable-extensions"],
   });
@@ -48,11 +54,14 @@ try {
     .getByRole("button", { name: "Save profile", exact: true })
     .click();
   for (const [name, index, selector] of sites) {
-    if (process.argv.includes("--internshala-only") && name !== "Internshala") continue;
+    if (process.argv.includes("--internshala-only") && name !== "Internshala")
+      continue;
+    if (process.argv.includes("--naukri-only") && name !== "Naukri") continue;
     const page = await browser.newPage();
     try {
       const links = process.argv
-        .slice(2).filter(arg => !arg.startsWith("--"))
+        .slice(2)
+        .filter((arg) => !arg.startsWith("--"))
         .filter((raw) => new URL(raw).origin === new URL(index).origin);
       if (!links.length) {
         const response = await page.goto(index, {
@@ -85,22 +94,37 @@ try {
         console.log(name, res.status(), page.url(), await page.title());
         assert.ok(res.ok());
         const current = page.url();
-        const waitBadge = (expected) =>
-          control.waitForFunction(
-            async ([current, expected]) => {
+        async function waitBadge(expected) {
+          const until = Date.now() + 15000;
+          let state;
+          do {
+            state = await control.evaluate(async (current) => {
               const tab = (await chrome.tabs.query({})).find(
                 (t) => t.url === current,
               );
-              return (
-                tab &&
-                expected.includes(
-                  await chrome.action.getBadgeText({ tabId: tab.id }),
-                )
-              );
-            },
-            [current, expected],
-            { timeout: 15000 },
+              if (!tab) return {};
+              const details = { tabId: tab.id };
+              return {
+                badge: await chrome.action.getBadgeText(details),
+                title: await chrome.action.getTitle(details),
+              };
+            }, current);
+            if (
+              expected.includes(state.badge) &&
+              /^Job Lens · (Meets requirements|Incompatible|Needs verification|No mandatory requirements)/.test(
+                state.title,
+              )
+            )
+              return state;
+            await new Promise((resolve) => setTimeout(resolve, 150));
+          } while (Date.now() < until);
+          throw Error(
+            "Expected " +
+              expected.join("/") +
+              ", observed " +
+              JSON.stringify(state),
           );
+        }
         const setRole = (role) =>
           control.evaluate(async (role) => {
             const { profile } = await chrome.storage.local.get("profile");
@@ -122,6 +146,41 @@ try {
         await setRole(heading);
         await waitBadge(["Fit"]);
         console.log("PASS", name, "unrelated and matching target roles");
+        if (name === "Naukri") {
+          const header = await page
+            .locator('[class*="styles_jhc__exp__"]:visible')
+            .first()
+            .innerText();
+          const range = /^(\d+)\s*[-–]\s*(\d+)\s*years?$/i.exec(header.trim());
+          if (range) {
+            const configure = (mode) =>
+              control.evaluate(async (mode) => {
+                const { profile } = await chrome.storage.local.get("profile");
+                await chrome.storage.local.set({
+                  profile: {
+                    ...profile,
+                    experienceYears: 0,
+                    modes: {
+                      ...profile.modes,
+                      target: mode === "restore" ? "required" : "ignored",
+                      experience: mode === "required" ? "required" : "ignored",
+                    },
+                  },
+                });
+              }, mode);
+            await configure("ignored");
+            await waitBadge(["Setup"]);
+            await configure("required");
+            try {
+              const expected =
+                Number(range[1]) > 0 ? ["Miss", "Check"] : ["Fit", "Check"];
+              const state = await waitBadge(expected);
+              console.log(name, "zero years against", header, state);
+            } finally {
+              await configure("restore");
+            }
+          }
+        }
       }
     } catch (e) {
       console.error(

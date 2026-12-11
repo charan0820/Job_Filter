@@ -4,6 +4,11 @@ import { emptyProfile, loadProfile } from "./profile";
 import { verdictLabels } from "./ranking";
 
 export function browseBoard(raw = "") {
+  const naukri =
+    /^(https:\/\/(?:www\.)?naukri\.com)\/job-listings-[^/?#]+\/?(?:[?#].*)?$/i.exec(
+      raw,
+    );
+  if (naukri) return { name: "Naukri", origin: naukri[1] + "/*" };
   const match =
     /^https:\/\/((?:(?:www|in)\.)?linkedin\.com|(?:www\.)?internshala\.com)\/(jobs?|internships?)(?:\/|[?#]|$)/i.exec(
       raw,
