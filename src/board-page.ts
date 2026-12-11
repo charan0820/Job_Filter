@@ -23,6 +23,56 @@
       Array.from(document.querySelectorAll<HTMLElement>(selectors)).find(
         (n) => n.checkVisibility() && n.innerText.trim(),
       );
+    if (/^(?:(?:in|www)\.)?indeed\.com$/.test(location.hostname)) {
+      if (!/^\/(?:m\/viewjob|viewjob|jobs|[^/]+-jobs\.html)\/?$/i.test(path))
+        return "";
+      const body = find(
+        "#jobDescriptionText, [data-testid='vj-job-description-heading']",
+      );
+      const title = find(
+        "[data-testid='vj-job-title'], [data-testid='jobsearch-JobInfoHeader-title'], .jobsearch-JobInfoHeader-title",
+      );
+      if (!body || !title) return "";
+      const description =
+        body.id === "jobDescriptionText"
+          ? body.innerText.trim()
+          : body.parentElement?.innerText
+              .trim()
+              .slice(body.innerText.trim().length)
+              .trim();
+      if (!description) return "";
+      const metadata = find("[data-testid='company-info-metadata']");
+      const company = find(
+        "[data-testid='inlineHeader-companyName'], [data-testid='company-info-metadata'] a",
+      );
+      const companyName = company?.innerText.trim();
+      const parts = metadata?.innerText
+        .trim()
+        .split(/\n+/)
+        .map((part) => part.trim());
+      const place =
+        find(
+          "[data-testid='inlineHeader-companyLocation'], [data-testid='job-location']",
+        )?.innerText.trim() ||
+        (parts?.length === 2 && companyName === parts[0] ? parts[1] : "");
+      const summary = find(
+        "[data-testid='structured-job-summary'], #salaryInfoAndJobType",
+      );
+      const pay = summary?.innerText
+        .split("\n")
+        .map((s) => s.trim())
+        .find((s) => /^[₹$£€]\s*\d/.test(s));
+      return [
+        "Title: " + title.innerText.trim(),
+        companyName && "Company: " + companyName,
+        place && "Location: " + place,
+        pay && "Compensation: " + pay,
+        description,
+      ]
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, 64000);
+    }
     if (/^(?:www\.)?naukri\.com$/.test(location.hostname)) {
       if (!/^\/job-listings-[^/]+\/?$/i.test(path)) return "";
       const title = find("h1[class*='jd-header-title']") ?? find("main h1");

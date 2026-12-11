@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
 const sites = [
+  ["Indeed", "https://in.indeed.com/jobs?q=data+analyst", "a[data-jk]"],
   [
     "Naukri",
     "https://www.naukri.com/software-engineer-jobs",
@@ -29,7 +30,7 @@ try {
   const manifest = JSON.parse(await readFile(file, "utf8"));
   // Supply site access in the disposable build in place of Chrome's native prompt.
   manifest.host_permissions = manifest.optional_host_permissions.filter((x) =>
-    /(?:linkedin|internshala|naukri)\.com\//.test(x),
+    /(?:linkedin|internshala|naukri|indeed)\.com\//.test(x),
   );
   manifest.optional_host_permissions =
     manifest.optional_host_permissions.filter(
@@ -54,6 +55,7 @@ try {
     .getByRole("button", { name: "Save profile", exact: true })
     .click();
   for (const [name, index, selector] of sites) {
+    if (process.argv.includes("--indeed-only") && name !== "Indeed") continue;
     if (process.argv.includes("--internshala-only") && name !== "Internshala")
       continue;
     if (process.argv.includes("--naukri-only") && name !== "Naukri") continue;
@@ -63,6 +65,7 @@ try {
         .slice(2)
         .filter((arg) => !arg.startsWith("--"))
         .filter((raw) => new URL(raw).origin === new URL(index).origin);
+      const usePanel = name === "Indeed" && !links.length;
       if (!links.length) {
         const response = await page.goto(index, {
           waitUntil: "domcontentloaded",
@@ -72,13 +75,31 @@ try {
         assert.ok(response.ok(), "Board returned HTTP " + response.status());
         const link = page.locator(selector).first();
         await link.waitFor({ state: "attached", timeout: 12000 });
-        links.push(
-          ...(await page
-            .locator(selector)
-            .evaluateAll((nodes) =>
-              [...new Set(nodes.map((n) => n.href.split("?")[0]))].slice(0, 2),
-            )),
-        );
+        if (usePanel) {
+          const postings = await page.locator(selector).evaluateAll((nodes) => {
+            const byTitle = new Map();
+            for (const node of nodes) {
+              const title = node.innerText.trim().toLowerCase();
+              const key = node.dataset.jk;
+              if (title && !byTitle.has(title) && /^[a-f0-9]{16}$/i.test(key))
+                byTitle.set(title, location.origin + "/viewjob?jk=" + key);
+              if (byTitle.size === 2) break;
+            }
+            return [...byTitle.values()];
+          });
+          links.push(...postings);
+        } else {
+          links.push(
+            ...(await page
+              .locator(selector)
+              .evaluateAll((nodes) =>
+                [...new Set(nodes.map((n) => n.href.split("?")[0]))].slice(
+                  0,
+                  2,
+                ),
+              )),
+          );
+        }
       }
       assert.equal(
         new Set(links).size,
@@ -86,13 +107,41 @@ try {
         "Expected two distinct posting URLs",
       );
       for (const url of links) {
-        const res = await page.goto(url, {
-          waitUntil: "domcontentloaded",
-          timeout: 40000,
-        });
+        if (usePanel) {
+          const key = new URL(url).searchParams.get("jk");
+          const card = page.locator('a[data-jk="' + key + '"]').first();
+          const title = (await card.innerText()).trim();
+          await card.click();
+          await page.waitForURL(
+            (u) =>
+              u.searchParams.get("vjk") === key ||
+              u.searchParams.get("jk") === key,
+            { timeout: 12000, waitUntil: "commit" },
+          );
+          await page.waitForFunction(
+            (title) =>
+              Array.from(
+                document.querySelectorAll(
+                  "[data-testid='vj-job-title'],[data-testid='jobsearch-JobInfoHeader-title'],.jobsearch-JobInfoHeader-title",
+                ),
+              ).some(
+                (node) =>
+                  node.checkVisibility() &&
+                  node.innerText.toLowerCase().includes(title.toLowerCase()),
+              ),
+            title,
+            { timeout: 10000 },
+          );
+          console.log(name, "selected", title, url);
+        } else {
+          const res = await page.goto(url, {
+            waitUntil: "domcontentloaded",
+            timeout: 40000,
+          });
+          console.log(name, res.status(), page.url(), await page.title());
+          assert.ok(res.ok());
+        }
         await page.bringToFront();
-        console.log(name, res.status(), page.url(), await page.title());
-        assert.ok(res.ok());
         const current = page.url();
         async function waitBadge(expected) {
           const until = Date.now() + 15000;
@@ -137,7 +186,14 @@ try {
         const heading = (
           name === "LinkedIn" && (await page.title()).endsWith(" | LinkedIn")
             ? (await page.title()).split(" | ")[0]
-            : await page.locator("h1:visible").first().innerText()
+            : await page
+                .locator(
+                  name === "Indeed"
+                    ? "[data-testid='vj-job-title']:visible,.jobsearch-JobInfoHeader-title:visible,[data-testid='jobsearch-JobInfoHeader-title']:visible"
+                    : "h1:visible",
+                )
+                .first()
+                .innerText()
         )
           .trim()
           .replace(/\s+/g, " ")

@@ -39,6 +39,9 @@ try {
     "https://www.internshala.com/*",
     "https://www.naukri.com/*",
     "https://naukri.com/*",
+    "https://in.indeed.com/*",
+    "https://www.indeed.com/*",
+    "https://indeed.com/*",
   ]);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   manifest.optional_host_permissions = ["https://remoteok.com/*"];

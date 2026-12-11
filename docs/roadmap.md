@@ -27,7 +27,7 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | Remote OK | [Public feed](https://www.remoteok.com/faq) with optional tag filters and a link to every original posting | Recheck field accuracy across different tags |
 | Lever | [Public postings](https://github.com/lever/postings-api) for eight employer boards | Benchmark eligibility accuracy on a sample of internships |
 | Paytm | Two manually opened Lever pages with one-time checks | Check page overlap as listings change |
-| Indeed | Copied cards with job keys. The [developer agreement](https://docs.indeed.com/legal-terms/developer-agreement) limits API use to approved integrations | Verify available partner access before adding automation |
+| Indeed | Opt-in screening of open job details on India and US origins, plus copied cards with job keys. The [developer agreement](https://docs.indeed.com/legal-terms/developer-agreement) limits API use to approved integrations | Verify partner access for feed-based discovery |
 | Unstop | Copied job and internship cards. Public API access for this use remains unverified | Validate more clipboard formats and check for documented feed access |
 | LinkedIn | Opt-in toolbar screening of the open job detail panel. Highlight and paste workflows also available. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
 | Internshala | Opt-in toolbar screening of open job and internship detail pages, with highlight and paste workflows | Test real clipboard samples and verify supported data access for discovery |
