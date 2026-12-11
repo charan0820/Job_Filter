@@ -29,11 +29,43 @@
       Array.from(document.querySelectorAll<HTMLElement>(selectors)).find(
         (n) => n.checkVisibility() && n.innerText.trim(),
       );
-    const body = find(
+    let body = find(
       linked
         ? "#job-details, .jobs-description__content, .description__text .show-more-less-html__markup, [itemprop='description']"
         : "#internship_details, .internship_details, .detail_view, .internship_details_container, [itemprop='description']",
     );
+    if (!body && linked) {
+      const heading = Array.from(
+        document.querySelectorAll<HTMLElement>("h1,h2,h3,[role=heading]"),
+      ).find(
+        (n) =>
+          n.checkVisibility() && /^About the job$/i.test(n.innerText.trim()),
+      );
+      // Signed-in job details can have a heading and content without stable CSS classes.
+      for (
+        let section = heading?.parentElement;
+        section && !section.matches("main,body,html");
+        section = section.parentElement
+      ) {
+        if (
+          Array.from(
+            section.querySelectorAll<HTMLElement>("h1,h2,h3,[role=heading]"),
+          ).some((n) =>
+            /^(More jobs|About the company|People you can reach out to|Set alert for similar jobs)$/i.test(
+              n.innerText.trim(),
+            ),
+          )
+        )
+          break;
+        if (
+          section.innerText.trim().length >
+          heading!.innerText.trim().length + 30
+        ) {
+          body = section;
+          break;
+        }
+      }
+    }
     if (!body) return "";
     const title = find(
       linked
@@ -50,10 +82,37 @@
         ? ".topcard__flavor--bullet, .job-details-jobs-unified-top-card__primary-description-container .tvm__text:first-child"
         : "#location_names",
     );
+    const pageTitle =
+      linked && /^\/jobs\/view\//.test(path)
+        ? /^(?:\(\d+\)\s*)?(.+?) \| (.+?) \| LinkedIn$/.exec(document.title)
+        : null;
+    const role = title?.innerText.trim() || pageTitle?.[1];
+    const employer = company?.innerText.trim() || pageTitle?.[2];
+    let locationText = place?.innerText.trim();
+    if (!locationText && pageTitle) {
+      const employerLink = Array.from(
+        document.querySelectorAll<HTMLAnchorElement>('a[href*="/company/"]'),
+      ).find((a) => a.checkVisibility() && a.innerText.trim() === pageTitle[2]);
+      for (
+        let card = employerLink?.parentElement;
+        card && !card.contains(body);
+        card = card.parentElement
+      ) {
+        const header = card.innerText;
+        if (!header.includes(pageTitle[1])) continue;
+        // The detail header places the location immediately before the posting age.
+        locationText = header
+          .match(
+            /(?:^|\n)([^·\n]{2,120}?)\s*·\s*(?:Reposted\s+)?(?:\d+\s+(?:minute|hour|day|week|month|year)s?\s+ago|just now)\b/i,
+          )?.[1]
+          .trim();
+        if (locationText) break;
+      }
+    }
     return [
-      title && "Title: " + title.innerText.trim(),
-      company && "Company: " + company.innerText.trim(),
-      place && "Location: " + place.innerText.trim(),
+      role && "Title: " + role,
+      employer && "Company: " + employer,
+      locationText && "Location: " + locationText,
       body.innerText.trim(),
     ]
       .filter(Boolean)

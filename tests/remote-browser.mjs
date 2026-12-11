@@ -266,7 +266,7 @@ try {
   await page.getByLabel("Longest internship you can commit to").fill("4");
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   for (const [url, selector] of [
-    ["https://www.linkedin.com/jobs/search/?currentJobId=123", "job-details"],
+    ["https://www.linkedin.com/jobs/view/123/", "active-description"],
     [
       "https://internshala.com/internship/detail/test-internship",
       "internship_details",
@@ -277,9 +277,11 @@ try {
       route.fulfill({
         contentType: "text/html",
         body:
-          '<main><h1>Software internship</h1><div id="' +
-          selector +
-          '">Duration: 6 months</div></main>',
+          selector === "active-description"
+            ? '<title>Software internship | Example | LinkedIn</title><main><section><header><h2>About the job</h2></header><div id="active-description">Join the team for a software internship.<br>Duration: 6 months</div></section><section><h2>More jobs</h2>Duration: 12 months</section></main>'
+            : '<main><h1>Software internship</h1><div id="' +
+              selector +
+              '">Duration: 6 months</div></main>',
       }),
     );
     await board.goto(url);
@@ -297,7 +299,11 @@ try {
     await badge("Miss");
     await board
       .locator("#" + selector)
-      .evaluate((n) => (n.textContent = "Duration: 3 months"));
+      .evaluate(
+        (n) =>
+          (n.innerText =
+            "Join the team for a software internship.\nDuration: 3 months"),
+      );
     await badge("Fit");
     await board.locator("#" + selector).evaluate((n) => n.remove());
     await badge("…");

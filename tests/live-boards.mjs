@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { mkdtemp, readFile, writeFile, cp, rm } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+
+const sites = [
+  [
+    "LinkedIn",
+    "https://in.linkedin.com/jobs/software-engineering-jobs",
+    'a[href*="/jobs/view/"]',
+  ],
+  [
+    "Internshala",
+    "https://internshala.com/internships/",
+    'a[href*="/internship/detail/"]',
+  ],
+];
+const temp = await mkdtemp(join(tmpdir(), "job-lens-live-"));
+let browser;
+try {
+  await cp(resolve("dist"), temp, { recursive: true });
+  const file = join(temp, "manifest.json");
+  const manifest = JSON.parse(await readFile(file, "utf8"));
+  // Supply site access in the disposable build in place of Chrome's native prompt.
+  manifest.host_permissions = manifest.optional_host_permissions.filter((x) =>
+    /(?:linkedin|internshala)\.com\//.test(x),
+  );
+  manifest.optional_host_permissions =
+    manifest.optional_host_permissions.filter(
+      (x) => !manifest.host_permissions.includes(x),
+    );
+  await writeFile(file, JSON.stringify(manifest));
+  browser = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    args: ["--enable-unsafe-extension-debugging"],
+    ignoreDefaultArgs: ["--disable-extensions"],
+  });
+  const cdp = await browser.browser().newBrowserCDPSession();
+  const { id } = await cdp.send("Extensions.loadUnpacked", { path: temp });
+  const control = browser.pages()[0];
+  await control.goto("chrome-extension://" + id + "/review.html#profile");
+  await control.getByLabel("Target roles priority").selectOption("required");
+  await control
+    .getByLabel("Target roles (comma-separated)")
+    .fill("Lunar cartographer");
+  await control
+    .getByRole("button", { name: "Save profile", exact: true })
+    .click();
+  for (const [name, index, selector] of sites) {
+    if (process.argv.includes("--internshala-only") && name !== "Internshala") continue;
+    const page = await browser.newPage();
+    try {
+      const links = process.argv
+        .slice(2).filter(arg => !arg.startsWith("--"))
+        .filter((raw) => new URL(raw).origin === new URL(index).origin);
+      if (!links.length) {
+        const response = await page.goto(index, {
+          waitUntil: "domcontentloaded",
+          timeout: 40000,
+        });
+        console.log(name, "index", response.status(), await page.title());
+        assert.ok(response.ok(), "Board returned HTTP " + response.status());
+        const link = page.locator(selector).first();
+        await link.waitFor({ state: "attached", timeout: 12000 });
+        links.push(
+          ...(await page
+            .locator(selector)
+            .evaluateAll((nodes) =>
+              [...new Set(nodes.map((n) => n.href.split("?")[0]))].slice(0, 2),
+            )),
+        );
+      }
+      assert.equal(
+        new Set(links).size,
+        2,
+        "Expected two distinct posting URLs",
+      );
+      for (const url of links) {
+        const res = await page.goto(url, {
+          waitUntil: "domcontentloaded",
+          timeout: 40000,
+        });
+        await page.bringToFront();
+        console.log(name, res.status(), page.url(), await page.title());
+        assert.ok(res.ok());
+        const current = page.url();
+        const waitBadge = (expected) =>
+          control.waitForFunction(
+            async ([current, expected]) => {
+              const tab = (await chrome.tabs.query({})).find(
+                (t) => t.url === current,
+              );
+              return (
+                tab &&
+                expected.includes(
+                  await chrome.action.getBadgeText({ tabId: tab.id }),
+                )
+              );
+            },
+            [current, expected],
+            { timeout: 15000 },
+          );
+        const setRole = (role) =>
+          control.evaluate(async (role) => {
+            const { profile } = await chrome.storage.local.get("profile");
+            await chrome.storage.local.set({
+              profile: { ...profile, target: [role] },
+            });
+          }, role);
+        await setRole("Lunar cartographer");
+        await waitBadge(["Miss", "Check"]);
+        const heading = (
+          name === "LinkedIn" && (await page.title()).endsWith(" | LinkedIn")
+            ? (await page.title()).split(" | ")[0]
+            : await page.locator("h1:visible").first().innerText()
+        )
+          .trim()
+          .replace(/\s+/g, " ")
+          .split(/[,;]/)[0];
+        console.log(name, "matching heading", heading);
+        await setRole(heading);
+        await waitBadge(["Fit"]);
+        console.log("PASS", name, "unrelated and matching target roles");
+      }
+    } catch (e) {
+      console.error(
+        "FAIL",
+        name,
+        String(e),
+        page.url(),
+        await page.title().catch(() => ""),
+      );
+      process.exitCode = 1;
+    } finally {
+      await page.close();
+    }
+  }
+} finally {
+  await browser?.close();
+  await rm(temp, { recursive: true, force: true });
+}

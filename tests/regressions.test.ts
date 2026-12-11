@@ -78,6 +78,16 @@ it("skill importance retains the listing language", () => {
     importance: "preferred",
   });
 });
+it("keeps a division-level address distinct from a confirmed city", () => {
+  const p = emptyProfile();
+  p.location = ["Pune"];
+  p.modes.location = "required";
+  const r = evaluate(p, {
+    ...manual("Location: Pune Division, Maharashtra, India"),
+    corrections: {},
+  });
+  expect(r.hardFilters[0].reasonCode).toBe("LOCATION_REGION_ONLY");
+});
 it("disagreeing assignments outside the profile are still a conflict", () => {
   const p = emptyProfile();
   p.location = ["Delhi"];

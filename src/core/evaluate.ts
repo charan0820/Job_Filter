@@ -250,6 +250,8 @@ function modes(lines: Claim[]) {
 function location(p: CandidateProfile, lines: Claim[]): Outcome {
   const cities: { v: string; c: Claim }[] = [];
   const coarse: Claim[] = [];
+  const regions: Claim[] = [];
+  const assignments = new Set<string>();
   const accepted = p.location.map(clean);
   let unresolvedAlternative = false;
   const countryName = (v: string) =>
@@ -267,8 +269,17 @@ function location(p: CandidateProfile, lines: Claim[]): Outcome {
     if (!text) continue;
     const countryField = /\.addressCountry(?:\.name)?$/.test(c.e.path);
     const whole = clean(text.replace(/[.!]$/, ""));
+    assignments.add(whole);
     const groups = whole.split(/\s*\bor\b\s*/);
     for (const group of groups) {
+      const district =
+        /^([^,]+\b(?:division|district)),\s*[^,]+,\s*india$/.exec(group);
+      if (district) {
+        if (accepted.includes(district[1]) || accepted.includes(group))
+          cities.push({ v: accepted.includes(group) ? group : district[1], c });
+        else regions.push(c);
+        continue;
+      }
       const tokens =
         countryField || countryName(group)
           ? [group]
@@ -298,6 +309,13 @@ function location(p: CandidateProfile, lines: Claim[]): Outcome {
   }
   const hits = cities.filter((entry) => accepted.includes(entry.v));
   const evidence = [...new Set([...cities.map((entry) => entry.c), ...coarse])];
+  if (regions.length)
+    return out(
+      "unknown",
+      "LOCATION_REGION_ONLY",
+      "The posting names a district or division. Verify the assignment city.",
+      [...new Set([...regions, ...evidence])],
+    );
   // Distinct structured addresses are alternative assignments. A country
   // qualifier on the same explicit city is just supporting context.
   const separateCountryAssignment = coarse.some(
@@ -333,7 +351,7 @@ function location(p: CandidateProfile, lines: Claim[]): Outcome {
     );
   if (
     new Set(cities.map((x) => x.v)).size > 1 &&
-    new Set(cities.map((x) => x.c)).size > 1 &&
+    assignments.size > 1 &&
     cities.some((x) => x.c.e.field === "description")
   )
     return out(

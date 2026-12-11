@@ -129,6 +129,7 @@ The Job Lens toolbar icon shows the combined number of overdue follow-ups and th
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
 | `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |
 | `npm run test:remote` | Check Remote OK and Lever discovery in a temporary Chrome profile. Add `-- --live` to compare the dashboard against public feeds. |
+| `npm run test:live-boards` | After building, check toolbar verdicts on two live listings per board in disposable Chrome. LinkedIn may rate-limit signed-out sessions. |
 
 The browser suite uses Chrome's extension debugging protocol to load the local build and invoke the real toolbar action. The debug flag applies only to that disposable test process.
 

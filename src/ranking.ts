@@ -7,7 +7,7 @@ export const verdictLabels = {
   no_requirements_configured: "No mandatory requirements",
   incompatible: "Incompatible",
 };
-export const rankingVersion = 1;
+export const rankingVersion = 2;
 export function factors(r: EvaluationResult) {
   const pass = (key: Filter) =>
     Number(
