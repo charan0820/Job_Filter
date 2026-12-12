@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
 const sites = [
+  ["Unstop", "https://unstop.com/jobs", 'a[href*="/jobs/"]'],
   ["Indeed", "https://in.indeed.com/jobs?q=data+analyst", "a[data-jk]"],
   [
     "Naukri",
@@ -30,7 +31,7 @@ try {
   const manifest = JSON.parse(await readFile(file, "utf8"));
   // Supply site access in the disposable build in place of Chrome's native prompt.
   manifest.host_permissions = manifest.optional_host_permissions.filter((x) =>
-    /(?:linkedin|internshala|naukri|indeed)\.com\//.test(x),
+    /(?:linkedin|internshala|naukri|indeed|unstop)\.com\//.test(x),
   );
   manifest.optional_host_permissions =
     manifest.optional_host_permissions.filter(
@@ -55,6 +56,7 @@ try {
     .getByRole("button", { name: "Save profile", exact: true })
     .click();
   for (const [name, index, selector] of sites) {
+    if (process.argv.includes("--unstop-only") && name !== "Unstop") continue;
     if (process.argv.includes("--indeed-only") && name !== "Indeed") continue;
     if (process.argv.includes("--internshala-only") && name !== "Internshala")
       continue;
@@ -171,7 +173,16 @@ try {
             "Expected " +
               expected.join("/") +
               ", observed " +
-              JSON.stringify(state),
+              JSON.stringify(state) +
+              ", page " +
+              (await page.evaluate(() =>
+                JSON.stringify({
+                  ready: document.readyState,
+                  visible: document.visibilityState,
+                  heading: document.querySelector("h1")?.textContent?.trim(),
+                  detail: !!document.querySelector("#tab-detail"),
+                }),
+              )),
           );
         }
         const setRole = (role) =>
@@ -202,6 +213,32 @@ try {
         await setRole(heading);
         await waitBadge(["Fit"]);
         console.log("PASS", name, "unrelated and matching target roles");
+        if (name === "Unstop") {
+          const popup = await browser.newPage();
+          try {
+            await page.bringToFront();
+            await popup.goto("chrome-extension://" + id + "/popup.html");
+            const save = popup.getByRole("button", {
+              name: "Save current match",
+              exact: true,
+            });
+            await save.evaluate((button) => button.click());
+            await popup
+              .getByText("Saved to Opportunities.", { exact: true })
+              .waitFor();
+            await save.evaluate((button) => button.click());
+            await popup
+              .getByText("Already saved in Opportunities.", { exact: true })
+              .waitFor();
+            console.log(
+              "PASS",
+              name,
+              "saved current posting and recognized repeat save",
+            );
+          } finally {
+            await popup.close();
+          }
+        }
         if (name === "Naukri") {
           const header = await page
             .locator('[class*="styles_jhc__exp__"]:visible')

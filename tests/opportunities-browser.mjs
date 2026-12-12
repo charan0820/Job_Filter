@@ -42,6 +42,8 @@ try {
     "https://in.indeed.com/*",
     "https://www.indeed.com/*",
     "https://indeed.com/*",
+    "https://unstop.com/*",
+    "https://www.unstop.com/*",
   ]);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   manifest.optional_host_permissions = ["https://remoteok.com/*"];

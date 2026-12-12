@@ -10,6 +10,8 @@
   let timer = 0,
     previous = "",
     stopped = false;
+  let screened:
+    { page: string; text: string; token: string; title: string } | undefined;
   const linked =
     location.hostname.endsWith(".linkedin.com") ||
     location.hostname === "linkedin.com";
@@ -23,6 +25,26 @@
       Array.from(document.querySelectorAll<HTMLElement>(selectors)).find(
         (n) => n.checkVisibility() && n.innerText.trim(),
       );
+    if (/^(?:www\.)?unstop\.com$/.test(location.hostname)) {
+      if (!/^\/(?:jobs|internships)\/[\w-]+-\d+(?:\/amp)?\/?$/i.test(path))
+        return "";
+      const title = find(".my_sect h1") ?? find("h1");
+      const body = find("#tab-detail");
+      if (!title || !body) return "";
+      const company = title
+        .closest(".my_sect")
+        ?.querySelector<HTMLElement>("h2");
+      const eligibility = find(".el-name")?.parentElement?.innerText.trim();
+      return [
+        "Title: " + title.innerText.trim(),
+        company && "Company: " + company.innerText.trim(),
+        eligibility,
+        body.innerText.trim(),
+      ]
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, 64000);
+    }
     if (/^(?:(?:in|www)\.)?indeed\.com$/.test(location.hostname)) {
       if (!/^\/(?:m\/viewjob|viewjob|jobs|[^/]+-jobs\.html)\/?$/i.test(path))
         return "";
@@ -200,8 +222,13 @@
   async function scan() {
     timer = 0;
     if (document.hidden || stopped) return;
-    const text = description();
+    const visibleText = description();
     const page = location.href;
+    // Results pages can change the selected posting URL before replacing its detail panel.
+    const text =
+      screened && screened.page !== page && screened.text === visibleText
+        ? ""
+        : visibleText;
     const key = page + "\n" + text;
     if (key === previous) return;
     previous = key;
@@ -211,6 +238,27 @@
         page,
         text,
       });
+      if (
+        text &&
+        response?.ok &&
+        previous === key &&
+        !stopped &&
+        !(
+          screened?.page === page &&
+          screened.text === text &&
+          screened.title === response.title
+        )
+      ) {
+        screened = {
+          page,
+          text,
+          token: crypto.randomUUID(),
+          title: response.title,
+        };
+        void chrome.runtime
+          .sendMessage({ type: "current-match-ready", page })
+          .catch(() => {});
+      }
       if (response?.stop) stop();
       else if (!response?.ok && previous === key) previous = "";
     } catch {
@@ -235,10 +283,32 @@
     delete scope.jobLensBrowse;
   }
   function message(
-    msg: { type: string; origin?: string },
-    _sender: chrome.runtime.MessageSender,
-    reply: (value: boolean) => void,
+    msg: { type: string; origin?: string; token?: string },
+    sender: chrome.runtime.MessageSender,
+    reply: (value: unknown) => void,
   ) {
+    if (msg.type === "current-match" && sender.id === chrome.runtime.id) {
+      if (
+        !screened ||
+        stopped ||
+        screened.page !== location.href ||
+        screened.text !== description()
+      ) {
+        reply(null);
+        return;
+      }
+      if (msg.token !== undefined && msg.token !== screened.token) {
+        reply(null);
+        return;
+      }
+      reply({
+        page: screened.page,
+        title: screened.title,
+        token: screened.token,
+        ...(msg.token ? { text: screened.text } : {}),
+      });
+      return;
+    }
     if (msg.type === "stop-board" && msg.origin === location.origin + "/*") {
       stop();
       reply(true);

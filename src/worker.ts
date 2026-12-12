@@ -1,4 +1,10 @@
-import { browseBoard, browseVerdict, startBrowse } from "./browse-board";
+import {
+  browseBoard,
+  browseVerdict,
+  screenedPostingUrl,
+  startBrowse,
+} from "./browse-board";
+import { manual } from "./extraction";
 import {
   pilotOrigin,
   pilotPage,
@@ -368,7 +374,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if ((await chrome.tabs.get(tabId)).url !== msg.page) return { ok: false };
       await chrome.action.setTitle({ tabId, title: verdict.title });
       await chrome.action.setBadgeText({ tabId, text: verdict.badge });
-      return { ok: true };
+      return { ok: true, title: verdict.title };
     }).then(reply, () => reply({ ok: false }));
     return true;
   }
@@ -441,16 +447,63 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     );
     return true;
   }
-  if (
-    msg.type === "save-listing" &&
+  const saveCurrent =
     internal &&
-    new URL(sender.url!).pathname === "/review.html"
+    msg.type === "save-current-match" &&
+    new URL(sender.url!).pathname === "/popup.html";
+  if (
+    saveCurrent ||
+    (msg.type === "save-listing" &&
+      internal &&
+      new URL(sender.url!).pathname === "/review.html")
   ) {
     serial(async () => {
-      const { capture, corrections } = msg;
+      let { capture, corrections, url: postingUrl } = msg;
+      if (saveCurrent) {
+        if (
+          !Number.isInteger(msg.tabId) ||
+          typeof msg.token !== "string" ||
+          !msg.token
+        )
+          throw Error("Open the current listing again.");
+        const tab = await chrome.tabs.get(msg.tabId);
+        const board = browseBoard(tab.url);
+        if (
+          !tab.active ||
+          !board ||
+          !(await chrome.permissions.contains({ origins: [board.origin] }))
+        )
+          throw Error("Enable screening on the active job page.");
+        const snapshot = await chrome.tabs.sendMessage(
+          msg.tabId,
+          { type: "current-match", token: msg.token },
+          { frameId: 0 },
+        );
+        if (
+          !snapshot ||
+          snapshot.token !== msg.token ||
+          snapshot.page !== tab.url ||
+          typeof snapshot.text !== "string" ||
+          !snapshot.text.trim() ||
+          snapshot.text.length > MAX_TEXT ||
+          (await chrome.tabs.get(msg.tabId)).url !== snapshot.page
+        )
+          throw Error(
+            "The listing changed. Reopen Job Lens to save the new match.",
+          );
+        postingUrl = screenedPostingUrl(snapshot.page);
+        if (!postingUrl)
+          throw Error("Open the individual posting to save its original link.");
+        capture = manual(snapshot.text, "page_card");
+        corrections = {};
+      }
       if (
         !capture ||
-        !["manual_text", "selected_text", "json_ld"].includes(capture.source) ||
+        !(saveCurrent
+          ? capture.source === "page_card"
+          : ["manual_text", "selected_text", "json_ld"].includes(
+              capture.source,
+            )) ||
         !plainRecord(capture.values) ||
         !Array.isArray(capture.evidence) ||
         !plainRecord(corrections) ||
@@ -468,16 +521,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         corrections.title,
         corrections.employer,
       ]);
-      if (msg.url) {
+      if (postingUrl) {
         if (
-          typeof msg.url !== "string" ||
-          msg.url.length > 4096 ||
-          !/^https?:\/\//i.test(msg.url)
+          typeof postingUrl !== "string" ||
+          postingUrl.length > 4096 ||
+          !/^https?:\/\//i.test(postingUrl)
         )
           throw Error(
             "Enter a complete HTTP or HTTPS posting URL or leave it blank.",
           );
-        const address = new URL(msg.url);
+        const address = new URL(postingUrl);
         if (address.username || address.password)
           throw Error("Remove credentials from the posting URL.");
         url = address.href;

@@ -2,8 +2,29 @@ import { evaluate } from "./core/evaluate";
 import { manual } from "./extraction";
 import { emptyProfile, loadProfile } from "./profile";
 import { verdictLabels } from "./ranking";
+import { boardUrl } from "./import-listings";
+
+export function screenedPostingUrl(page: string) {
+  const direct = boardUrl(page);
+  if (direct) return direct;
+  const url = new URL(page);
+  const site = browseBoard(page)?.name;
+  const keys = url.searchParams.getAll(
+    site === "Indeed" ? "vjk" : "currentJobId",
+  );
+  if (keys.length !== 1) return;
+  if (site === "Indeed" && /^[a-f0-9]{16}$/i.test(keys[0]))
+    return url.origin + "/viewjob?jk=" + keys[0];
+  if (site === "LinkedIn" && /^\d+$/.test(keys[0]))
+    return "https://www.linkedin.com/jobs/view/" + keys[0] + "/";
+}
 
 export function browseBoard(raw = "") {
+  const unstop =
+    /^(https:\/\/(?:www\.)?unstop\.com)\/(?:jobs|internships)(?:\/[\w-]+-\d+(?:\/amp)?)?\/?(?:[?#].*)?$/i.exec(
+      raw,
+    );
+  if (unstop) return { name: "Unstop", origin: unstop[1] + "/*" };
   const indeed =
     /^(https:\/\/(?:(?:in|www)\.)?indeed\.com)\/(?:m\/viewjob|viewjob|jobs|[^/?#]+-jobs\.html)\/?(?:[?#].*)?$/i.exec(
       raw,

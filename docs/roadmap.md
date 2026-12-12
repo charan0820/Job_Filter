@@ -6,6 +6,7 @@ Work through the phases in order. Keep the extension local-first, show evidence 
 
 The goal is to open a supported source and find reviewed jobs in Opportunities with original posting links, without pasting each job.
 
+- [x] Save the current toolbar match with its evidence and original posting URL on LinkedIn, Indeed, Naukri, Internshala and Unstop. Detect repeat saves and reject a stale popup selection.
 - [x] Local pilot for dynamic lists, page navigation and detail enrichment.
 - [x] User-initiated bulk import for copied LinkedIn, Naukri and Internshala cards.
 - [x] Immediate profile screening for a highlighted LinkedIn or Internshala job, and automatic batch verdicts when pasting copied listings. Verified with synthetic Chrome fixtures.
@@ -28,7 +29,7 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | Lever | [Public postings](https://github.com/lever/postings-api) for eight employer boards | Benchmark eligibility accuracy on a sample of internships |
 | Paytm | Two manually opened Lever pages with one-time checks | Check page overlap as listings change |
 | Indeed | Opt-in screening of open job details on India and US origins, plus copied cards with job keys. The [developer agreement](https://docs.indeed.com/legal-terms/developer-agreement) limits API use to approved integrations | Verify partner access for feed-based discovery |
-| Unstop | Copied job and internship cards. Public API access for this use remains unverified | Validate more clipboard formats and check for documented feed access |
+| Unstop | Opt-in screening and saving for open jobs and internships, plus copied cards. Public API access for this use remains unverified | Validate more clipboard formats and check for documented feed access |
 | LinkedIn | Opt-in toolbar screening of the open job detail panel. Highlight and paste workflows also available. [LinkedIn’s extension rules](https://www.linkedin.com/help/linkedin/answer/a1341387) prohibit automated scraping | Investigate authorized exports or partner access |
 | Internshala | Opt-in toolbar screening of open job and internship detail pages, with highlight and paste workflows | Test real clipboard samples and verify supported data access for discovery |
 | Naukri | Opt-in screening on open job detail pages and user-pasted listings | Test actual clipboard samples and verify supported data access before adding a live collector |

@@ -16,7 +16,7 @@ import {
   leverPermission,
 } from "./lever-source";
 import { loadProfile } from "./profile";
-import { browseBoard } from "./browse-board";
+import { browseBoard, screenedPostingUrl } from "./browse-board";
 import { pilotPage, pilotPermission } from "./discovery";
 import { localDay } from "./follow-up";
 import { followUpCounts } from "./opportunity-store";
@@ -133,15 +133,59 @@ async function start() {
       },
     );
     const title = await chrome.action.getTitle({ tabId: tab.id });
-    app.prepend(
-      toggle,
-      el(
-        "small",
-        on && title.startsWith("Job Lens · ")
-          ? title
-          : "Open a job description to see its verdict on the Job Lens toolbar icon.",
-      ),
+    const status = el(
+      "small",
+      on && title.startsWith("Job Lens · ")
+        ? title
+        : "Open a job description to see its verdict on the Job Lens toolbar icon.",
     );
+    app.prepend(toggle, status);
+    if (on && tab.url) {
+      let shown = false;
+      const showMatch = async () => {
+        const snapshot = await chrome.tabs
+          .sendMessage(tab.id!, { type: "current-match" }, { frameId: 0 })
+          .catch(() => null);
+        if (shown || !snapshot || snapshot.page !== tab.url) return;
+        shown = true;
+        status.textContent = snapshot.title;
+        if (screenedPostingUrl(snapshot.page)) {
+          const save = action(
+            "Save current match",
+            async () => {
+              const result = await chrome.runtime.sendMessage({
+                type: "save-current-match",
+                tabId: tab.id,
+                token: snapshot.token,
+              });
+              if (!result?.ok)
+                throw Error(result?.error ?? "Could not save this match.");
+              notice(
+                result.existing
+                  ? "Already saved in Opportunities."
+                  : "Saved to Opportunities.",
+              );
+            },
+            true,
+          );
+          toggle.before(save);
+        } else
+          toggle.before(
+            el("small", "Open the individual posting to save this match."),
+          );
+      };
+      chrome.runtime.onMessage.addListener((msg, sender) => {
+        if (
+          !shown &&
+          msg?.type === "current-match-ready" &&
+          sender.tab?.id === tab.id &&
+          sender.frameId === 0 &&
+          msg.page === tab.url
+        )
+          void showMatch();
+      });
+      await showMatch();
+    }
   }
   const feed = tab?.id && tab.url && remotePage(tab.url);
   const board = leverBoard(tab?.url ?? "");

@@ -20,6 +20,7 @@ try {
     "https://www.linkedin.com/*",
     "https://internshala.com/*",
     "https://www.naukri.com/*",
+    "https://unstop.com/*",
     "https://in.indeed.com/*",
   ];
   manifest.optional_host_permissions = ["http://127.0.0.1/*"];
@@ -268,11 +269,16 @@ try {
   await page.getByLabel("Longest internship you can commit to").fill("4");
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   for (const [url, selector] of [
+    ["https://unstop.com/internships/software-intern-456", "tab-detail"],
     [
       "https://in.indeed.com/jobs?q=software&vjk=0123456789abcdef",
       "jobDescriptionText",
     ],
     ["https://www.linkedin.com/jobs/view/123/", "active-description"],
+    [
+      "https://www.linkedin.com/jobs/search/?currentJobId=456",
+      "active-description",
+    ],
     [
       "https://www.naukri.com/job-listings-software-intern-123456",
       "naukri-detail",
@@ -313,6 +319,15 @@ try {
         [tabId, expected],
       );
     await badge("Miss");
+    const popup = await browser.newPage();
+    await board.bringToFront();
+    const openPopup = async () => {
+      await popup.goto("chrome-extension://" + id + "/popup.html");
+      await popup
+        .getByRole("button", { name: "Save current match", exact: true })
+        .waitFor();
+    };
+    await openPopup();
     await board
       .locator("#" + selector)
       .evaluate(
@@ -321,6 +336,57 @@ try {
             "Join the team for a software internship.\nDuration: 3 months"),
       );
     await badge("Fit");
+    const save = popup.getByRole("button", {
+      name: "Save current match",
+      exact: true,
+    });
+    // Invoke the popup control without activating the test harness tab.
+    await save.evaluate((button) => button.click());
+    await popup.getByText(/The listing changed/).waitFor();
+    await openPopup();
+    await save.evaluate((button) => button.click());
+    await popup.getByText("Saved to Opportunities.", { exact: true }).waitFor();
+    await save.evaluate((button) => button.click());
+    await popup
+      .getByText("Already saved in Opportunities.", { exact: true })
+      .waitFor();
+    const posting =
+      selector === "jobDescriptionText"
+        ? "https://in.indeed.com/viewjob?jk=0123456789abcdef"
+        : url.includes("currentJobId=456")
+          ? "https://www.linkedin.com/jobs/view/456/"
+          : url;
+    const records = await page.evaluate(async (posting) => {
+      const db = await new Promise((res, rej) => {
+        const req = indexedDB.open("job-lens-opportunities");
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+      try {
+        return await new Promise((res, rej) => {
+          const req = db
+            .transaction("jobs")
+            .objectStore("jobs")
+            .index("url")
+            .getAll(posting);
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        });
+      } finally {
+        db.close();
+      }
+    }, posting);
+    assert.equal(records.length, 1);
+    assert.equal(records[0].capture.source, "page_card");
+    assert.match(records[0].capture.values.description, /Duration: 3 months/);
+    if (selector === "jobDescriptionText") {
+      await board.evaluate(() =>
+        history.pushState({}, "", "?q=software&vjk=fedcba9876543210"),
+      );
+      await save.evaluate((button) => button.click());
+      await popup.getByText(/The listing changed/).waitFor();
+    }
+    await popup.close();
     await board.locator("#" + selector).evaluate((n) => n.remove());
     await badge("…");
     await board.evaluate(() => history.pushState({}, "", "/"));
@@ -333,7 +399,7 @@ try {
     await board.close();
   }
   console.log(
-    "PASS automatic toolbar verdicts for all four boards and changing detail panels",
+    "PASS automatic verdicts, save current match, stale panel rejection and duplicate saves on five boards",
   );
 } finally {
   await browser?.close();
