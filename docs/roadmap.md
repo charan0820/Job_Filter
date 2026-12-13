@@ -20,7 +20,8 @@ The goal is to open a supported source and find reviewed jobs in Opportunities w
 - [x] Verify permission revocation for all five job boards, including Indeed India and US, and for Remote OK and Lever in disposable Chrome.
 - [x] Verify live Indeed US results-panel switching, role verdicts, saves and duplicate detection.
 - [x] Recheck the repeated title on Indeed India and compare a saved record with its signed-in LinkedIn posting. See [verification results](verification.md).
-- [ ] Extend field and verdict checks to more live postings, including employment type on signed-in LinkedIn.
+- [x] Capture the signed-in LinkedIn employment label and verify that saving again fills the missing field on the existing Hitachi match.
+- [ ] Extend field and verdict checks to more live postings.
 
 Only read pages the user opens. Keep each live source opt-in, avoid background crawling, and never bypass login or site restrictions. A working public feed does not establish integration with another board.
 
@@ -41,7 +42,8 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 
 - [x] Local PDF, DOCX, TXT and pasted-text suggestions for skills, degrees, branch, graduation year, CGPA and professional experience.
 - [x] Show supporting excerpts, handle overlapping work periods and require acceptance before saving. Preserve filter priorities.
-- [ ] Separate projects, internships and certifications from professional roles and offer structured review.
+- [x] Review separately headed projects, internships, certifications and professional experience with original résumé excerpts.
+- [ ] Distinguish mixed entries under a single experience heading.
 - [ ] Compare multiple résumés and identify skill gaps against individual job requirements.
 
 ## Remaining phases

@@ -26,7 +26,11 @@ import {
 } from "./core/model";
 import { mentions } from "./core/skills";
 import { readResume } from "./resume";
-import { resumeSuggestions, type ResumeField } from "./resume-profile";
+import {
+  resumeSections,
+  resumeSuggestions,
+  type ResumeField,
+} from "./resume-profile";
 const resumeLabels: Record<ResumeField, string> = {
   degree: "Degree",
   branch: "Branch",
@@ -364,6 +368,17 @@ export function profileForm(
             : String(p[field]) !== value,
         );
         reset();
+        const sections = resumeSections(text);
+        if (sections.length) {
+          suggestions.append(el("h3", "Résumé sections"));
+          for (const { heading, lines } of sections)
+            suggestions.append(
+              details(
+                heading,
+                el("blockquote", lines.join("\n"), "import-text"),
+              ),
+            );
+        }
         if (proposed.length)
           suggestions.append(
             el("h3", "Education and experience"),
@@ -468,7 +483,9 @@ export function profileForm(
         notice(
           found.length || proposed.length
             ? "Review each suggestion before saving."
-            : "No new profile suggestions found.",
+            : sections.length
+              ? "Review the identified résumé sections."
+              : "No new profile suggestions found.",
         );
       } catch (e) {
         if (!active()) return;

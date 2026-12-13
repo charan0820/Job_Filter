@@ -1,6 +1,23 @@
 import { it, expect } from "vitest";
-import { resumeSuggestions } from "../src/resume-profile";
+import { resumeSections, resumeSuggestions } from "../src/resume-profile";
 const now = new Date(2026, 5, 15);
+it("groups evidence by explicit headings and stops at unrelated sections", () => {
+  const text =
+    "Experience\nDeveloper Jan 2023 - Dec 2023\nInternship Experience:\nAnalyst Intern\nJan 2022 - Dec 2022\nTechnical Projects\nDashboard\nCertificates\nVendor credential\nSkills\nSQL";
+  expect(resumeSections(text)).toEqual([
+    {
+      heading: "Professional experience",
+      lines: ["Developer Jan 2023 - Dec 2023"],
+    },
+    {
+      heading: "Internships",
+      lines: ["Analyst Intern", "Jan 2022 - Dec 2022"],
+    },
+    { heading: "Projects", lines: ["Dashboard"] },
+    { heading: "Certifications", lines: ["Vendor credential"] },
+  ]);
+  expect(values(text).experienceYears).toBe("1");
+});
 it("reads a college date range before the degree and ignores school ranges", () => {
   expect(
     values(

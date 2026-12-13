@@ -163,9 +163,11 @@ async function start() {
               if (!result?.ok)
                 throw Error(result?.error ?? "Could not save this match.");
               notice(
-                result.existing
-                  ? "Already saved in Opportunities."
-                  : "Saved to Opportunities.",
+                result.enriched
+                  ? "Updated employment type in Opportunities."
+                  : result.existing
+                    ? "Already saved in Opportunities."
+                    : "Saved to Opportunities.",
               );
             },
             true,

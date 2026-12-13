@@ -204,30 +204,46 @@
     const role = title?.innerText.trim() || pageTitle?.[1];
     const employer = company?.innerText.trim() || pageTitle?.[2];
     let locationText = place?.innerText.trim();
-    if (!locationText && pageTitle) {
+    let employment: string | undefined;
+    if (linked && role && employer) {
       const employerLink = Array.from(
         document.querySelectorAll<HTMLAnchorElement>('a[href*="/company/"]'),
-      ).find((a) => a.checkVisibility() && a.innerText.trim() === pageTitle[2]);
+      ).find((a) => a.checkVisibility() && a.innerText.trim() === employer);
       for (
         let card = employerLink?.parentElement;
-        card && !card.contains(body);
+        card && !card.contains(body) && !card.matches("main,body,html");
         card = card.parentElement
       ) {
         const header = card.innerText;
-        if (!header.includes(pageTitle[1])) continue;
+        if (!header.includes(role)) continue;
         // The detail header places the location immediately before the posting age.
-        locationText = header
+        locationText ||= header
           .match(
             /(?:^|\n)([^·\n]{2,120}?)\s*·\s*(?:Reposted\s+)?(?:\d+\s+(?:minute|hour|day|week|month|year)s?\s+ago|just now)\b/i,
           )?.[1]
           .trim();
-        if (locationText) break;
+        const types = header
+          .split(/\n|·/)
+          .map((part) => part.trim())
+          .filter(
+            (part) =>
+              /^(full[- ]time|part[- ]time|contract|temporary|internship|apprenticeship|volunteer)$/i.test(
+                part,
+              ) && part !== role,
+          );
+        if (new Set(types).size === 1) employment = types[0];
+        if (
+          employment ||
+          /(?:^|\n)(?:Easy Apply|Apply|Save)(?:\n|$)/.test(header)
+        )
+          break;
       }
     }
     return [
       role && "Title: " + role,
       employer && "Company: " + employer,
       locationText && "Location: " + locationText,
+      employment && "Employment type: " + employment,
       body.innerText.trim(),
     ]
       .filter(Boolean)

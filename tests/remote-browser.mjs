@@ -330,7 +330,7 @@ try {
         contentType: "text/html",
         body:
           selector === "active-description"
-            ? '<title>Software internship | Example | LinkedIn</title><main><section><header><h2>About the job</h2></header><div id="active-description">Join the team for a software internship.<br>Duration: 6 months</div></section><section><h2>More jobs</h2>Duration: 12 months</section></main>'
+            ? '<title>Software internship | Example | LinkedIn</title><main><section><a href="/company/example/">Example</a><h1>Software internship</h1><a href="/">Full-time</a></section><section><header><h2>About the job</h2></header><div id="active-description">Join the team for a software internship.<br>Duration: 6 months</div></section><section><h2>More jobs</h2>Duration: 12 months</section></main>'
             : selector === "jobDescriptionText"
               ? '<main><aside>Other role: Duration: 12 months</aside><section><h2 class="jobsearch-JobInfoHeader-title">Software internship</h2><div id="jobDescriptionText">Duration: 6 months</div></section></main>'
               : '<main><h1>Software internship</h1><div class="' +
@@ -426,6 +426,8 @@ try {
     }, posting);
     assert.equal(records.length, 1);
     assert.equal(records[0].capture.source, "page_card");
+    if (url.includes("/jobs/view/123/"))
+      assert.equal(records[0].capture.values.employment, "Full-time");
     if (selector === "jobDescriptionText")
       assert.equal(records[0].capture.values.title, "Software internship");
     assert.match(records[0].capture.values.description, /Duration: 3 months/);

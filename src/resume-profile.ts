@@ -64,7 +64,44 @@ const workHeader =
 const educationHeader =
   /^(?:education(?:al (?:background|qualifications?))?|academics?|academic qualifications?)$/i;
 const otherHeader =
-  /^(?:(?:personal |academic |selected |key |major )?projects?|internships?|internship experience|certifications?|awards?|skills|technical skills|achievements?|volunteering|volunteer experience|positions of responsibility|publications|summary|profile|interests|training|languages|activities|references)$/i;
+  /^(?:awards?|skills|technical skills|achievements?|volunteering|volunteer experience|positions of responsibility|publications|summary|profile|interests|training|languages|activities|references|contact(?: information)?|objective)$/i;
+function resumeHeading(line: string) {
+  const heading = line.trim().replace(/:$/, "").trim();
+  if (workHeader.test(heading)) return "Professional experience";
+  if (
+    /^(?:(?:personal|academic|selected|key|major|technical) )?projects?$/i.test(
+      heading,
+    )
+  )
+    return "Projects";
+  if (/^(?:internships?|internship experience)$/i.test(heading))
+    return "Internships";
+  if (
+    /^(?:certifications?|certificates?|licenses (?:and|&) certifications)$/i.test(
+      heading,
+    )
+  )
+    return "Certifications";
+  if (educationHeader.test(heading)) return "Education";
+  if (otherHeader.test(heading)) return "Other";
+}
+export function resumeSections(text: string) {
+  if (text.length > MAX_TEXT) throw Error("Résumé exceeds 64,000 characters.");
+  const sections: { heading: string; lines: string[] }[] = [];
+  let current: (typeof sections)[number] | undefined;
+  for (const raw of text.split(/\r\n?|\n/)) {
+    const line = raw.trim();
+    const heading = resumeHeading(line.replace(/^[•*-]\s*/, ""));
+    if (heading) {
+      current = undefined;
+      if (heading !== "Education" && heading !== "Other") {
+        current = { heading, lines: [] };
+        sections.push(current);
+      }
+    } else if (line && current) current.lines.push(line);
+  }
+  return sections.filter((section) => section.lines.length);
+}
 const educationPeriod =
   /\b(?:19|20)\d{2}\s*(?:[-–—]|to)\s*(?:[a-z]{3,9}\.? )?((?:19|20)\d{2})\b/i;
 const school =
@@ -106,17 +143,14 @@ export function resumeSuggestions(text: string, now = new Date()) {
       .replace(/\s+/g, " ");
     if (!line) continue;
     lineNumber++;
-    const heading = line.replace(/:$/, "");
-    if (
-      workHeader.test(heading) ||
-      educationHeader.test(heading) ||
-      otherHeader.test(heading)
-    ) {
-      section = workHeader.test(heading)
-        ? "work"
-        : educationHeader.test(heading)
-          ? "education"
-          : "other";
+    const heading = resumeHeading(line);
+    if (heading) {
+      section =
+        heading === "Professional experience"
+          ? "work"
+          : heading === "Education"
+            ? "education"
+            : "other";
       previous = credential = "";
       degreeLine = -10;
       continue;

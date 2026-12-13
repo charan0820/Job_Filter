@@ -555,12 +555,31 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       const { screen } = await screener();
       let storedId = id;
       let existing = false;
+      let enriched = false;
       await mutate(
         id,
         (old) => {
           if (old) {
             existing = true;
             storedId = old.id;
+            if (
+              saveCurrent &&
+              old.capture.source === "page_card" &&
+              !old.capture.values.employment &&
+              capture.values.employment
+            ) {
+              old.capture.values.employment = capture.values.employment;
+              old.capture.evidence.push({
+                source: "page_card",
+                field: "employment",
+                path: "Current posting",
+                excerpt: capture.values.employment,
+              });
+              old.updated = Date.now();
+              old.profileKey = undefined;
+              enriched = true;
+              return screen(old);
+            }
             return old;
           }
           const job = merge(
@@ -574,8 +593,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         },
         url,
       );
-      if (!existing) notifyDashboard("updated");
-      return { ok: true, id: storedId, existing };
+      if (!existing || enriched) notifyDashboard("updated");
+      return { ok: true, id: storedId, existing, enriched };
     }).then(reply, (e) => reply({ error: String(e) }));
     return true;
   }
