@@ -22,6 +22,7 @@ try {
     "https://www.naukri.com/*",
     "https://unstop.com/*",
     "https://in.indeed.com/*",
+    "https://www.indeed.com/*",
   ];
   manifest.optional_host_permissions = ["http://127.0.0.1/*"];
   await writeFile(path, JSON.stringify(manifest));
@@ -34,6 +35,10 @@ try {
   browser.setDefaultTimeout(12000);
   const cdp = await browser.browser().newBrowserCDPSession();
   const { id } = await cdp.send("Extensions.loadUnpacked", { path: temp });
+  // Reload the production manifest. Chrome retains the fixture's initial
+  // grants, but now treats them as optional, so real revocation is testable.
+  await cp(resolve("dist/manifest.json"), path);
+  await cdp.send("Extensions.loadUnpacked", { path: temp });
   const page = browser.pages()[0];
   await page.goto("chrome-extension://" + id + "/opportunities.html");
   const config = (enable) =>
@@ -262,6 +267,36 @@ try {
       console.log("PASS live", slug, links.length, "original postings");
     }
   }
+  for (const [origin, enable, script] of [
+    ["https://remoteok.com/*", config, "remote-ok-feed"],
+    ["https://api.lever.co/*", configureLever, "lever-employer-feed"],
+  ]) {
+    assert.equal((await enable(true)).ok, true);
+    assert.equal(
+      await page.evaluate(
+        (origin) => chrome.permissions.remove({ origins: [origin] }),
+        origin,
+      ),
+      true,
+    );
+    const until = Date.now() + 5000;
+    while (
+      await page.evaluate(
+        async (script) =>
+          (
+            await chrome.scripting.getRegisteredContentScripts({
+              ids: [script],
+            })
+          ).length,
+        script,
+      )
+    ) {
+      assert.ok(Date.now() < until, "Feed listener remained after revocation");
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.match((await enable(true)).error, /Allow .* access first/);
+    console.log("PASS revoked", origin, "and blocked feed re-enable");
+  }
   await page.goto("chrome-extension://" + id + "/review.html#profile");
   await page
     .getByLabel("Internship duration priority")
@@ -269,6 +304,7 @@ try {
   await page.getByLabel("Longest internship you can commit to").fill("4");
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   for (const [url, selector] of [
+    ["https://www.indeed.com/jobs?q=software", "jobDescriptionText"],
     ["https://unstop.com/internships/software-intern-456", "tab-detail"],
     [
       "https://in.indeed.com/jobs?q=software&vjk=0123456789abcdef",
@@ -312,12 +348,24 @@ try {
       async (url) => (await chrome.tabs.query({ url }))[0].id,
       url,
     );
-    const badge = (expected) =>
-      page.waitForFunction(
-        async ([tabId, expected]) =>
-          (await chrome.action.getBadgeText({ tabId })) === expected,
-        [tabId, expected],
+    async function badge(expected) {
+      const until = Date.now() + 10000;
+      while (
+        (await page.evaluate(
+          (id) => chrome.action.getBadgeText({ tabId: id }),
+          tabId,
+        )) !== expected
+      ) {
+        assert.ok(Date.now() < until, "Expected " + expected + " on " + url);
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
+    if (url.startsWith("https://www.indeed.com/")) {
+      await badge("…");
+      await board.evaluate(() =>
+        history.pushState({}, "", "?q=software&vjk=0123456789abcdef"),
       );
+    }
     await badge("Miss");
     const popup = await browser.newPage();
     await board.bringToFront();
@@ -333,7 +381,7 @@ try {
       .evaluate(
         (n) =>
           (n.innerText =
-            "Join the team for a software internship.\nDuration: 3 months"),
+            "Job title: Software internship\nJoin the team for a software internship.\nDuration: 3 months"),
       );
     await badge("Fit");
     const save = popup.getByRole("button", {
@@ -352,7 +400,7 @@ try {
       .waitFor();
     const posting =
       selector === "jobDescriptionText"
-        ? "https://in.indeed.com/viewjob?jk=0123456789abcdef"
+        ? new URL(url).origin + "/viewjob?jk=0123456789abcdef"
         : url.includes("currentJobId=456")
           ? "https://www.linkedin.com/jobs/view/456/"
           : url;
@@ -378,6 +426,8 @@ try {
     }, posting);
     assert.equal(records.length, 1);
     assert.equal(records[0].capture.source, "page_card");
+    if (selector === "jobDescriptionText")
+      assert.equal(records[0].capture.values.title, "Software internship");
     assert.match(records[0].capture.values.description, /Duration: 3 months/);
     if (selector === "jobDescriptionText") {
       await board.evaluate(() =>
@@ -386,9 +436,43 @@ try {
       await save.evaluate((button) => button.click());
       await popup.getByText(/The listing changed/).waitFor();
     }
-    await popup.close();
     await board.locator("#" + selector).evaluate((n) => n.remove());
     await badge("…");
+    if (!url.includes("/jobs/view/123/")) {
+      const origin = new URL(url).origin + "/*";
+      assert.equal(
+        await page.evaluate(async (origin) => {
+          const access = { origins: [origin] };
+          return (
+            (await chrome.permissions.contains(access)) &&
+            (await chrome.permissions.remove(access)) &&
+            !(await chrome.permissions.contains(access))
+          );
+        }, origin),
+        true,
+      );
+      await save.evaluate((button) => button.click());
+      await popup
+        .getByText(/Enable screening on the active job page/)
+        .waitFor();
+      const deadline = Date.now() + 5000;
+      while (
+        await page.evaluate(
+          async (id) =>
+            (await chrome.action.getBadgeText({ tabId: id })) !==
+            (await chrome.action.getBadgeText({})),
+          tabId,
+        )
+      ) {
+        assert.ok(
+          Date.now() < deadline,
+          "Stale toolbar badge after revocation on " + origin,
+        );
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      console.log("PASS revoked", origin, "and rejected stale save");
+    }
+    await popup.close();
     await board.evaluate(() => history.pushState({}, "", "/"));
     await page.waitForFunction(
       async (tabId) =>

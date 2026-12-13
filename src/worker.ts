@@ -1,10 +1,10 @@
 import {
   browseBoard,
+  captureBoardText,
   browseVerdict,
   screenedPostingUrl,
   startBrowse,
 } from "./browse-board";
-import { manual } from "./extraction";
 import {
   pilotOrigin,
   pilotPage,
@@ -494,7 +494,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         postingUrl = screenedPostingUrl(snapshot.page);
         if (!postingUrl)
           throw Error("Open the individual posting to save its original link.");
-        capture = manual(snapshot.text, "page_card");
+        capture = captureBoardText(snapshot.text);
         corrections = {};
       }
       if (

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 const sites = [
   ["Unstop", "https://unstop.com/jobs", 'a[href*="/jobs/"]'],
   ["Indeed", "https://in.indeed.com/jobs?q=data+analyst", "a[data-jk]"],
+  ["Indeed", "https://www.indeed.com/jobs?q=data+analyst", "a[data-jk]"],
   [
     "Naukri",
     "https://www.naukri.com/software-engineer-jobs",
@@ -56,6 +57,11 @@ try {
     .getByRole("button", { name: "Save profile", exact: true })
     .click();
   for (const [name, index, selector] of sites) {
+    if (
+      process.argv.includes("--indeed-us-only") &&
+      !index.startsWith("https://www.indeed.com/")
+    )
+      continue;
     if (process.argv.includes("--unstop-only") && name !== "Unstop") continue;
     if (process.argv.includes("--indeed-only") && name !== "Indeed") continue;
     if (process.argv.includes("--internshala-only") && name !== "Internshala")
@@ -213,7 +219,7 @@ try {
         await setRole(heading);
         await waitBadge(["Fit"]);
         console.log("PASS", name, "unrelated and matching target roles");
-        if (name === "Unstop") {
+        {
           const popup = await browser.newPage();
           try {
             await page.bringToFront();
@@ -230,6 +236,60 @@ try {
             await popup
               .getByText("Already saved in Opportunities.", { exact: true })
               .waitFor();
+            const expected = new URL(url);
+            if (name === "LinkedIn") {
+              const jobId = expected.pathname.match(/(\d+)\/?$/)?.[1];
+              assert.ok(jobId, "LinkedIn posting ID");
+              expected.hostname = "www.linkedin.com";
+              expected.pathname = "/jobs/view/" + jobId + "/";
+            }
+            if (name !== "Indeed") expected.search = "";
+            const records = await control.evaluate(async (href) => {
+              const db = await new Promise((resolve, reject) => {
+                const req = indexedDB.open("job-lens-opportunities");
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+              });
+              try {
+                return await new Promise((resolve, reject) => {
+                  const req = db
+                    .transaction("jobs")
+                    .objectStore("jobs")
+                    .index("url")
+                    .getAll(href);
+                  req.onsuccess = () => resolve(req.result);
+                  req.onerror = () => reject(req.error);
+                });
+              } finally {
+                db.close();
+              }
+            }, expected.href);
+            assert.equal(
+              records.length,
+              1,
+              "One saved record at the original posting URL",
+            );
+            const record = records[0];
+            assert.equal(record.evaluation.verdict, "meets_requirements");
+            const fields = record.capture.values;
+            assert.ok(
+              fields.title.toLowerCase().includes(heading.toLowerCase()),
+            );
+            const normalize = (s) =>
+              s.replace(/\s+/g, " ").trim().toLowerCase();
+            const visible = normalize(await page.locator("body").innerText());
+            for (const key of ["employer", "location"])
+              if (fields[key])
+                assert.ok(
+                  visible.includes(normalize(fields[key])),
+                  key + " must match visible listing text",
+                );
+            console.log(
+              "Verified record",
+              expected.href,
+              "fields",
+              Object.keys(fields).join(","),
+            );
             console.log(
               "PASS",
               name,
@@ -280,8 +340,7 @@ try {
         "FAIL",
         name,
         String(e),
-        page.url(),
-        await page.title().catch(() => ""),
+        page.url().split(/[?#]/)[0],
       );
       process.exitCode = 1;
     } finally {

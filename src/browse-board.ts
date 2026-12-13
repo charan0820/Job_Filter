@@ -62,9 +62,28 @@ export async function startBrowse(tab: chrome.tabs.Tab) {
     });
 }
 
+export function captureBoardText(text: string) {
+  const capture = manual(text, "page_card");
+  // Readers put the displayed title first. Job descriptions can repeat a title
+  // label; retain the posting heading and keep the body as separate evidence.
+  const heading = /^Title: ([^\r\n]+)/.exec(text)?.[1].trim();
+  if (heading && !capture.values.title) {
+    capture.values.title = heading;
+    capture.evidence.push({
+      field: "title",
+      source: "page_card",
+      path: "line 1",
+      excerpt: heading,
+    });
+  }
+  return capture;
+}
 export async function browseVerdict(text: string) {
   const profile = (await loadProfile()) ?? emptyProfile();
-  const result = evaluate(profile, { ...manual(text), corrections: {} });
+  const result = evaluate(profile, {
+    ...captureBoardText(text),
+    corrections: {},
+  });
   const reason =
     result.hardFilters.find((r) => r.status === "fail") ??
     result.hardFilters.find((r) => r.status === "unknown");

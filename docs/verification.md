@@ -1,5 +1,17 @@
 # Milestone 1 verification
 
+## Board verification checkpoint · December 2026
+
+| Check | Observed outcome |
+| --- | --- |
+| Indeed US | Two live results, Data Analyst and Operations Data Analyst, switched in the same panel. Both matched the configured title, saved, and recognized a repeat save. The reader now waits for the selected job key when the results page renders details before updating its URL. |
+| Indeed India | A live Data Analyst record passed the link, title and saved-verdict checks. A second posting exposed a missing title when the description repeated a title label. The repaired reader keeps the displayed heading as evidence. Both Indeed regional fixtures cover the repair. A fresh live rerun reached HTTP 403 on both origins. |
+| Unstop, Naukri and Internshala | Sampled live postings exercised role screening and duplicate saves. The verifier looks up the stored record by the original posting URL, checks the title and verdict, and checks any captured employer and location against visible page text. Some fields were absent, including structured location on the sampled Unstop records. |
+| LinkedIn | Signed-in screening was verified in the earlier checkpoint. The signed-out live run reached HTTP 429. Direct and search-panel fixtures verify the original link, saved evidence, stale selections and repeat saves. |
+| Permission removal | Disposable Chrome retained test grants after reloading the production manifest. Removing actual optional permissions cleared toolbar badges and rejected stale saves on LinkedIn, Unstop, Naukri, Internshala and both Indeed origins. Removing the Remote OK and Lever grants unregistered their readers and blocked re-enabling discovery without access. Native prompt interaction remains a separate manual check. |
+
+Run `npm run build`, then `npm run test:remote` for deterministic checks or `npm run test:live-boards -- --indeed-us-only --headed` for a live US sample. Live tests use disposable profiles and can encounter board sign-in requirements or rate limits.
+
 ## Résumé profile extraction
 
 The Chrome fixture checks degree, branch, graduation year, CGPA and experience suggestions from a generated PDF, a compressed Word document and a text file. The pasted-text flow edits CGPA before acceptance, saves the five values and one skill, and verifies that filter priorities remain unchanged. Storage checks exclude the raw résumé marker, work history excerpt and rejected skill. Unit tests cover overlapping work periods, gaps, ongoing roles, unsupported grading scales, competing qualifications and explicit totals. The fixtures do not measure accuracy on arbitrary layouts or scanned pages.

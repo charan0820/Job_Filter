@@ -17,7 +17,9 @@ The goal is to open a supported source and find reviewed jobs in Opportunities w
 - [x] Flag possible cross-site duplicates for comparison while retaining each record and application history.
 - [x] Evaluate Indeed and Unstop access options, support pasted cards and recognize reposts with title variations and matching descriptions.
 - [x] Add two one-time Paytm feed pages without expanding automatic access.
-- [ ] Verify live coverage and permission revocation per source. Compare IDs, missing fields, duplicates, verdicts and updates against visible jobs.
+- [x] Verify permission revocation for all five job boards, including Indeed India and US, and for Remote OK and Lever in disposable Chrome.
+- [x] Verify live Indeed US results-panel switching, role verdicts, saves and duplicate detection.
+- [ ] Extend live field and verdict accuracy checks beyond the sampled postings. Recheck the Indeed India title fix on a live posting and the saved-record comparison in a signed-in LinkedIn session. See [verification results](verification.md).
 
 Only read pages the user opens. Keep each live source opt-in, avoid background crawling, and never bypass login or site restrictions. A working public feed does not establish integration with another board.
 

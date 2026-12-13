@@ -46,6 +46,14 @@
         .slice(0, 64000);
     }
     if (/^(?:(?:in|www)\.)?indeed\.com$/.test(location.hostname)) {
+      // Indeed can render the first panel before it attaches the selected job key.
+      if (
+        !/^\/(?:m\/)?viewjob\/?$/i.test(path) &&
+        !/^[a-f\d]{16}$/i.test(
+          new URLSearchParams(location.search).get("vjk") ?? "",
+        )
+      )
+        return "";
       if (!/^\/(?:m\/viewjob|viewjob|jobs|[^/]+-jobs\.html)\/?$/i.test(path))
         return "";
       const body = find(
