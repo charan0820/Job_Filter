@@ -58,6 +58,11 @@ try {
     .click();
   for (const [name, index, selector] of sites) {
     if (
+      process.argv.includes("--indeed-india-only") &&
+      !index.startsWith("https://in.indeed.com/")
+    )
+      continue;
+    if (
       process.argv.includes("--indeed-us-only") &&
       !index.startsWith("https://www.indeed.com/")
     )
@@ -200,7 +205,7 @@ try {
           }, role);
         await setRole("Lunar cartographer");
         await waitBadge(["Miss", "Check"]);
-        const heading = (
+        const fullHeading = (
           name === "LinkedIn" && (await page.title()).endsWith(" | LinkedIn")
             ? (await page.title()).split(" | ")[0]
             : await page
@@ -213,8 +218,8 @@ try {
                 .innerText()
         )
           .trim()
-          .replace(/\s+/g, " ")
-          .split(/[,;]/)[0];
+          .replace(/\s+/g, " ");
+        const heading = fullHeading.split(/[,;]/)[0];
         console.log(name, "matching heading", heading);
         await setRole(heading);
         await waitBadge(["Fit"]);
@@ -277,6 +282,8 @@ try {
             );
             const normalize = (s) =>
               s.replace(/\s+/g, " ").trim().toLowerCase();
+            if (name === "Indeed")
+              assert.equal(normalize(fields.title), normalize(fullHeading));
             const visible = normalize(await page.locator("body").innerText());
             for (const key of ["employer", "location"])
               if (fields[key])

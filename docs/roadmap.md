@@ -19,7 +19,8 @@ The goal is to open a supported source and find reviewed jobs in Opportunities w
 - [x] Add two one-time Paytm feed pages without expanding automatic access.
 - [x] Verify permission revocation for all five job boards, including Indeed India and US, and for Remote OK and Lever in disposable Chrome.
 - [x] Verify live Indeed US results-panel switching, role verdicts, saves and duplicate detection.
-- [ ] Extend live field and verdict accuracy checks beyond the sampled postings. Recheck the Indeed India title fix on a live posting and the saved-record comparison in a signed-in LinkedIn session. See [verification results](verification.md).
+- [x] Recheck the repeated title on Indeed India and compare a saved record with its signed-in LinkedIn posting. See [verification results](verification.md).
+- [ ] Extend field and verdict checks to more live postings, including employment type on signed-in LinkedIn.
 
 Only read pages the user opens. Keep each live source opt-in, avoid background crawling, and never bypass login or site restrictions. A working public feed does not establish integration with another board.
 

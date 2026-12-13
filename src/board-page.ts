@@ -11,7 +11,14 @@
     previous = "",
     stopped = false;
   let screened:
-    { page: string; text: string; token: string; title: string } | undefined;
+    | {
+        page: string;
+        text: string;
+        token: string;
+        title: string;
+        postingTitle?: string;
+      }
+    | undefined;
   const linked =
     location.hostname.endsWith(".linkedin.com") ||
     location.hostname === "linkedin.com";
@@ -262,6 +269,7 @@
           text,
           token: crypto.randomUUID(),
           title: response.title,
+          postingTitle: response.postingTitle,
         };
         void chrome.runtime
           .sendMessage({ type: "current-match-ready", page })
@@ -312,6 +320,7 @@
       reply({
         page: screened.page,
         title: screened.title,
+        postingTitle: screened.postingTitle,
         token: screened.token,
         ...(msg.token ? { text: screened.text } : {}),
       });

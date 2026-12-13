@@ -149,6 +149,8 @@ async function start() {
         if (shown || !snapshot || snapshot.page !== tab.url) return;
         shown = true;
         status.textContent = snapshot.title;
+        if (snapshot.postingTitle)
+          toggle.before(el("strong", snapshot.postingTitle));
         if (screenedPostingUrl(snapshot.page)) {
           const save = action(
             "Save current match",

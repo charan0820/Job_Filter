@@ -80,14 +80,16 @@ export function captureBoardText(text: string) {
 }
 export async function browseVerdict(text: string) {
   const profile = (await loadProfile()) ?? emptyProfile();
+  const capture = captureBoardText(text);
   const result = evaluate(profile, {
-    ...captureBoardText(text),
+    ...capture,
     corrections: {},
   });
   const reason =
     result.hardFilters.find((r) => r.status === "fail") ??
     result.hardFilters.find((r) => r.status === "unknown");
   return {
+    postingTitle: capture.values.title,
     badge: {
       meets_requirements: "Fit",
       needs_verification: "Check",

@@ -369,12 +369,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         ? await browseVerdict(msg.text)
         : {
             badge: "…",
+            postingTitle: undefined,
             title: "Job Lens · Waiting for a supported job description",
           };
       if ((await chrome.tabs.get(tabId)).url !== msg.page) return { ok: false };
       await chrome.action.setTitle({ tabId, title: verdict.title });
       await chrome.action.setBadgeText({ tabId, text: verdict.badge });
-      return { ok: true, title: verdict.title };
+      return {
+        ok: true,
+        title: verdict.title,
+        postingTitle: verdict.postingTitle,
+      };
     }).then(reply, () => reply({ ok: false }));
     return true;
   }
