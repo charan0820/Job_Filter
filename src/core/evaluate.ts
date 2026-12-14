@@ -27,7 +27,7 @@ interface Claim {
   e: Evidence;
   text: string;
 }
-function claims(listing: NormalizedListing): Claim[] {
+export function claims(listing: NormalizedListing): Claim[] {
   const result: Claim[] = [];
   function include(e: Evidence) {
     if (e.field !== "description") {

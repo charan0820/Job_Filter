@@ -1,3 +1,5 @@
+import { claims } from "./core/evaluate";
+import { parseRange } from "./core/minimum-pay";
 import type { EvaluationResult, Filter } from "./core/model";
 import type { Opportunity } from "./opportunity-store";
 
@@ -47,51 +49,85 @@ export function compareRank(a: Opportunity, b: Opportunity) {
   }
   return a.id.localeCompare(b.id);
 }
-function salary(job: Opportunity): [string, number, number?] | undefined {
-  if (job.corrections.compensation !== undefined) return;
-  for (const ev of job.capture.evidence) {
-    if (ev.path !== "baseSalary") continue;
-    try {
-      const obj = JSON.parse(ev.excerpt);
-      const low = obj?.value?.minValue ?? obj?.value?.value;
-      const unit = obj?.value?.unitText;
-      if (
-        typeof low === "number" &&
-        low >= 0 &&
-        /^[A-Z]{3}$/.test(obj.currency) &&
-        typeof unit === "string" &&
-        unit.trim()
-      )
-        return [
-          obj.currency + " " + unit.toUpperCase(),
-          low,
-          typeof obj.value.maxValue === "number" && obj.value.maxValue >= low
-            ? obj.value.maxValue
-            : undefined,
-        ];
-    } catch {
-      /* Incomparable pay */
+
+export function compensation(job: Opportunity) {
+  const { capture, corrections } = job;
+  const original = corrections.compensation ?? capture.values.compensation;
+  const candidates = claims({ ...capture, corrections }).filter(
+    ({ e, text }) =>
+      corrections.compensation !== undefined
+        ? e.field === "compensation" && e.source === "user_correction"
+        : e.field === "compensation" ||
+          (e.field === "description" &&
+            /^(?:salary|pay|compensation|base pay|stipend)\b/i.test(text)),
+  );
+  const evidence = candidates.map((c) => c.e);
+  const unknown = {
+    label: original ?? candidates[0]?.text,
+    evidence,
+    range: undefined,
+  };
+  if (
+    !candidates.length ||
+    (job.evaluation?.safety?.some((f) => f.category === "pay") &&
+      corrections.compensation === undefined)
+  )
+    return unknown;
+  let range:
+    { currency: string; period: string; low: number; high: number } | undefined;
+  let label = original;
+  for (const c of candidates) {
+    const value = parseRange(c);
+    if (
+      !value ||
+      !/^[A-Z]{3}$/.test(value.currency) ||
+      !["month", "year", "hour", "week"].includes(value.period)
+    )
+      return unknown;
+    const multiplier = value.period === "month" ? 12 : 1;
+    const low = value.low * multiplier,
+      high = value.high * multiplier;
+    const period = value.period === "month" ? "year" : value.period;
+    if (
+      !Number.isFinite(low) ||
+      (range &&
+        (range.low !== low ||
+          range.high !== high ||
+          range.currency !== value.currency ||
+          range.period !== period))
+    )
+      return unknown;
+    range = { currency: value.currency, period, low, high };
+    if (c.e.path === "baseSalary") {
+      label =
+        value.currency +
+        " " +
+        value.low.toLocaleString() +
+        (value.high === Infinity
+          ? "+"
+          : value.high === value.low
+            ? ""
+            : "–" + value.high.toLocaleString()) +
+        " per " +
+        value.period;
     }
   }
+  return { label: label ?? candidates[0].text, evidence, range };
 }
+export type PayInfo = ReturnType<typeof compensation>;
 export function payLabel(job: Opportunity) {
-  const range = salary(job);
-  if (!range)
-    return job.corrections.compensation ?? job.capture.values.compensation;
-  const [currency, unit] = range[0].split(" ");
+  return compensation(job).label;
+}
+export function comparePay(x: PayInfo, y: PayInfo) {
+  const a = x.range,
+    b = y.range;
+  if (!a || !b) return Number(!!b) - Number(!!a);
   return (
-    currency +
-    " " +
-    range[1].toLocaleString() +
-    (range[2] !== undefined ? "–" + range[2].toLocaleString() : "") +
-    " per " +
-    unit.toLowerCase()
+    a.currency.localeCompare(b.currency) ||
+    a.period.localeCompare(b.period) ||
+    b.low - a.low
   );
 }
 export function compareSalary(a: Opportunity, b: Opportunity) {
-  const x = salary(a),
-    y = salary(b);
-  if (x && y)
-    return x[0].localeCompare(y[0]) || y[1] - x[1] || compareRank(a, b);
-  return Number(!!y) - Number(!!x) || compareRank(a, b);
+  return comparePay(compensation(a), compensation(b)) || compareRank(a, b);
 }

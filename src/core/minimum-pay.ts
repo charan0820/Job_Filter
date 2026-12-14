@@ -36,7 +36,7 @@ function structured(text: string): Range | undefined {
     period: value.unitText.toLowerCase(),
   };
 }
-function parseRange(claim: Claim): Range | undefined {
+export function parseRange(claim: Claim): Range | undefined {
   if (claim.e.path === "baseSalary") return structured(claim.text);
   const text = claim.text
     .replace(
@@ -46,7 +46,7 @@ function parseRange(claim: Claim): Range | undefined {
     .replace(/\.$/, "")
     .trim();
   const match =
-    /^(₹|INR|USD|GBP|EUR|£|€)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*(?:-|–|—|to)\s*(₹|INR|USD|GBP|EUR|£|€)?\s*([\d,]+(?:\.\d{1,2})?))?\s*(LPA|(?:\/|per\s+)(?:month|year|annum))$/i.exec(
+    /^(₹|INR|USD|GBP|EUR|£|€)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*(?:-|–|—|to)\s*(₹|INR|USD|GBP|EUR|£|€)?\s*([\d,]+(?:\.\d{1,2})?))?\s*(LPA|(?:\/\s*|per\s+)(?:month|year|annum|hour|week))$/i.exec(
       text,
     );
   if (!match) return;
@@ -73,7 +73,7 @@ function parseRange(claim: Claim): Range | undefined {
     low,
     high,
     currency: code,
-    period: unit.endsWith("month") ? "month" : "year",
+    period: unit.match(/(month|hour|week)$/)?.[1] ?? "year",
   };
 }
 export function minimumPay(
