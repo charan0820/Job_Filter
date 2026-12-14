@@ -66,6 +66,20 @@ try {
   console.log(
     "PASS saved transition, application date and timeline after reload",
   );
+  await page.setViewportSize({ width: 1780, height: 900 });
+  await field("Workspace view").selectOption("board");
+  await field("Move Design Engineer").selectOption("Interviewing");
+  await text("Interviewing · 1").waitFor();
+  await page.locator(".pipeline article").waitFor();
+  await page
+    .locator(".pipeline article")
+    .dragTo(page.locator('section[aria-label="Offer received"]'));
+  await text("Offer received · 1").waitFor();
+  await page.reload();
+  await button("Design Engineer").click();
+  await page.getByText(/Interviewing → Offer received/).waitFor();
+  await button("Close details").click();
+  console.log("PASS stage menu, drag and drop, board persistence");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

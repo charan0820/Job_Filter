@@ -1,6 +1,7 @@
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
 import { applicationDetails } from "./application-ui";
+import { board } from "./board";
 import { comparisonControls } from "./comparison-ui";
 import { externalLink, safetyPanel } from "./safety-ui";
 import {
@@ -136,7 +137,17 @@ const showClosed = action("Include closed jobs", () => {
   paint();
   availability.focus();
 });
-app.append(
+const views = { list: "Opportunities", board: "Application board" };
+const view = select(views, "list");
+view.setAttribute("aria-label", "Workspace view");
+const listView = el("section"),
+  workspace = el("section");
+app.append(label("Workspace view", view), workspace, listView);
+view.onchange = async () => {
+  paint();
+  await chrome.storage.local.set({ workspaceView: view.value });
+};
+listView.append(
   label("Search opportunities", search),
   filters,
   group(count, reset, exportButton),
@@ -251,7 +262,7 @@ function editTracking(job: Opportunity, field: "notes" | "followUp") {
   document.body.append(dialog);
   dialog.showModal();
 }
-app.append(
+listView.append(
   action("Clear opportunities", async () => {
     if (
       jobs.length &&
@@ -270,6 +281,19 @@ function link(text: string, url: string) {
   return a;
 }
 function paint() {
+  const pipeline = view.value === "board";
+  app.classList.toggle("wide", pipeline);
+  listView.hidden = pipeline;
+  workspace.hidden = !pipeline;
+  if (pipeline) {
+    const scroll = workspace.firstElementChild?.scrollLeft ?? 0;
+    const lanes = board(ranked, edit, editTracking);
+    workspace.replaceChildren(lanes);
+    lanes.scrollLeft = scroll;
+    clearTimeout(dayTimer);
+    dayTimer = window.setTimeout(paint, 60000);
+    return;
+  }
   const now = new Date();
   const today = localDay(now);
   let nextChange = nextMidnight(now).getTime();
@@ -455,7 +479,7 @@ function paint() {
       breakdown,
       group(
         action("Application details", () =>
-          applicationDetails(j, edit, editTracking),
+          applicationDetails(j, edit, editTracking, rank),
         ),
         action(j.notes ? "Edit notes" : "Add notes", () =>
           editTracking(j, "notes"),
@@ -587,9 +611,17 @@ chrome.runtime.onMessage.addListener((m, sender) => {
 async function start() {
   notice("Checking saved opportunities…");
   try {
-    preset.value = presetName(
-      (await chrome.storage.local.get("rankingPreset")).rankingPreset,
-    );
+    const prefs = await chrome.storage.local.get([
+      "rankingPreset",
+      "workspaceView",
+    ]);
+    preset.value = presetName(prefs.rankingPreset);
+    if (
+      !location.hash &&
+      typeof prefs.workspaceView === "string" &&
+      Object.hasOwn(views, prefs.workspaceView)
+    )
+      view.value = prefs.workspaceView;
     const result = await chrome.runtime.sendMessage({
       type: "refresh-opportunities",
     });

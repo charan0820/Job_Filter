@@ -15,6 +15,7 @@ export async function applicationDetails(
   job: Opportunity,
   edit: Edit,
   tracking: Tracking,
+  rank: number,
 ) {
   const dialog = el("dialog", undefined, "application-panel");
   dialog.setAttribute("aria-label", "Application details");
@@ -77,7 +78,17 @@ export async function applicationDetails(
     group(close, el("small", job.status)),
     el("h2", titleOf(job)),
     el("p", job.corrections.employer ?? job.capture.values.employer),
-    el("strong", verdictLabels[r.verdict]),
+    el("strong", verdictLabels[r.verdict] + " · Rank " + rank),
+    el(
+      "p",
+      [
+        job.corrections.location ?? job.capture.values.location,
+        job.corrections.workMode ?? job.capture.values.workMode,
+        job.corrections.compensation ?? job.capture.values.compensation,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ),
     safetyPanel(r.safety, true),
     group(
       review,

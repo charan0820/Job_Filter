@@ -431,3 +431,79 @@ dialog::backdrop {
     flex-basis: 100%;
   }
 }
+main.wide {
+  max-width: 110rem;
+  padding-inline: clamp(0.7rem, 2vw, 2rem);
+}
+.pipeline {
+  display: flex;
+  gap: 1rem;
+  overflow: auto;
+  max-height: 75dvh;
+  padding-bottom: 1rem;
+  scroll-snap-type: x proximity;
+}
+.pipeline section {
+  flex: 0 0 min(18rem, 85vw);
+  background: #edf2f2;
+  padding: 0 0.65rem 0.65rem;
+  border-radius: 0.6rem;
+  scroll-snap-align: start;
+  min-height: 18rem;
+}
+.pipeline section.drop {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.pipeline h2 {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  background: #edf2f2;
+  font-size: 1rem;
+  padding: 1rem 0.35rem;
+  color: #214954;
+}
+.pipeline article {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 0.8rem;
+  border-radius: 0.45rem;
+  margin-bottom: 0.6rem;
+  cursor: grab;
+}
+.pipeline .card-title {
+  display: block;
+  color: var(--accent);
+  font-weight: 650;
+  text-align: left;
+  border: none;
+  padding: 0.25rem 0;
+}
+.pipeline select {
+  width: 100%;
+  margin-top: 0.7rem;
+}
+.pipeline small {
+  display: block;
+}
+.pipeline p {
+  margin: 0.4rem 0;
+  font-size: 0.91rem;
+}
+.next-step {
+  font-weight: 600;
+  color: var(--accent);
+}
+dialog.application-panel {
+  width: min(42rem, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+}
+.application-panel h4 {
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+}
+.application-panel p {
+  white-space: pre-line;
+}
