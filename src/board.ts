@@ -6,7 +6,12 @@ import { verdictLabels } from "./ranking";
 import { applicationWindow } from "./core/timing";
 import type { RankedJobs } from "./rank-presets";
 
-export function board(entries: RankedJobs, edit: Edit, tracking: Tracking) {
+export function board(
+  entries: RankedJobs,
+  edit: Edit,
+  tracking: Tracking,
+  rounds: import("./interviews").Interview[],
+) {
   const root = el("div", undefined, "pipeline");
   const columns = new Map<string, HTMLElement>();
   let dragged: Opportunity | undefined;
@@ -26,6 +31,10 @@ export function board(entries: RankedJobs, edit: Edit, tracking: Tracking) {
     }
   }
   const now = Date.now();
+  const schedule = new Map<string, number>();
+  for (const r of rounds)
+    if (r.outcome === "Scheduled" && r.at + r.minutes * 60000 > now)
+      schedule.set(r.jobId, Math.min(r.at, schedule.get(r.jobId) ?? Infinity));
   const items = [...entries.values()]
     .filter(({ job }) => job.status !== "Discovered")
     .map((entry) => {
@@ -45,11 +54,14 @@ export function board(entries: RankedJobs, edit: Edit, tracking: Tracking) {
               deadline.includes("T") ? deadline : deadline + "T23:59:59",
             )
           : Infinity;
-      const at = Math.min(due, cutoff);
+      const interview = schedule.get(j.id) ?? Infinity;
+      const at = Math.min(due, cutoff, interview);
       const next = Number.isFinite(at)
-        ? due === at
-          ? "Follow up · " + j.followUp
-          : "Apply by " + deadline
+        ? interview === at
+          ? "Interview · " + new Date(at).toLocaleString()
+          : due === at
+            ? "Follow up · " + j.followUp
+            : "Apply by " + deadline
         : "";
       return { ...entry, at, next };
     })

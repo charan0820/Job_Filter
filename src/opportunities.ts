@@ -2,6 +2,9 @@ import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
 import { applicationDetails } from "./application-ui";
 import { board } from "./board";
+import { interviews } from "./application-store";
+import type { Interview } from "./interviews";
+let rounds: Interview[] = [];
 import { comparisonControls } from "./comparison-ui";
 import { externalLink, safetyPanel } from "./safety-ui";
 import {
@@ -287,7 +290,7 @@ function paint() {
   workspace.hidden = !pipeline;
   if (pipeline) {
     const scroll = workspace.firstElementChild?.scrollLeft ?? 0;
-    const lanes = board(ranked, edit, editTracking);
+    const lanes = board(ranked, edit, editTracking, rounds);
     workspace.replaceChildren(lanes);
     lanes.scrollLeft = scroll;
     clearTimeout(dayTimer);
@@ -588,11 +591,13 @@ let revision = 0;
 async function load() {
   const id = ++revision;
   try {
-    const [records, profile] = await Promise.all([
+    const [records, profile, appointments] = await Promise.all([
       allJobs(),
       loadProfile().catch(() => undefined),
+      interviews(),
     ]);
     if (id !== revision) return;
+    rounds = appointments;
     currency = profile?.minimumPay?.currency ?? "INR";
     jobs = records.filter((j) => j.evaluation);
     duplicates = possibleDuplicates(jobs);

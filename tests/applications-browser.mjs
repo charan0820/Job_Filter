@@ -80,6 +80,28 @@ try {
   await page.getByText(/Interviewing → Offer received/).waitFor();
   await button("Close details").click();
   console.log("PASS stage menu, drag and drop, board persistence");
+  await button("Design Engineer").click();
+  await button("Add interview").click();
+  await field("Date and time").fill("2035-06-01T12:00");
+  await field("Move application to Interviewing").check();
+  await field("Preparation notes").fill("private prep");
+  await button("Save round").click();
+  await text("Interviewing · 1").waitFor();
+  await button("Design Engineer").click();
+  await text("Round 1 · Scheduled").click();
+  await button("Edit round").click();
+  await page.locator("form select").last().selectOption("Passed");
+  await button("Save round").click();
+  await page.locator(".application-panel").first().waitFor({ state: "hidden" });
+  await button("Design Engineer").click();
+  await text("Round 1 · Passed").waitFor();
+  await button("Add interview").click();
+  await field("Date and time").fill("2035-06-05T12:00");
+  await button("Save round").click();
+  await page.locator(".application-panel").first().waitFor({ state: "hidden" });
+  console.log(
+    "PASS interview outcomes, multiple rounds and explicit stage movement",
+  );
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

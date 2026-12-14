@@ -2,6 +2,8 @@ import { el, action, group, label, notice } from "./ui";
 import { titleOf } from "./comparison";
 import { historyFor, type Opportunity } from "./opportunity-store";
 import { localDay } from "./follow-up";
+import { interviews } from "./application-store";
+import { interviewSection } from "./interview-ui";
 import { verdictLabels } from "./ranking";
 import { externalLink, safetyPanel } from "./safety-ui";
 export type Edit = (
@@ -100,6 +102,7 @@ export async function applicationDetails(
     label("Application date", date),
     save,
     error,
+    interviewSection(job, await interviews(job.id), edit, dialog),
     el("h3", "Private notes"),
     el("p", job.notes || "No notes yet."),
     group(

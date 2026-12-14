@@ -21,6 +21,7 @@ import {
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { boardLinks } from "./core/safety-links";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
+import { saveRound } from "./application-store";
 import { transition, setApplicationDate, checkRevision } from "./application";
 import { localDay, nextMidnight, validDate } from "./follow-up";
 import { isInternship } from "./listing-matches";
@@ -623,6 +624,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     serial(async () => {
       if (msg.action === "clear") {
         await clearJobs();
+      } else if (msg.action === "round" && typeof msg.id === "string") {
+        await saveRound(msg.id, msg.value, msg.original);
       } else {
         if (typeof msg.id !== "string") throw Error("Missing opportunity.");
         const check =
