@@ -18,6 +18,35 @@
 body {
   margin: 0;
 }
+.safety details {
+  padding: 0.65rem 0.8rem;
+  margin: 0.5rem 0;
+  background: #fff6df;
+  color: #684306;
+}
+.safety .urgent {
+  background: #fff0ed;
+  color: #8e231c;
+}
+.safety summary {
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.safety blockquote {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+dialog {
+  max-width: min(26rem, 90vw);
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: rgb(23 35 42 / 45%);
+}
 main,
 #notice {
   max-width: 54rem;
@@ -231,8 +260,15 @@ blockquote p {
   font-size: 0.9rem;
   font-weight: 600;
 }
-.import-text { white-space: pre-wrap; }
-#app fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.import-text {
+  white-space: pre-wrap;
+}
+#app fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
 .opportunity-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));

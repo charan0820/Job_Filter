@@ -19,6 +19,7 @@ import {
   statuses,
 } from "./opportunity-store";
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
+import { boardLinks } from "./core/safety-links";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
 import { localDay, nextMidnight, validDate } from "./follow-up";
 import { isInternship } from "./listing-matches";
@@ -241,12 +242,13 @@ async function configure() {
 }
 async function clearBrowse(tabId: number) {
   if (
-    !["Fit", "Check", "Miss", "Setup", "…"].includes(
+    !["Risk", "Fit", "Check", "Miss", "Setup", "…"].includes(
       await chrome.action.getBadgeText({ tabId }),
     )
   )
     return;
   await chrome.action.setBadgeText({ tabId });
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: "#14586b" });
   await chrome.action.setTitle({
     tabId,
     title: await chrome.action.getTitle({}),
@@ -366,18 +368,24 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       )
         return { ok: false };
       const verdict = msg.text
-        ? await browseVerdict(msg.text)
+        ? await browseVerdict(msg.text, boardLinks(msg.links))
         : {
             badge: "…",
+            safety: [],
             postingTitle: undefined,
             title: "Job Lens · Waiting for a supported job description",
           };
       if ((await chrome.tabs.get(tabId)).url !== msg.page) return { ok: false };
       await chrome.action.setTitle({ tabId, title: verdict.title });
+      await chrome.action.setBadgeBackgroundColor({
+        tabId,
+        color: verdict.badge === "Risk" ? "#a32222" : "#14586b",
+      });
       await chrome.action.setBadgeText({ tabId, text: verdict.badge });
       return {
         ok: true,
         title: verdict.title,
+        safety: verdict.safety,
         postingTitle: verdict.postingTitle,
       };
     }).then(reply, () => reply({ ok: false }));
@@ -500,6 +508,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         if (!postingUrl)
           throw Error("Open the individual posting to save its original link.");
         capture = captureBoardText(snapshot.text);
+        capture.links = boardLinks(snapshot.links);
         corrections = {};
       }
       if (
@@ -565,6 +574,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
             if (
               saveCurrent &&
               old.capture.source === "page_card" &&
+              JSON.stringify(old.capture.links ?? []) !==
+                JSON.stringify(capture.links)
+            ) {
+              old.capture.links = capture.links;
+              old.updated = Date.now();
+              old.profileKey = undefined;
+              enriched = true;
+            }
+            if (
+              saveCurrent &&
+              old.capture.source === "page_card" &&
               !old.capture.values.employment &&
               capture.values.employment
             ) {
@@ -580,7 +600,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
               enriched = true;
               return screen(old);
             }
-            return old;
+            return enriched ? screen(old) : old;
           }
           const job = merge(
             undefined,

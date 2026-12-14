@@ -17,6 +17,7 @@ import { capture } from "./capture";
 import { manual } from "./extraction";
 import { applicationWindow } from "./core/timing";
 import { evaluate } from "./core/evaluate";
+import { safetyPanel } from "./safety-ui";
 import {
   fields,
   MAX_TEXT,
@@ -34,6 +35,7 @@ let corrections: Partial<Record<Field, string>> = {};
 let warnings: string[] = [];
 let opportunityId: string | undefined;
 let postingUrl = "";
+let applyUrl = "";
 function offerSave(raw: RawListingCapture) {
   if (opportunityId || raw.source === "sample") return;
   const section = el("section", undefined, "setting");
@@ -151,6 +153,7 @@ function paste(message = "", draft = { text: "", title: "", employer: "" }) {
   if (opportunityId) history.replaceState(null, "", location.pathname);
   opportunityId = undefined;
   postingUrl = "";
+  applyUrl = "";
   screen(
     "Paste a listing",
     "Paste the listing. If the title or employer appears separately on the job page, you can enter it here.",
@@ -402,7 +405,12 @@ function showDeadline(capture: RawListingCapture) {
 }
 function results() {
   if (!listing) return paste();
-  const r = evaluate(profile ?? emptyProfile(), { ...listing, corrections });
+  const r = evaluate(profile ?? emptyProfile(), {
+    ...listing,
+    corrections,
+    url: postingUrl,
+    apply: applyUrl,
+  });
   const onlyEmployerPreference =
     !r.hardFilters.length &&
     r.preferences.some((x) => profile?.modes[x.filter] === "required");
@@ -426,6 +434,7 @@ function results() {
   );
   showDeadline(listing);
   app.append(
+    safetyPanel(r.safety),
     el("h2", "Mandatory requirements"),
     el(
       "p",
@@ -526,6 +535,8 @@ async function start() {
       );
       if (!record) throw Error("This opportunity is no longer saved.");
       opportunityId = record.id;
+      postingUrl = record.url;
+      applyUrl = record.apply ?? "";
       savedEdits = { ...record.corrections };
       begin(record.capture, { ...record.corrections });
     } catch (e) {

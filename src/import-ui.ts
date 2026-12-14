@@ -5,6 +5,7 @@ import type { CandidateProfile } from "./core/model";
 import { evaluate } from "./core/evaluate";
 import { applicationWindow } from "./core/timing";
 import { verdictLabels } from "./ranking";
+import { safetyPanel } from "./safety-ui";
 
 export async function importScreen(profile: CandidateProfile, tabId: number) {
   screen(
@@ -69,7 +70,7 @@ export async function importScreen(profile: CandidateProfile, tabId: number) {
     invalidate();
     const listings = splitListings(input.value);
     const choices = listings.map(({ capture, url }, index) => {
-      const result = evaluate(profile, { ...capture, corrections: {} });
+      const result = evaluate(profile, { ...capture, url, corrections: {} });
       const box = el("input");
       box.type = "checkbox";
       const row = el("section", undefined, "result-row");
@@ -85,6 +86,7 @@ export async function importScreen(profile: CandidateProfile, tabId: number) {
       row.append(
         label(name, box),
         el("strong", verdictLabels[result.verdict]),
+        safetyPanel(result.safety, true),
         ...(windowInfo.message
           ? [
               el(

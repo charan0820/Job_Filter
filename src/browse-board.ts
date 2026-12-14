@@ -78,11 +78,15 @@ export function captureBoardText(text: string) {
   }
   return capture;
 }
-export async function browseVerdict(text: string) {
+export async function browseVerdict(
+  text: string,
+  links: import("./core/safety-links").LinkHint[],
+) {
   const profile = (await loadProfile()) ?? emptyProfile();
   const capture = captureBoardText(text);
   const result = evaluate(profile, {
     ...capture,
+    links,
     corrections: {},
   });
   const reason =
@@ -90,14 +94,24 @@ export async function browseVerdict(text: string) {
     result.hardFilters.find((r) => r.status === "unknown");
   return {
     postingTitle: capture.values.title,
-    badge: {
-      meets_requirements: "Fit",
-      needs_verification: "Check",
-      incompatible: "Miss",
-      no_requirements_configured: "Setup",
-    }[result.verdict],
+    safety: result.safety,
+    badge:
+      result.safety[0]?.severity === "urgent"
+        ? "Risk"
+        : {
+            meets_requirements: "Fit",
+            needs_verification: "Check",
+            incompatible: "Miss",
+            no_requirements_configured: "Setup",
+          }[result.verdict],
     title:
       "Job Lens · " +
+      (result.safety[0]
+        ? (result.safety[0].severity === "urgent" ? "Urgent" : "Caution") +
+          " · " +
+          result.safety[0].explanation +
+          " · "
+        : "") +
       verdictLabels[result.verdict] +
       (reason ? " — " + reason.explanation : ""),
   };

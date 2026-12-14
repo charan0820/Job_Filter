@@ -1,6 +1,6 @@
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
-import { externalLink } from "./safety-ui";
+import { externalLink, safetyPanel } from "./safety-ui";
 import {
   isInternship,
   possibleDuplicates,
@@ -33,6 +33,15 @@ search.type = "search";
 search.placeholder = "Job title, employer, location or website";
 const statusOptions = Object.fromEntries(statuses.map((s) => [s, s]));
 const verdict = select({ all: "All verdicts", ...verdictLabels }, "all");
+const safety = select(
+  {
+    all: "All safety levels",
+    urgent: "Urgent",
+    caution: "Caution",
+    none: "No findings",
+  },
+  "all",
+);
 const progress = select({ all: "All stages", ...statusOptions }, "all");
 const roleType = select(
   { all: "All roles", intern: "Internships only" },
@@ -78,6 +87,7 @@ const rows = el("section");
 const filters = el("div", undefined, "opportunity-filters");
 for (const [name, control] of [
   ["Eligibility", verdict],
+  ["Job safety", safety],
   ["Application stage", progress],
   ["Role type", roleType],
   ["Related listings", repeats],
@@ -107,6 +117,7 @@ count.setAttribute("aria-live", "polite");
 const reset = action("Reset filters", () => {
   search.value = "";
   verdict.value =
+    safety.value =
     progress.value =
     availability.value =
     due.value =
@@ -254,12 +265,17 @@ function paint() {
   const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   reset.hidden =
     !terms.length &&
-    [verdict, progress, availability, due, roleType, repeats].every(
+    [verdict, safety, progress, availability, due, roleType, repeats].every(
       (control) => control.value === "all",
     );
   for (const j of list) {
     const r = j.evaluation;
-    if (!r) continue;
+    if (!r?.safety) continue;
+    if (
+      safety.value !== "all" &&
+      safety.value !== (r.safety[0]?.severity ?? "none")
+    )
+      continue;
     if (verdict.value !== "all" && verdict.value !== r.verdict) continue;
     if (progress.value !== "all" && progress.value !== j.status) continue;
     const matches = duplicates.get(j.id);
@@ -304,6 +320,7 @@ function paint() {
       el("strong", verdictLabels[r.verdict]),
     );
     row.append(head, el("p", metadata));
+    if (r.safety.length) row.append(safetyPanel(r.safety, true));
     if (repost) {
       const related = details(
         "Possible repost",

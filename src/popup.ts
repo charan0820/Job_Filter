@@ -16,6 +16,7 @@ import {
   leverPermission,
 } from "./lever-source";
 import { loadProfile } from "./profile";
+import { safetyPanel } from "./safety-ui";
 import { browseBoard, screenedPostingUrl } from "./browse-board";
 import { pilotPage, pilotPermission } from "./discovery";
 import { localDay } from "./follow-up";
@@ -141,16 +142,18 @@ async function start() {
     );
     app.prepend(toggle, status);
     if (on && tab.url) {
-      let shown = false;
+      const match = el("div");
+      toggle.before(match);
       const showMatch = async () => {
         const snapshot = await chrome.tabs
           .sendMessage(tab.id!, { type: "current-match" }, { frameId: 0 })
           .catch(() => null);
-        if (shown || !snapshot || snapshot.page !== tab.url) return;
-        shown = true;
+        match.replaceChildren();
+        if (!snapshot || snapshot.page !== tab.url) return;
         status.textContent = snapshot.title;
         if (snapshot.postingTitle)
-          toggle.before(el("strong", snapshot.postingTitle));
+          match.append(el("strong", snapshot.postingTitle));
+        match.append(safetyPanel(snapshot.safety ?? [], true));
         if (screenedPostingUrl(snapshot.page)) {
           const save = action(
             "Save current match",
@@ -164,7 +167,7 @@ async function start() {
                 throw Error(result?.error ?? "Could not save this match.");
               notice(
                 result.enriched
-                  ? "Updated employment type in Opportunities."
+                  ? "Updated posting details in Opportunities."
                   : result.existing
                     ? "Already saved in Opportunities."
                     : "Saved to Opportunities.",
@@ -172,15 +175,14 @@ async function start() {
             },
             true,
           );
-          toggle.before(save);
+          match.append(save);
         } else
-          toggle.before(
+          match.append(
             el("small", "Open the individual posting to save this match."),
           );
       };
       chrome.runtime.onMessage.addListener((msg, sender) => {
         if (
-          !shown &&
           msg?.type === "current-match-ready" &&
           sender.tab?.id === tab.id &&
           sender.frameId === 0 &&
