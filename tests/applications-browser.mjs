@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { resolve } from "node:path";
+const browser = await chromium.launchPersistentContext("", {
+  channel: "chromium",
+  headless: true,
+  args: ["--enable-unsafe-extension-debugging"],
+  ignoreDefaultArgs: ["--disable-extensions"],
+});
+try {
+  browser.setDefaultTimeout(6000);
+  const cdp = await browser.browser().newBrowserCDPSession();
+  const { id } = await cdp.send("Extensions.loadUnpacked", {
+    path: resolve("dist"),
+  });
+  const root = "chrome-extension://" + id + "/";
+  const page = browser.pages()[0];
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(root + "review.html#paste");
+  const saved = await page.evaluate(async () => {
+    const values = {
+      title: "Design Engineer",
+      employer: "Sample",
+      description: "Work on product design.",
+    };
+    const source = "manual_text";
+    return chrome.runtime.sendMessage({
+      type: "save-listing",
+      capture: {
+        values,
+        source,
+        evidence: Object.entries(values).map(([field, excerpt]) => ({
+          field,
+          source,
+          path: field,
+          excerpt,
+        })),
+      },
+      corrections: {},
+      url: "https://example.org/job",
+    });
+  });
+  assert.ok(saved.ok, JSON.stringify(saved));
+  await page.goto(root + "opportunities.html");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const field = (name) => page.getByLabel(name, { exact: true });
+  const text = (name) => page.getByText(name, { exact: true });
+  await text("Track application").click();
+  await page
+    .locator("article")
+    .getByLabel("Application status")
+    .selectOption("Applied");
+  await page
+    .locator("article")
+    .getByText(/Rank .*Applied/)
+    .waitFor();
+  await button("Application details").click();
+  await page.getByText(/Saved → Applied/).waitFor();
+  await field("Application date").fill("2023-02-12");
+  await button("Save application date").click();
+  await page.reload();
+  await button("Application details").click();
+  assert.equal(await field("Application date").inputValue(), "2023-02-12");
+  await button("Close details").click();
+  console.log(
+    "PASS saved transition, application date and timeline after reload",
+  );
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

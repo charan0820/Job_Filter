@@ -21,6 +21,7 @@ import {
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { boardLinks } from "./core/safety-links";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
+import { transition, setApplicationDate, checkRevision } from "./application";
 import { localDay, nextMidnight, validDate } from "./follow-up";
 import { isInternship } from "./listing-matches";
 import {
@@ -659,7 +660,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
             case "status":
               if (!statuses.includes(msg.value))
                 throw Error("Unknown application status.");
-              job.status = msg.value;
+              if (msg.original !== undefined && msg.original !== job.status)
+                throw Error("The stage changed. Refresh and try again.");
+              transition(job, msg.value);
+              break;
+            case "appliedOn":
+              checkRevision(job, msg.original);
+              setApplicationDate(job, msg.value);
               break;
             case "closed":
               if (typeof msg.value !== "boolean")

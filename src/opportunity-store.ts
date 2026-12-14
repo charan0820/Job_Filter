@@ -1,4 +1,5 @@
 import type { Observation } from "./discovery";
+import { changes, type Activity } from "./application";
 import { applicationWindow } from "./core/timing";
 import { fields, type Field, type EvaluationResult } from "./core/model";
 export const statuses = [
@@ -7,10 +8,16 @@ export const statuses = [
   "Considering",
   "Applied",
   "Interviewing",
-  "Rejected",
   "Offer received",
+  "Accepted",
+  "Rejected",
+  "Withdrawn",
 ] as const;
 export interface Opportunity extends Observation {
+  revision?: number;
+  stageSince?: number;
+  appliedOn?: string;
+  archivedAt?: number;
   notes?: string;
   followUp?: string;
   firstSeen: number;
@@ -25,9 +32,9 @@ export interface Opportunity extends Observation {
   evaluation?: EvaluationResult;
 }
 let database: Promise<IDBDatabase> | undefined;
-function open() {
+export function openStore() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("job-lens-opportunities", 3);
+    const req = indexedDB.open("job-lens-opportunities", 4);
     req.onupgradeneeded = () => {
       const store = req.result.objectStoreNames.contains("jobs")
         ? req.transaction!.objectStore("jobs")
@@ -35,7 +42,13 @@ function open() {
       if (!store.indexNames.contains("url")) store.createIndex("url", "url");
       if (!store.indexNames.contains("sourceKey"))
         store.createIndex("sourceKey", "sourceKey", { unique: true });
-      store.createIndex("followUp", "followUp");
+      if (!store.indexNames.contains("followUp"))
+        store.createIndex("followUp", "followUp");
+      for (const name of ["activity", "interviews", "deliveries"]) {
+        const child = req.result.createObjectStore(name, { keyPath: "id" });
+        child.createIndex("jobId", "jobId");
+        if (name !== "deliveries") child.createIndex("at", "at");
+      }
     };
     req.onsuccess = () => {
       req.result.onversionchange = () => {
@@ -50,8 +63,82 @@ function open() {
     };
   }));
 }
+export const stores = ["jobs", "activity", "interviews", "deliveries"];
+export function request<T>(r: IDBRequest<T>) {
+  return new Promise<T>((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+export async function transaction<T>(
+  fn: (tx: IDBTransaction) => Promise<T>,
+  mode: IDBTransactionMode = "readwrite",
+) {
+  const db = await openStore();
+  const tx = db.transaction(stores, mode);
+  const done = new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? Error("Changes were cancelled."));
+  });
+  try {
+    const result = await fn(tx);
+    await done;
+    return result;
+  } catch (e) {
+    try {
+      tx.abort();
+    } catch {
+      /* already closed */
+    }
+    await done.catch(() => {});
+    throw e;
+  }
+}
+export function historyFor(id: string): Promise<Activity[]> {
+  return transaction(
+    (tx) => request(tx.objectStore("activity").index("jobId").getAll(id)),
+    "readonly",
+  );
+}
+export function record(
+  tx: IDBTransaction,
+  jobId: string,
+  message: string,
+  at = Date.now(),
+) {
+  tx.objectStore("activity").add({
+    id: crypto.randomUUID(),
+    jobId,
+    message,
+    at,
+  });
+}
+export function saveChange(
+  tx: IDBTransaction,
+  old: Opportunity | undefined,
+  job: Opportunity,
+  events: string[] = [],
+) {
+  const messages = [...changes(old, job), ...events];
+  if (messages.length) {
+    job.revision = (old?.revision ?? 0) + 1;
+    job.updated = Date.now();
+    for (const message of messages) record(tx, job.id, message);
+  }
+  tx.objectStore("jobs").put(job);
+}
+export function removeRecord(tx: IDBTransaction, id: string) {
+  tx.objectStore("jobs").delete(id);
+  for (const name of stores.slice(1)) {
+    const children = tx.objectStore(name);
+    const keys = children.index("jobId").getAllKeys(id);
+    keys.onsuccess = () => {
+      for (const key of keys.result) children.delete(key);
+    };
+  }
+}
 export async function followUpCounts(today: string) {
-  const db = await open();
+  const db = await openStore();
   const tx = db.transaction("jobs");
   const dates = tx.objectStore("jobs").index("followUp");
   const overdue = dates.count(IDBKeyRange.upperBound(today, true));
@@ -63,7 +150,7 @@ export async function followUpCounts(today: string) {
   });
 }
 export async function allJobs(): Promise<Opportunity[]> {
-  const db = await open();
+  const db = await openStore();
   return new Promise((resolve, reject) => {
     const r = db.transaction("jobs").objectStore("jobs").getAll();
     r.onsuccess = () => resolve(r.result);
@@ -71,7 +158,7 @@ export async function allJobs(): Promise<Opportunity[]> {
   });
 }
 export async function getJob(id: string): Promise<Opportunity | undefined> {
-  const db = await open();
+  const db = await openStore();
   return new Promise((resolve, reject) => {
     const r = db.transaction("jobs").objectStore("jobs").get(id);
     r.onsuccess = () => resolve(r.result);
@@ -83,16 +170,17 @@ export async function mutate(
   change: (old: Opportunity | undefined) => Opportunity | undefined,
   url?: string,
 ) {
-  const db = await open();
+  const db = await openStore();
   return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("jobs", "readwrite"),
+    const tx = db.transaction(stores, "readwrite"),
       store = tx.objectStore("jobs");
     let error: unknown;
     function apply(old?: Opportunity) {
       try {
+        const before = old && { ...old, corrections: { ...old.corrections } };
         const next = change(old);
-        if (next) store.put(next);
-        else store.delete(id);
+        if (next) saveChange(tx, before, next);
+        else removeRecord(tx, id);
       } catch (e) {
         error = e;
         tx.abort();
@@ -129,10 +217,10 @@ export async function mutate(
   });
 }
 export async function clearJobs() {
-  const db = await open();
+  const db = await openStore();
   await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("jobs", "readwrite");
-    tx.objectStore("jobs").clear();
+    const tx = db.transaction(stores, "readwrite");
+    for (const name of stores) tx.objectStore(name).clear();
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
   });
@@ -146,6 +234,7 @@ export function merge(
     return {
       ...item,
       firstSeen: now,
+      stageSince: now,
       lastSeen: now,
       updated: now,
       status: "Discovered",

@@ -1,5 +1,6 @@
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
+import { applicationDetails } from "./application-ui";
 import { comparisonControls } from "./comparison-ui";
 import { externalLink, safetyPanel } from "./safety-ui";
 import {
@@ -176,7 +177,7 @@ async function edit(
   command: string,
   id?: string,
   value?: unknown,
-  original?: string,
+  original?: unknown,
 ) {
   const result = await chrome.runtime.sendMessage({
     type: "edit-opportunity",
@@ -453,6 +454,9 @@ function paint() {
     row.append(
       breakdown,
       group(
+        action("Application details", () =>
+          applicationDetails(j, edit, editTracking),
+        ),
         action(j.notes ? "Edit notes" : "Add notes", () =>
           editTracking(j, "notes"),
         ),
@@ -483,7 +487,7 @@ function paint() {
     status.onchange = async () => {
       status.disabled = true;
       try {
-        await edit("status", j.id, status.value);
+        await edit("status", j.id, status.value, j.status);
       } catch (e) {
         status.value = j.status;
         notice(String(e));
