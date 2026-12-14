@@ -462,6 +462,42 @@ try {
     "future",
   );
   await page.getByLabel("Work authorization priority").selectOption("ignored");
+  await page.getByLabel("Certifications priority").selectOption("required");
+  await page.getByLabel("Certifications (comma-separated)").fill("PMP");
+  await page.getByLabel("This lists all my current certifications").check();
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.getByText("Profile saved on this device.").waitFor();
+  await page.reload();
+  await page
+    .getByLabel("Listing text")
+    .fill("Required certification: PMP\nCCNA certification preferred.");
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page
+    .getByRole("heading", { name: "Meets requirements", exact: true })
+    .waitFor();
+  const credentialRow = page
+    .locator(".result-row")
+    .filter({ hasText: "preferred · CERTIFICATIONS_FAIL" });
+  await credentialRow.getByText("View evidence").click();
+  await credentialRow
+    .getByText("CCNA certification preferred.", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Review another listing" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Certifications (comma-separated)").fill("CCNA");
+  assert.equal(
+    await page
+      .getByLabel("This lists all my current certifications")
+      .isChecked(),
+    false,
+  );
+  await page.getByLabel("Certifications priority").selectOption("ignored");
+  console.log(
+    "PASS certification persistence, preferred evidence and confirmation reset",
+  );
   console.log(
     "PASS work authorization persistence, future sponsorship exclusion and evidence",
   );

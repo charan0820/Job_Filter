@@ -297,6 +297,25 @@ export function profileForm(
             .filter(Boolean);
         };
         section.append(label(names[key] + " (comma-separated)", input));
+        if (key === "certifications") {
+          input.placeholder = "PMP, CCNA, AWS Certified Cloud Practitioner";
+          const complete = el("input");
+          complete.type = "checkbox";
+          complete.checked = p.certificationsComplete;
+          complete.onchange = () => {
+            p.certificationsComplete = complete.checked;
+          };
+          input.addEventListener("input", () => {
+            complete.checked = p.certificationsComplete = false;
+          });
+          section.append(
+            label("This lists all my current certifications", complete),
+            el(
+              "small",
+              "Check this box with an empty list if you hold none. Missing credentials need verification until you confirm the list is complete.",
+            ),
+          );
+        }
         if (key === "degree")
           section.append(
             el(

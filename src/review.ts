@@ -363,6 +363,8 @@ function resultRow(r: FilterResult) {
   return row;
 }
 const questions: Record<Filter, string> = {
+  certifications:
+    "Which certifications must be current when you apply, and are equivalents accepted?",
   authorization:
     "Which country’s work authorization is required, and can the employer sponsor a visa now or later?",
   duration: "How long is the internship and is its duration flexible?",

@@ -21,6 +21,7 @@ export function emptyProfile(): CandidateProfile {
       employment: "ignored",
       experience: "ignored",
       authorization: "ignored",
+      certifications: "ignored",
       degree: "ignored",
       graduationYear: "ignored",
       cgpa: "ignored",
@@ -38,6 +39,8 @@ export function emptyProfile(): CandidateProfile {
     employment: [],
     experienceYears: null,
     authorization: { country: "", status: "" },
+    certifications: [],
+    certificationsComplete: false,
     skillExperience: [],
     degree: [],
     graduationYear: null,
@@ -84,9 +87,14 @@ export function parseProfile(input: unknown): CandidateProfile {
     "workMode",
     "employment",
     "skills",
+    "certifications",
     "degree",
   ] as const) {
-    if (key === "degree" && input.degree === undefined) continue;
+    if (
+      (key === "degree" || key === "certifications") &&
+      input[key] === undefined
+    )
+      continue;
     const items = input[key];
     if (
       !Array.isArray(items) ||
@@ -243,6 +251,14 @@ export function parseProfile(input: unknown): CandidateProfile {
   }
   if (p.workMode.some((v) => !["remote", "hybrid", "on-site"].includes(v)))
     throw Error("Choose a supported work arrangement.");
+  if (input.certificationsComplete !== undefined) {
+    if (
+      typeof input.certificationsComplete !== "boolean" ||
+      input.certifications === undefined
+    )
+      throw Error("Check the certification list.");
+    p.certificationsComplete = input.certificationsComplete;
+  }
   const auth = input.authorization;
   if (auth !== undefined) {
     if (
@@ -260,7 +276,9 @@ export function parseProfile(input: unknown): CandidateProfile {
   }
   for (const key of filters) {
     if (
-      (key === "authorization" || eligibilityFilters.some((k) => k === key)) &&
+      (key === "authorization" ||
+        key === "certifications" ||
+        eligibilityFilters.some((k) => k === key)) &&
       input.modes[key] === undefined &&
       input[key] === undefined
     )
@@ -274,6 +292,10 @@ export function parseProfile(input: unknown): CandidateProfile {
         : input.modes[key];
     if (mode !== "ignored" && mode !== "required" && mode !== "preferred")
       throw Error("Choose a filter priority.");
+    if (key === "certifications" && p.certificationsComplete) {
+      p.modes.certifications = mode;
+      continue;
+    }
     if (key === "authorization") {
       if (
         mode !== "ignored" &&

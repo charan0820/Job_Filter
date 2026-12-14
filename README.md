@@ -100,6 +100,8 @@ In **Edit profile → Professional experience**, choose Mandatory or Preferred a
 
 In **Edit profile → Work authorization**, choose a priority, one country of work and when you need visa sponsorship. Changing the country clears the status. Job Lens checks explicit policy statements against your answer and shows the source text under **View evidence**. A missing policy, unclear country, conditional offer or conflicting statements need verification. Existing profiles default to Ignore.
 
+In **Edit profile → Certifications**, enter current credentials separated by commas. Confirm the list is complete to let a missing required credential fail the check. Confirm an empty list if you hold none. Editing the list clears confirmation. Job Lens recognizes exact names and a small set of aliases such as PMP and Project Management Professional. Employer preferences appear separately. Review the cited wording for equivalents, deadlines or unclear conditions.
+
 Under **Edit profile → Compensation**, select Mandatory or Preferred and **Minimum salary or stipend**. Choose INR, USD, EUR or GBP and enter a whole monthly or annual amount. Examples include `Stipend: ₹20,000/month` and `Salary: 6–8 LPA`. The matcher uses 12 months per year. A range crossing your threshold, an unspecified period or a different currency needs verification.
 
 ## Try Opportunities with the local careers pilot

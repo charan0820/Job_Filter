@@ -75,6 +75,7 @@ export const filters = [
   "employment",
   "experience",
   "authorization",
+  "certifications",
   ...eligibilityFilters,
 ] as const;
 export type Filter = (typeof filters)[number];
@@ -90,6 +91,8 @@ export interface CandidateProfile {
   employment: string[];
   experienceYears: number | null;
   authorization: { country: string; status: keyof typeof workStatuses | "" };
+  certifications: string[];
+  certificationsComplete: boolean;
   skillExperience: { skill: string; years: number }[];
   degree: string[];
   graduationYear: number | null;
