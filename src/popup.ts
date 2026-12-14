@@ -19,8 +19,7 @@ import { loadProfile } from "./profile";
 import { safetyPanel } from "./safety-ui";
 import { browseBoard, screenedPostingUrl } from "./browse-board";
 import { pilotPage, pilotPermission } from "./discovery";
-import { localDay } from "./follow-up";
-import { followUpCounts } from "./opportunity-store";
+import { dueCounts } from "./reminders";
 import { remotePage, remotePermission, remoteUrl } from "./remote-source";
 async function openDashboard(due = false) {
   await chrome.tabs.create({
@@ -32,7 +31,15 @@ async function openDashboard(due = false) {
 }
 async function showFollowUps(after: HTMLButtonElement) {
   try {
-    const counts = await followUpCounts(localDay());
+    const counts = await dueCounts();
+    after.after(
+      action(
+        counts.upcoming
+          ? "Upcoming · " + counts.upcoming + " alerts"
+          : "Upcoming",
+        () => open("upcoming"),
+      ),
+    );
     const labels = [];
     if (counts.overdue) labels.push(counts.overdue + " overdue");
     if (counts.today) labels.push(counts.today + " due today");
@@ -46,7 +53,11 @@ async function showFollowUps(after: HTMLButtonElement) {
 }
 const open = async (route: string) => {
   await chrome.tabs.create({
-    url: chrome.runtime.getURL("review.html#" + route),
+    url: chrome.runtime.getURL(
+      route === "upcoming"
+        ? "opportunities.html#upcoming"
+        : "review.html#" + route,
+    ),
   });
   window.close();
 };

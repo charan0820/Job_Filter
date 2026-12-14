@@ -102,6 +102,30 @@ try {
   console.log(
     "PASS interview outcomes, multiple rounds and explicit stage movement",
   );
+  await field("Workspace view").selectOption("upcoming");
+  await page.getByText(/Interview · Round 2/).waitFor();
+  assert.equal(await page.getByText(/Interview · Round 1/).count(), 0);
+  assert.ok(
+    await page.evaluate(
+      async () => !!(await chrome.alarms.get("job-lens-next")),
+    ),
+  );
+  await button("Reminder defaults").click();
+  await page
+    .getByRole("dialog")
+    .getByLabel("Interview", { exact: true })
+    .fill("mute");
+  await button("Save defaults").click();
+  await page.getByText(/· Muted/).waitFor();
+  assert.equal(
+    await page.evaluate(async () =>
+      chrome.permissions.contains({ permissions: ["notifications"] }),
+    ),
+    false,
+  );
+  console.log(
+    "PASS agenda, default alarm and muting without notifications permission",
+  );
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

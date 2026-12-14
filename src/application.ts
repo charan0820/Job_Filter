@@ -41,6 +41,8 @@ export function changes(old: Opportunity | undefined, job: Opportunity) {
     );
   if (old.notes !== job.notes)
     entries.push(job.notes ? "Notes updated" : "Notes cleared");
+  if (JSON.stringify(old.reminders) !== JSON.stringify(job.reminders))
+    entries.push("Reminder settings changed");
   if (old.manualClosed !== job.manualClosed)
     entries.push(job.manualClosed ? "Marked closed" : "Manual closure removed");
   if (old.archivedAt !== job.archivedAt)

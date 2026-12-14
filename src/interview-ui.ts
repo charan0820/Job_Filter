@@ -11,6 +11,7 @@ import {
 import type { Opportunity } from "./opportunity-store";
 import { externalLink } from "./safety-ui";
 import type { Edit } from "./application-ui";
+import { reminderInput, hint } from "./agenda-ui";
 
 export function interviewSection(
   j: Opportunity,
@@ -85,6 +86,8 @@ export function interviewSection(
       label("Post-interview notes", feedback),
     );
     const outcome = choose("Outcome", outcomes, r?.outcome);
+    const alerts = reminderInput("Interview reminders", r?.offsets);
+    form.append(alerts.node, el("small", hint));
     const move = el("input");
     move.type = "checkbox";
     if (!rounds.length && j.status !== "Interviewing")
@@ -109,7 +112,7 @@ export function interviewSection(
           prep: prep.value,
           feedback: feedback.value,
           outcome: outcome.value,
-          offsets: r?.offsets,
+          offsets: alerts.read(),
         };
         await edit(
           "round",

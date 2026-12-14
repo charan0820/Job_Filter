@@ -2,6 +2,7 @@ import { el, action, group, label, notice } from "./ui";
 import { titleOf } from "./comparison";
 import { historyFor, type Opportunity } from "./opportunity-store";
 import { localDay } from "./follow-up";
+import { jobReminders } from "./agenda-ui";
 import { interviews } from "./application-store";
 import { interviewSection } from "./interview-ui";
 import { verdictLabels } from "./ranking";
@@ -102,6 +103,7 @@ export async function applicationDetails(
     label("Application date", date),
     save,
     error,
+    jobReminders(job, edit, dialog),
     interviewSection(job, await interviews(job.id), edit, dialog),
     el("h3", "Private notes"),
     el("p", job.notes || "No notes yet."),

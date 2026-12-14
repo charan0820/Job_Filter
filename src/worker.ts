@@ -11,19 +11,13 @@ import {
   pilotPermission,
   observations,
 } from "./discovery";
-import {
-  clearJobs,
-  followUpCounts,
-  merge,
-  mutate,
-  statuses,
-} from "./opportunity-store";
+import { clearJobs, merge, mutate, statuses } from "./opportunity-store";
 import { fields, MAX_TEXT, plainRecord, type Field } from "./core/model";
 import { boardLinks } from "./core/safety-links";
 import { notifyDashboard, refresh, screener } from "./screen-opportunities";
 import { saveRound } from "./application-store";
 import { transition, setApplicationDate, checkRevision } from "./application";
-import { localDay, nextMidnight, validDate } from "./follow-up";
+import { nextMidnight, validDate } from "./follow-up";
 import { isInternship } from "./listing-matches";
 import {
   readRemote,
@@ -170,17 +164,19 @@ function serial<T>(work: () => Promise<T>) {
   return task;
 }
 const dayAlarm = "follow-up-midnight";
+import { dueCounts, scheduleReminders, alarm } from "./reminders";
+import { offsets } from "./interviews";
 async function updateBadge() {
   try {
-    const counts = await followUpCounts(localDay());
-    const total = counts.today + counts.overdue;
+    const counts = await dueCounts();
+    const total = counts.today + counts.overdue + counts.upcoming;
     await chrome.action.setBadgeBackgroundColor({ color: "#14586b" });
     await chrome.action.setBadgeText({
       text: total > 999 ? "999+" : total ? String(total) : "",
     });
     await chrome.action.setTitle({
       title: total
-        ? `Job Lens · ${counts.overdue} overdue · ${counts.today} due today`
+        ? `Job Lens · ${counts.overdue} overdue · ${counts.today} due today · ${counts.upcoming} upcoming alerts`
         : "Job Lens",
     });
   } catch {
@@ -188,6 +184,12 @@ async function updateBadge() {
     await chrome.action.setBadgeText({ text: "" });
     await chrome.action.setTitle({ title: "Job Lens" });
   }
+  await scheduleReminders().catch(() =>
+    notifyDashboard(
+      "progress",
+      "Check Upcoming. Desktop reminders could not be scheduled.",
+    ),
+  );
 }
 async function scheduleBadge() {
   await chrome.alarms.create(dayAlarm, {
@@ -205,6 +207,15 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     void serial(async () => {
       await scheduleBadge();
       await refresh();
+    });
+});
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === alarm) void serial(updateBadge);
+});
+chrome.notifications?.onClicked.addListener((id) => {
+  if (id === "job-lens-agenda")
+    void chrome.tabs.create({
+      url: chrome.runtime.getURL("opportunities.html#upcoming"),
     });
 });
 chrome.runtime.onStartup.addListener(() => void serial(scheduleBadge));
@@ -269,6 +280,8 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
     .catch(() => {});
 });
 chrome.permissions.onRemoved.addListener((p) => {
+  if (p.permissions?.includes("notifications"))
+    void chrome.storage.local.set({ desktopReminders: false });
   for (const origin of p.origins ?? []) {
     if (
       !browseBoard(origin.replace("*", "jobs/")) &&
@@ -315,6 +328,11 @@ chrome.runtime.onStartup.addListener(
     }),
 );
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (
+    area === "local" &&
+    (changes.desktopReminders || changes.reminderDefaults)
+  )
+    void serial(updateBadge);
   if (area === "local" && changes.profile)
     void chrome.tabs
       .query({ active: true })
@@ -615,7 +633,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         },
         url,
       );
-      if (!existing || enriched) notifyDashboard("updated");
+      if (!existing || enriched) {
+        notifyDashboard("updated");
+        await updateBadge();
+      }
       return { ok: true, id: storedId, existing, enriched };
     }).then(reply, (e) => reply({ error: String(e) }));
     return true;
@@ -633,6 +654,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         await mutate(msg.id, (job) => {
           if (!job) throw Error("This opportunity has been deleted.");
           switch (msg.action) {
+            case "reminders": {
+              checkRevision(job, msg.original);
+              const { deadline, followUp } = msg.value;
+              job.reminders = {
+                deadline:
+                  deadline === undefined ? undefined : offsets(deadline),
+                followUp:
+                  followUp === undefined ? undefined : offsets(followUp),
+              };
+              break;
+            }
             case "followUp": {
               const date = msg.value;
               if (typeof date !== "string" || (date && !validDate(date)))
@@ -709,8 +741,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           return job;
         });
       }
-      if (["followUp", "delete", "clear"].includes(msg.action))
-        await updateBadge();
+      if (msg.action !== "notes") await updateBadge();
       notifyDashboard("updated");
     }).then(
       () => reply({ ok: true }),

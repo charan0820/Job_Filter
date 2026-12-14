@@ -140,7 +140,16 @@ const showClosed = action("Include closed jobs", () => {
   paint();
   availability.focus();
 });
-const views = { list: "Opportunities", board: "Application board" };
+import { upcoming } from "./agenda-ui";
+import { reminderDefaults } from "./reminders";
+import { defaults } from "./agenda";
+let eventFilter = "all",
+  reminderPrefs = defaults;
+const views = {
+  list: "Opportunities",
+  board: "Application board",
+  upcoming: "Upcoming",
+};
 const view = select(views, "list");
 view.setAttribute("aria-label", "Workspace view");
 const listView = el("section"),
@@ -177,6 +186,7 @@ preset.onchange = async () => {
   }
 };
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.reminderDefaults) void load();
   if (area === "local" && changes.rankingPreset) {
     const name = presetName(changes.rankingPreset.newValue);
     if (preset.value !== name) {
@@ -286,8 +296,27 @@ function link(text: string, url: string) {
 function paint() {
   const pipeline = view.value === "board";
   app.classList.toggle("wide", pipeline);
-  listView.hidden = pipeline;
-  workspace.hidden = !pipeline;
+  listView.hidden = pipeline || view.value === "upcoming";
+  workspace.hidden = !listView.hidden;
+  if (view.value === "upcoming") {
+    workspace.replaceChildren(
+      upcoming(
+        ranked,
+        rounds,
+        edit,
+        editTracking,
+        reminderPrefs,
+        eventFilter,
+        (value) => {
+          eventFilter = value;
+          paint();
+        },
+      ),
+    );
+    clearTimeout(dayTimer);
+    dayTimer = window.setTimeout(paint, 60000);
+    return;
+  }
   if (pipeline) {
     const scroll = workspace.firstElementChild?.scrollLeft ?? 0;
     const lanes = board(ranked, edit, editTracking, rounds);
@@ -591,13 +620,15 @@ let revision = 0;
 async function load() {
   const id = ++revision;
   try {
-    const [records, profile, appointments] = await Promise.all([
+    const [records, profile, appointments, config] = await Promise.all([
       allJobs(),
       loadProfile().catch(() => undefined),
       interviews(),
+      chrome.storage.local.get("reminderDefaults"),
     ]);
     if (id !== revision) return;
     rounds = appointments;
+    reminderPrefs = reminderDefaults(config.reminderDefaults);
     currency = profile?.minimumPay?.currency ?? "INR";
     jobs = records.filter((j) => j.evaluation);
     duplicates = possibleDuplicates(jobs);
@@ -621,6 +652,7 @@ async function start() {
       "workspaceView",
     ]);
     preset.value = presetName(prefs.rankingPreset);
+    if (location.hash === "#upcoming") view.value = "upcoming";
     if (
       !location.hash &&
       typeof prefs.workspaceView === "string" &&
