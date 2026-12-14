@@ -33,12 +33,33 @@ export function screenSafety(listing:NormalizedListing) {
   }
   const evidence = listing.evidence.map(e=>({source:e.source,text:e.field==="description" && e.source==="json_ld"?readableDescription(e.excerpt):e.excerpt}));
   for(const value of Object.values(listing.corrections)) if(value) evidence.push({source:"user_correction",text:value});
+  let guaranteed:{source:Source;line:string}|undefined;
+  let variable:{source:Source;line:string}|undefined;
   for(const {source,text} of evidence){
     for(const raw of text.split(/[\r\n;]+|(?<=[.!?])(?<!rs\.)\s+|,?\s+(?:but|however)\s+/i)){
       const line=raw.trim();
       if(!line) continue;
       const t=line.toLowerCase().replace(/\s+/g," ");
       const money=/₹|\$|\b(?:inr|rs\.?)\s*\d|\d\s*(?:rupees|lakh|lakhs)\b/.test(t);
+      const request=/\b(?:share|provide|enter|send|submit|upload|disclose|give|forward|email|bring|verify|required|mandatory|whatsapp|dm|attach)\b/i.exec(line);
+      const warning=/\b(?:never|do not|don't|don’t|not required|will not|won't|avoid|beware|no need|not mandatory)\b/.test(t);
+      if(request && !warning && !/\b(?:password|otp) (?:management|authentication|reset|security|integration) (?:skills|experience|systems?)\b/.test(t)){
+        const secret=/\b(?:otp|one[- ]time (?:password|code)|password|passcode|cvv|upi pin|atm pin|banking pin|bank login|banking credentials|bank credentials|credit card details|debit card details)\b/i.exec(line);
+        const identity=/\b(?:aadhaar|aadhar|pan(?: card)?|passport|bank (?:details|account)|account number|ifsc|national id)\b/i.exec(line);
+        const afterHiring=/\b(?:after (?:hiring|selection|joining|the offer)|during onboarding|on joining|after you join|for payroll|post[- ]offer)\b/.test(t);
+        if(secret || (identity && !afterHiring)){
+          const target=(secret??identity)!;
+          const verb=request[0];
+          flag("sensitive",secret?"urgent":"caution",secret?"The listing requests a private credential.":"The listing requests personal documents or banking information.","Verify the request through an official employer channel. Keep passwords, PINs and one-time codes private.",source,
+            line.indexOf(verb)<target.index?verb+" … "+target[0]:target[0]+" … "+verb);
+        }
+      }
+      const assured=/\b(?:guaranteed|assured|fixed|guarantee)\b/.test(t) && !/\b(?:no|not|without|isn't)\b/.test(t) && /\b(?:salary|pay|income|stipend|earnings|base|compensation)\b/.test(t);
+      if(assured) guaranteed={source,line};
+      if(/\b(?:commission[- ]only|only commission|no (?:fixed|base|guaranteed) (?:salary|pay|stipend)|unpaid|100% performance[- ]based)\b/.test(t) && !/\b(?:not unpaid|not commission|previously|formerly)\b/.test(t)) variable={source,line};
+      if((assured && /\b(?:income|earnings|up to|without (?:any )?work|per day|daily|no experience|no effort)\b/.test(t)) ||
+        (/\b(?:salary|stipend|pay)\b/.test(t) && money && /\b(?:commission[- ]only|only commission|not guaranteed|entirely performance[- ]based)\b/.test(t)))
+        flag("pay","caution","The advertised earnings need verification.","Ask what amount is guaranteed before incentives, targets or commissions.",source,line);
       const disclaimer=/\b(?:never|do not|don’t|don't|not required to|no need to|without|free of charge|beware of|avoid)\b.{0,50}\b(?:pay|charge|fees?|deposit|payment|money|ask|collect)\b|\bno (?:\w+ ){0,4}(?:fees?|charges?|deposits?|payments?)\b|\b(?:fee|charge|deposit|payment)s? (?:is |are )?(?:not required|waived|not applicable|nil|zero|free)\b/.test(t);
       const benefit=/\b(?:company|employer|we) (?:will |shall )?(?:pay|pays|cover|covers|reimburse|reimburses|provide|provides|bear|bears)\b|\b(?:paid by (?:us|the company|the employer)|reimbursed by (?:us|the employer|the company)|direct deposit|salary deposit)\b/.test(t);
       if(!disclaimer && !benefit){
@@ -52,5 +73,8 @@ export function screenSafety(listing:NormalizedListing) {
       }
     }
   }
+  if(guaranteed && variable)
+    for(const item of [guaranteed,variable])
+      flag("pay","caution","The listing gives conflicting information about guaranteed compensation.","Request a written breakdown of fixed and variable pay.",item.source,item.line);
   return findings.sort((a,b)=>Number(b.severity==="urgent")-Number(a.severity==="urgent"));
 }
