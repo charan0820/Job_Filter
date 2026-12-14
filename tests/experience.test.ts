@@ -14,6 +14,98 @@ function profile(years = 2, mode: Mode = "required") {
 function run(text: string, years = 2, mode: Mode = "required") {
   return evaluate(profile(years, mode), { ...manual(text), corrections: {} });
 }
+describe("skill-specific experience", () => {
+  function check(text: string, years = 1.5, mode: Mode = "required") {
+    const p = profile(8, mode);
+    p.skills.push("C++", "Node.js");
+    p.skillExperience = [
+      { skill: "Java", years },
+      { skill: "C++", years: 2 },
+      { skill: "Node.js", years: 1 },
+    ];
+    return evaluate(parseProfile(p), { ...manual(text), corrections: {} });
+  }
+  it.each([
+    ["18 months of Java required", "meets_requirements"],
+    ["2+ years of experience with Java", "incompatible"],
+    ["Minimum 1.5 years in JAVA", "meets_requirements"],
+    ["Java experience:\n2 years required", "incompatible"],
+    ["Java: 18 months", "meets_requirements"],
+    ["2 years of C++ experience", "meets_requirements"],
+    ["1 year of Node.js required", "meets_requirements"],
+    ["1 year of JavaScript required", "needs_verification"],
+    ["3 years of Java or Python required", "needs_verification"],
+    [
+      "3 years of Java required\nor equivalent qualifications",
+      "needs_verification",
+    ],
+    [
+      "3 years of Java required\n2 years of Java required",
+      "needs_verification",
+    ],
+    ["3 years of Java preferred", "no_requirements_configured"],
+  ])("checks %s", (text, verdict) => {
+    expect(check(text).verdict).toBe(verdict);
+  });
+  it("separates career, multiple skills and employer preferences with evidence", () => {
+    const result = check(
+      "5 years of professional experience required\n18 months of Java required\n2 years of C++ required\nPreferred qualifications:\n3 years of Node.js",
+    );
+    expect(result.hardFilters).toHaveLength(3);
+    expect(result.verdict).toBe("meets_requirements");
+    expect(result.preferences[0]).toMatchObject({
+      status: "fail",
+      reasonCode: "SKILL_EXPERIENCE_BELOW_MINIMUM",
+    });
+    expect(result.hardFilters[0].evidence[0].excerpt).toBe(
+      "18 months of Java required",
+    );
+  });
+  it("distinguishes zero from missing and respects profile priority", () => {
+    const text = "1 year of Java required";
+    expect(check(text, 0).verdict).toBe("incompatible");
+    expect(run(text, 8).verdict).toBe("needs_verification");
+    expect(check(text, 0, "preferred").preferences[0].status).toBe("fail");
+    expect(
+      check(text, 0, "ignored").results.find((r) => r.filter === "experience")
+        ?.status,
+    ).toBe("not_applicable");
+  });
+  it("allows skill-only screening and reads earlier profiles", () => {
+    const p = profile();
+    expect(
+      parseProfile({ ...p, skillExperience: undefined }).skillExperience,
+    ).toEqual([]);
+    const only = parseProfile({
+      ...p,
+      experienceYears: null,
+      skillExperience: [{ skill: " java ", years: 2 }],
+    });
+    expect(only.skillExperience).toEqual([{ skill: "Java", years: 2 }]);
+    expect(
+      evaluate(only, { ...manual("2 years of Java required"), corrections: {} })
+        .verdict,
+    ).toBe("meets_requirements");
+    expect(
+      evaluate(only, {
+        ...manual("2 years of experience required"),
+        corrections: {},
+      }).verdict,
+    ).toBe("needs_verification");
+  });
+  it.each([-1, 101, NaN, Infinity, "3", null])(
+    "rejects invalid skill years %s",
+    (years) => {
+      expect(() =>
+        parseProfile({
+          ...profile(),
+          skillExperience: [{ skill: "Java", years }],
+        }),
+      ).toThrow();
+    },
+  );
+});
+
 describe("professional experience", () => {
   it.each([
     [

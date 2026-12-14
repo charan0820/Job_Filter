@@ -34,6 +34,7 @@ export function emptyProfile(): CandidateProfile {
     compensation: "any",
     employment: [],
     experienceYears: null,
+    skillExperience: [],
     degree: [],
     graduationYear: null,
     cgpa: null,
@@ -213,6 +214,29 @@ export function parseProfile(input: unknown): CandidateProfile {
       );
     p.experienceYears = years;
   }
+  if (input.skillExperience !== undefined) {
+    if (
+      !Array.isArray(input.skillExperience) ||
+      input.skillExperience.length > p.skills.length
+    )
+      throw Error("Enter one experience value per skill.");
+    for (const entry of input.skillExperience) {
+      if (
+        !plainRecord(entry) ||
+        typeof entry.skill !== "string" ||
+        typeof entry.years !== "number" ||
+        !Number.isFinite(entry.years) ||
+        entry.years < 0 ||
+        entry.years > 100
+      )
+        throw Error("Enter between 0 and 100 years for each skill.");
+      const key = clean(entry.skill);
+      const skill = p.skills.find((name) => clean(name) === key);
+      if (!skill || p.skillExperience.some((item) => item.skill === skill))
+        throw Error("Enter one experience value per skill.");
+      p.skillExperience.push({ skill, years: entry.years });
+    }
+  }
   if (p.workMode.some((v) => !["remote", "hybrid", "on-site"].includes(v)))
     throw Error("Choose a supported work arrangement.");
   for (const key of filters) {
@@ -236,7 +260,7 @@ export function parseProfile(input: unknown): CandidateProfile {
       (key === "compensation"
         ? p.compensation === "any"
         : key === "experience"
-          ? p.experienceYears === null
+          ? p.experienceYears === null && !p.skillExperience.length
           : key === "graduationYear" ||
               key === "cgpa" ||
               key === "backlogs" ||

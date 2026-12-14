@@ -436,8 +436,15 @@ try {
     .getByLabel("Professional experience priority")
     .selectOption("required");
   await page.getByLabel("Total years of professional experience").fill("1.5");
+  await page.getByRole("button", { name: "Add skill", exact: true }).click();
+  await page.getByLabel("Skill 1", { exact: true }).fill("Python");
+  await page.getByLabel("Years using skill 1", { exact: true }).fill("1.5");
   await page.getByRole("button", { name: "Save profile" }).click();
   assert.equal((await storage()).profile.experienceYears, 1.5);
+  assert.deepEqual((await storage()).profile.skillExperience, [
+    { skill: "Python", years: 1.5 },
+  ]);
+  await page.reload();
   for (const [text, verdict] of [
     [
       "Entry level. Three years of professional experience required.",
@@ -445,6 +452,8 @@ try {
     ],
     ["3 years preferred", "No applicable mandatory requirements"],
     ["3 years of Java required", "Needs verification"],
+    ["18 months of Python required", "Meets requirements"],
+    ["2 years of experience with Python required", "Incompatible"],
     ["18 months of experience required", "Meets requirements"],
   ]) {
     await page.getByLabel("Listing text").fill(text);

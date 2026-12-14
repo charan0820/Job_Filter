@@ -83,6 +83,7 @@ export interface CandidateProfile {
   minimumPay?: { amount: number; currency: string; period: "month" | "year" };
   employment: string[];
   experienceYears: number | null;
+  skillExperience: { skill: string; years: number }[];
   degree: string[];
   graduationYear: number | null;
   cgpa: number | null;

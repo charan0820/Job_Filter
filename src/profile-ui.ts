@@ -19,6 +19,7 @@ import {
 } from "./profile";
 import {
   filters,
+  clean,
   studentStatuses,
   MAX_TEXT,
   type CandidateProfile,
@@ -184,7 +185,7 @@ export function profileForm(
           label("Total years of professional experience", years),
           el(
             "small",
-            "Enter 0 for no experience or a decimal such as 1.5. Skill-specific requirements need separate verification.",
+            "Enter 0 or a decimal such as 1.5. Add years beside individual skills below to check skill-specific minimums.",
           ),
         );
       } else if (key === "compensation") {
@@ -288,7 +289,10 @@ export function profileForm(
     const skillSection = el("section");
     skillSection.append(
       el("h2", "Skills"),
-      el("p", "Skill mentions contribute to technical alignment only."),
+      el(
+        "p",
+        "Optional years use your Professional experience priority. Leave blank for unknown experience or enter 0 for none.",
+      ),
     );
     const skillList = el("div");
     function drawSkills() {
@@ -297,13 +301,40 @@ export function profileForm(
         const input = el("input");
         input.value = v;
         input.maxLength = 100;
+        const years = el("input");
+        years.type = "number";
+        years.min = "0";
+        years.max = "100";
+        years.step = "any";
+        let entry = p.skillExperience.find(
+          (item) => clean(item.skill) === clean(v),
+        );
+        years.value = entry?.years.toString() ?? "";
+        function clearYears() {
+          if (entry)
+            p.skillExperience = p.skillExperience.filter(
+              (item) => item !== entry,
+            );
+          entry = undefined;
+          years.value = "";
+        }
+        years.oninput = () => {
+          if (!years.value && !years.validity.badInput) return clearYears();
+          if (!entry) {
+            entry = { skill: input.value, years: years.valueAsNumber };
+            p.skillExperience.push(entry);
+          } else entry.years = years.valueAsNumber;
+        };
         input.oninput = () => {
+          if (entry && clean(entry.skill) !== clean(input.value)) clearYears();
           p.skills[i] = input.value;
         };
         skillList.append(
           group(
             label("Skill " + (i + 1), input),
+            label("Years using skill " + (i + 1), years),
             action("Remove skill " + (i + 1), () => {
+              clearYears();
               p.skills.splice(i, 1);
               drawSkills();
             }),
@@ -318,7 +349,7 @@ export function profileForm(
         if (p.skills.length >= 100) throw Error("Maximum 100 skills.");
         p.skills.push("");
         drawSkills();
-        skillList.querySelectorAll("input")[p.skills.length - 1]?.focus();
+        skillList.lastElementChild?.querySelector("input")?.focus();
       }),
     );
     const resume = el("textarea");

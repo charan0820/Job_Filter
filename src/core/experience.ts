@@ -1,4 +1,5 @@
 import { readableDescription } from "../extraction";
+import { clean } from "./model";
 import type {
   CandidateProfile,
   Evidence,
@@ -7,6 +8,7 @@ import type {
 } from "./model";
 
 interface Requirement {
+  skill?: string;
   months: number | null;
   upperMonths?: number;
   independentScoped?: boolean;
@@ -40,8 +42,9 @@ const sections =
 function parseLine(
   line: string,
   field: boolean,
-  inSection: boolean,
-): number | null | undefined {
+  section: string,
+  skills: Map<string, string>,
+): number | { skill: string; months: number } | null | undefined {
   const text = line
     .toLowerCase()
     .replace(/\byears? of exp\.?$/i, (match) =>
@@ -67,11 +70,13 @@ function parseLine(
       "",
     )
     .replace(/^(?:at least|a minimum of|minimum(?: of)?)\s+/, "");
-  const match = duration.exec(candidate);
+  const prefix = /^(.+?)(?: experience)?\s*:\s*(.+)$/.exec(candidate);
+  const scoped = prefix ? skills.get(clean(prefix[1])) : undefined;
+  const match = duration.exec(scoped && prefix ? prefix[2] : candidate);
   const relevant =
     field ||
     /\bexperience\b/.test(text) ||
-    (inSection && /\b(?:years?|months?)\b/.test(text));
+    (!!section && /\b(?:years?|months?)\b/.test(text));
   if (!match) {
     if (field) return null;
     if (/^(?:our (?:team|company)|we have)\b/.test(text)) return undefined;
@@ -80,6 +85,31 @@ function parseLine(
       : undefined;
   }
   const tail = match[4].trim();
+  const count = words.includes(match[1])
+    ? words.indexOf(match[1])
+    : Number(match[1]);
+  const months = count * (match[3].startsWith("month") ? 1 : 12);
+  const sectionSkill =
+    section && !sections.test(section)
+      ? skills.get(clean(section.replace(/\s+experience\s*:$/i, "")))
+      : undefined;
+  const subject = tail
+    .replace(
+      /\s*(?:(?:is|are) )?(?:required|preferred|desired|necessary|minimum|a plus|optional)$/,
+      "",
+    )
+    .trim();
+  const specific =
+    /^(?:(?:of )?(?:hands-on |professional )?experience (?:in|with|using)|of|in|with|using)\s+(.+?)(?: experience)?$/.exec(
+      subject,
+    );
+  if (specific && !scoped && (!section || sections.test(section))) {
+    const skill = skills.get(clean(specific[1]));
+    if (skill && !/\b(?:or|and|unless|equivalent|experience)\b/i.test(skill))
+      return { skill, months };
+  }
+  if ((scoped || sectionSkill) && (!subject || subject === "of experience"))
+    return { skill: scoped ?? sectionSkill!, months };
   if (
     !relevant &&
     !/\b(?:required|preferred|minimum)$/.test(tail) &&
@@ -94,10 +124,7 @@ function parseLine(
     )
   )
     return null;
-  const count = words.includes(match[1])
-    ? words.indexOf(match[1])
-    : Number(match[1]);
-  return count * (match[3].startsWith("month") ? 1 : 12);
+  return months;
 }
 
 export function experienceResults(
@@ -117,6 +144,7 @@ export function experienceResults(
       },
     ];
   const requirements: Requirement[] = [];
+  const skills = new Map(p.skills.map((skill) => [clean(skill), skill]));
   const source = listing.evidence.slice();
   for (const field of [
     "description",
@@ -173,10 +201,17 @@ export function experienceResults(
       }
       const continuation =
         requirements.length > 0 && /^(?:or\b|alternatively\b)/i.test(line);
-      const months = continuation
+      if (continuation) {
+        const prior = requirements[requirements.length - 1];
+        if (prior.skill) {
+          prior.months = null;
+          prior.skill = undefined;
+        }
+      }
+      const parsed = continuation
         ? null
-        : parseLine(line, e.field === "experience", !!section);
-      if (months === undefined) continue;
+        : parseLine(line, e.field === "experience", section, skills);
+      if (parsed === undefined) continue;
       const inherited =
         optional.test(section) && !/\b(?:required|must)\b/i.test(line);
       const preferred = inherited || optional.test(line);
@@ -186,8 +221,17 @@ export function experienceResults(
         /\brequired\b/i.test(line.replace(/\bnot required\b/gi, "")) &&
         optional.test(line);
       const scopedSection = section !== "" && !sections.test(section);
+      const specific =
+        !mixed && parsed !== null && typeof parsed === "object"
+          ? parsed
+          : undefined;
       requirements.push({
-        months: mixed || scopedSection ? null : months,
+        skill: specific?.skill,
+        months:
+          specific?.months ??
+          (!mixed && !scopedSection && typeof parsed === "number"
+            ? parsed
+            : null),
         independentScoped:
           !mixed &&
           !continuation &&
@@ -219,7 +263,46 @@ export function experienceResults(
     ];
   const results: FilterResult[] = [];
   for (const preferred of [false, true]) {
-    const group = requirements.filter((r) => r.preferred === preferred);
+    const tier = requirements.filter((r) => r.preferred === preferred);
+    const group = tier.filter((r) => !r.skill);
+    for (const skill of new Set(tier.map((r) => r.skill))) {
+      if (!skill) continue;
+      const scoped = tier.filter((r) => r.skill === skill);
+      const years = p.skillExperience.find(
+        (item) => clean(item.skill) === clean(skill),
+      )?.years;
+      const minimum = scoped[0].months!;
+      const conflict = scoped.some((item) => item.months !== minimum);
+      const meets = years !== undefined && years * 12 >= minimum;
+      const unknown = years === undefined || conflict;
+      results.push({
+        ...base,
+        mode: preferred ? "preferred" : mode,
+        status: unknown ? "unknown" : meets ? "pass" : "fail",
+        reasonCode: conflict
+          ? "SKILL_EXPERIENCE_CONFLICT"
+          : years === undefined
+            ? "SKILL_EXPERIENCE_UNKNOWN"
+            : meets
+              ? "SKILL_EXPERIENCE_MET"
+              : "SKILL_EXPERIENCE_BELOW_MINIMUM",
+        explanation: conflict
+          ? "Verify the conflicting experience minimums for " + skill + "."
+          : "The listing " +
+            (preferred ? "prefers " : "requires ") +
+            minimum +
+            (minimum === 1 ? " month" : " months") +
+            " of " +
+            skill +
+            " experience. " +
+            (years === undefined
+              ? "Enter years for " + skill + " under Skills."
+              : "Your profile records " +
+                years +
+                (years === 1 ? " year." : " years.")),
+        evidence: scoped.map((item) => item.evidence),
+      });
+    }
     if (!group.length) continue;
     const evidence = group.map((r) => r.evidence);
     const common = {
