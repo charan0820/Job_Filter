@@ -9,13 +9,9 @@ import {
 import { applicationWindow } from "./core/timing";
 import { opportunityCsv, type ExportRow } from "./opportunity-csv";
 import { localDay, followUpState, nextMidnight } from "./follow-up";
-import {
-  compareRank,
-  compareSalary,
-  factors,
-  verdictLabels,
-  payLabel,
-} from "./ranking";
+import { comparePay, verdictLabels } from "./ranking";
+import { presets, presetName, rankJobs, payBasis } from "./rank-presets";
+import { loadProfile } from "./profile";
 import {
   el,
   app,
@@ -79,6 +75,7 @@ const sort = select(
   },
   "rank",
 );
+const preset = select(presets, "balanced");
 if (location.hash === "#due") {
   due.value = "due";
   sort.value = "followUp";
@@ -93,6 +90,7 @@ for (const [name, control] of [
   ["Related listings", repeats],
   ["Availability", availability],
   ["Follow-up", due],
+  ["Ranking preset", preset],
   ["Sort by", sort],
 ] as const) {
   control.setAttribute("aria-label", name);
@@ -134,6 +132,32 @@ app.append(
   rows,
 );
 let jobs: Opportunity[] = [];
+let currency = "INR";
+let ranked = rankJobs([], "balanced", currency);
+function rerank() {
+  ranked = rankJobs(jobs, presetName(preset.value), currency);
+  paint();
+}
+preset.onchange = async () => {
+  sort.value = "rank";
+  rerank();
+  try {
+    await chrome.storage.local.set({ rankingPreset: preset.value });
+  } catch {
+    notice(
+      "This ranking applies to this tab only. The preset could not be saved.",
+    );
+  }
+};
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.rankingPreset) {
+    const name = presetName(changes.rankingPreset.newValue);
+    if (preset.value !== name) {
+      preset.value = name;
+      rerank();
+    }
+  }
+});
 let duplicates = possibleDuplicates(jobs);
 let reposts = possibleReposts(jobs);
 async function edit(
@@ -245,10 +269,8 @@ function paint() {
   );
   rows.replaceChildren();
   visible.length = 0;
-  const list = [...jobs].sort(compareRank);
-  const ranks = new Map(list.map((j, i) => [j.id, i + 1]));
-  if (sort.value === "recent")
-    list.sort((a, b) => b.firstSeen - a.firstSeen || compareRank(a, b));
+  const list = [...ranked.values()].map((entry) => entry.job);
+  if (sort.value === "recent") list.sort((a, b) => b.firstSeen - a.firstSeen);
   if (sort.value === "eligibility")
     list.sort(
       (a, b) =>
@@ -256,7 +278,10 @@ function paint() {
           Object.keys(verdictLabels).indexOf(b.evaluation!.verdict) ||
         a.id.localeCompare(b.id),
     );
-  if (sort.value === "salary") list.sort(compareSalary);
+  if (sort.value === "salary")
+    list.sort((a, b) =>
+      comparePay(ranked.get(a.id)!.pay, ranked.get(b.id)!.pay),
+    );
   if (sort.value === "followUp")
     list.sort((a, b) => {
       if (a.followUp && b.followUp) return a.followUp.localeCompare(b.followUp);
@@ -310,7 +335,7 @@ function paint() {
       .join(" · ");
     const searchable = [values.title, metadata].join(" ").toLowerCase();
     if (!terms.every((term) => searchable.includes(term))) continue;
-    const rank = ranks.get(j.id)!;
+    const { rank, pay, ordered, required, reason } = ranked.get(j.id)!;
     visible.push({ job: j, rank, isClosed });
     const row = el("article", undefined, "result-row");
     row.dataset.id = j.id;
@@ -365,7 +390,7 @@ function paint() {
     row.append(
       el(
         "p",
-        [values.employment, payLabel(j)].filter(Boolean).join(" · ") ||
+        [values.employment, pay.label].filter(Boolean).join(" · ") ||
           "Employment type and pay undisclosed",
       ),
     );
@@ -390,7 +415,19 @@ function paint() {
     }
     const breakdown = details(
       "Why this rank",
-      ...factors(r).map((f) => el("p", f.label + " · " + f.value)),
+      el("p", presets[presetName(preset.value)] + " · " + reason),
+      ...ordered.map((f) =>
+        el(
+          "p",
+          f.label +
+            " · " +
+            (f.value < 0 ? "Not comparable" : f.value.toLocaleString("en-IN")),
+        ),
+      ),
+      ...(!ordered.includes(required)
+        ? [el("p", required.label + " · " + required.value)]
+        : []),
+      el("p", payBasis(pay)),
     );
     if (expanded.has(j.id + "Why this rank")) breakdown.open = true;
     if (j.posted) breakdown.append(el("p", "Posted " + j.posted));
@@ -492,12 +529,16 @@ let revision = 0;
 async function load() {
   const id = ++revision;
   try {
-    const records = await allJobs();
+    const [records, profile] = await Promise.all([
+      allJobs(),
+      loadProfile().catch(() => undefined),
+    ]);
     if (id !== revision) return;
+    currency = profile?.minimumPay?.currency ?? "INR";
     jobs = records.filter((j) => j.evaluation);
     duplicates = possibleDuplicates(jobs);
     reposts = possibleReposts(jobs);
-    paint();
+    rerank();
     notice("");
   } catch {
     notice("Opportunities could not be read. Reopen this page to retry.");
@@ -511,6 +552,9 @@ chrome.runtime.onMessage.addListener((m, sender) => {
 async function start() {
   notice("Checking saved opportunities…");
   try {
+    preset.value = presetName(
+      (await chrome.storage.local.get("rankingPreset")).rankingPreset,
+    );
     const result = await chrome.runtime.sendMessage({
       type: "refresh-opportunities",
     });

@@ -1,3 +1,4 @@
+import { rankJobs, presetName } from "../src/rank-presets";
 import { expect, it } from "vitest";
 import { manual } from "../src/extraction";
 import { emptyProfile } from "../src/profile";
@@ -66,4 +67,78 @@ it("groups currencies separately and unknown pay last", () => {
     0,
   );
   expect(comparePay(pay("undisclosed"), pay("GBP 1/month"))).toBeGreaterThan(0);
+});
+const modes = ["balanced", "location", "skills", "pay"] as const;
+it.each(modes)("keeps mandatory verdicts first with %s", (preset) => {
+  const p = emptyProfile();
+  p.modes.target = "required";
+  p.target = ["Analyst"];
+  p.skills = ["Python", "SQL"];
+  const list = [
+    job(
+      "Title: Sales Manager\nSalary: 100 LPA\nRequired skills: Python, SQL",
+      "a",
+      p,
+    ),
+    job("Title: Analyst", "b", p),
+    job("Undisclosed", "c", p),
+  ];
+  const result = rankJobs(list, preset, "INR");
+  expect([...result.keys()]).toEqual(["b", "c", "a"]);
+  expect(result.get("a")?.reason).toContain("eligibility tier");
+});
+it.each(modes)("resolves exact ties by stable ID with %s", (preset) => {
+  const result = rankJobs([job("A", "b"), job("A", "a")], preset, "INR");
+  expect([...result.keys()]).toEqual(["a", "b"]);
+  expect(result.get("b")?.reason).toContain("Tied");
+});
+it.each(modes)("does not move urgent jobs out of order with %s", (preset) => {
+  const result = rankJobs(
+    [job("Registration fee required", "a"), job("A", "b")],
+    preset,
+    "INR",
+  );
+  expect([...result.keys()]).toEqual(["a", "b"]);
+});
+it.each(["wrong", "constructor", null, 1])(
+  "recovers from invalid preset %s",
+  (value) => expect(presetName(value)).toBe("balanced"),
+);
+it("uses required skills before total overlap", () => {
+  const p = emptyProfile();
+  p.skills = ["Python", "SQL", "Docker"];
+  const list = [
+    job("Required skills: Python", "b", p),
+    job("Preferred skills: SQL, Docker", "a", p),
+  ];
+  expect([...rankJobs(list, "balanced", "INR").keys()]).toEqual(["a", "b"]);
+  expect([...rankJobs(list, "skills", "INR").keys()]).toEqual(["b", "a"]);
+});
+it("moves confirmed location ahead of a target match", () => {
+  const p = emptyProfile();
+  p.location = ["Pune"];
+  p.target = ["Analyst"];
+  p.modes.location = p.modes.target = "preferred";
+  const list = [job("Title: Analyst", "a", p), job("Location: Pune", "b", p)];
+  expect([...rankJobs(list, "balanced", "INR").keys()]).toEqual(["a", "b"]);
+  expect([...rankJobs(list, "location", "INR").keys()]).toEqual(["b", "a"]);
+});
+it.each(["INR", "USD", "EUR", "GBP"])(
+  "prioritizes %s and falls back to Balanced",
+  (currency) => {
+    const other = currency === "INR" ? "USD" : "INR";
+    const list = [
+      job("Salary: " + other + " 100000/year", "c"),
+      job("Salary: " + currency + " 100/month", "b"),
+      job("Salary: " + currency + " 1100/year", "d"),
+      job("Unknown", "a"),
+    ];
+    const result = rankJobs(list, "pay", currency);
+    expect([...result.keys()]).toEqual(["b", "d", "a", "c"]);
+    expect(result.get("d")?.reason).toContain("annual lower bound");
+  },
+);
+it("preserves lower-bound ties in the pay preset", () => {
+  const list = [job("Salary: ₹50,000/month", "a"), job("Salary: 6-8 LPA", "b")];
+  expect(rankJobs(list, "pay", "INR").get("b")?.reason).toContain("Tied");
 });

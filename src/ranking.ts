@@ -53,13 +53,13 @@ export function compareRank(a: Opportunity, b: Opportunity) {
 export function compensation(job: Opportunity) {
   const { capture, corrections } = job;
   const original = corrections.compensation ?? capture.values.compensation;
-  const candidates = claims({ ...capture, corrections }).filter(
-    ({ e, text }) =>
-      corrections.compensation !== undefined
-        ? e.field === "compensation" && e.source === "user_correction"
-        : e.field === "compensation" ||
-          (e.field === "description" &&
-            /^(?:salary|pay|compensation|base pay|stipend)\b/i.test(text)),
+  const lines = claims({ ...capture, corrections });
+  const candidates = lines.filter(({ e, text }) =>
+    corrections.compensation !== undefined
+      ? e.field === "compensation" && e.source === "user_correction"
+      : e.field === "compensation" ||
+        (e.field === "description" &&
+          /^(?:salary|pay|compensation|base pay|stipend)\b/i.test(text)),
   );
   const evidence = candidates.map((c) => c.e);
   const unknown = {
@@ -69,8 +69,14 @@ export function compensation(job: Opportunity) {
   };
   if (
     !candidates.length ||
-    (job.evaluation?.safety?.some((f) => f.category === "pay") &&
-      corrections.compensation === undefined)
+    (corrections.compensation === undefined &&
+      lines.some(
+        ({ text, e }) =>
+          (e.field === "description" || e.field === "compensation") &&
+          /\b(?:commission[- ]only|no (?:base|fixed|guaranteed) (?:salary|pay|stipend)|unpaid (?:role|internship|position)|(?:salary|pay|stipend) (?:is )?(?:not guaranteed|conditional|subject to|performance[- ]based))\b/i.test(
+            text,
+          ),
+      ))
   )
     return unknown;
   let range:
