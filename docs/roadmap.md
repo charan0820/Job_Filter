@@ -48,7 +48,7 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 
 ## Remaining phases
 
-3. **Remaining eligibility requirements** — explicit single-skill minimums, country-specific work authorization, sponsorship and certification screening are implemented. Marks, education gaps, notice periods, shifts, relocation and service agreements remain open.
+3. **Remaining eligibility requirements** — explicit single-skill minimums, country-specific work authorization, sponsorship, certifications and academic percentage cutoffs are implemented. Education gaps, notice periods, shifts, relocation and service agreements remain open.
 4. **Job safety** — flag fees, deposits, sensitive information requests, misleading compensation and suspicious links with supporting evidence.
 5. **Ranking and comparison** — explain tradeoffs, compare jobs, refine pay sorting and support ranking presets while keeping mandatory eligibility first.
 6. **Application management** — application history, board view, interviews, deadline reminders, bulk edits, archives and local backup and restore.

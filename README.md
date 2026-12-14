@@ -25,7 +25,9 @@ Discovery starts off. **Disable Remote OK discovery** stops future collection an
 
 ## Academic eligibility
 
-In **Edit profile**, choose Mandatory, Preferred or Ignore for each academic criterion. All six start on Ignore, including for existing profiles. Enter degree names separated by commas, your actual or expected graduation year and your CGPA out of 10. A mandatory check with missing evidence leads to **Needs verification** unless another requirement fails.
+In **Edit profile**, choose Mandatory, Preferred or Ignore for each academic criterion. New criteria start on Ignore for existing profiles. Enter degree names separated by commas, your actual or expected graduation year and your CGPA out of 10. A mandatory check with missing evidence leads to **Needs verification** unless another requirement fails.
+
+Under **Academic marks**, enter Class 10, Class 12 and graduation percentages from 0 to 100. Leave any unknown scores blank. One priority covers all three stages. Job Lens checks the stages explicitly named in the listing, including shared minimums such as “70% in 10th, 12th and graduation.” It keeps CGPA separate. Conflicting cutoffs and unspecified stages need verification.
 
 - **Branch or specialization** accepts a single field. Common abbreviations such as CSE match their full names. If a listing combines degree and branch, enable both checks to evaluate them separately. Confirm whether related fields qualify when the wording is unclear.
 - **Academic backlogs** compares your pending subject count with explicit limits. Enter zero if none are pending. The separate history question covers previously cleared backlogs. If you have cleared backlogs and a listing just says “no backlogs”, Job Lens asks you to verify the rule.

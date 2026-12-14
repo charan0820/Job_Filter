@@ -19,6 +19,8 @@ import {
 } from "./profile";
 import {
   filters,
+  markLabels,
+  type MarkLevel,
   clean,
   studentStatuses,
   workStatuses,
@@ -66,7 +68,31 @@ export function profileForm(
         p.modes[key] = mode.value as Mode;
       };
       section.append(label(names[key] + " priority", mode));
-      if (key === "authorization") {
+      if (key === "marks") {
+        const scores = group();
+        for (const level of Object.keys(markLabels) as MarkLevel[]) {
+          const score = el("input");
+          score.type = "number";
+          score.min = "0";
+          score.max = "100";
+          score.step = "any";
+          score.value = p.marks[level]?.toString() ?? "";
+          score.oninput = () => {
+            p.marks[level] =
+              score.value || score.validity.badInput
+                ? score.valueAsNumber
+                : null;
+          };
+          scores.append(label(markLabels[level] + " percentage", score));
+        }
+        section.append(
+          scores,
+          el(
+            "small",
+            "Enter percentages from 0 to 100. Leave unknown scores blank. Enter CGPA separately.",
+          ),
+        );
+      } else if (key === "authorization") {
         const countries = Object.fromEntries(
           [...countryNames].map((name) => [
             name,

@@ -495,6 +495,39 @@ try {
     false,
   );
   await page.getByLabel("Certifications priority").selectOption("ignored");
+  await page.getByLabel("Academic marks priority").selectOption("required");
+  await page.getByLabel("Class 10 percentage").fill("80");
+  await page.getByLabel("Class 12 percentage").fill("65");
+  await page.getByLabel("Graduation percentage").fill("70.5");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.getByText("Profile saved on this device.").waitFor();
+  await page.reload();
+  await page
+    .getByLabel("Listing text")
+    .fill("Minimum 70% in 10th, 12th and graduation");
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page
+    .getByRole("heading", { name: "Incompatible", exact: true })
+    .waitFor();
+  const marksRow = page
+    .locator(".result-row")
+    .filter({ hasText: "MARKS_BELOW_MINIMUM" });
+  await marksRow.getByText(/Class 12 · 65% · minimum 70%/).waitFor();
+  await marksRow.getByText("View evidence").click();
+  await marksRow
+    .getByText("Minimum 70% in 10th, 12th and graduation", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Review another listing" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  assert.equal(
+    await page.getByLabel("Graduation percentage").inputValue(),
+    "70.5",
+  );
+  await page.getByLabel("Academic marks priority").selectOption("ignored");
+  console.log("PASS academic marks persistence, combined cutoff and evidence");
   console.log(
     "PASS certification persistence, preferred evidence and confirmation reset",
   );

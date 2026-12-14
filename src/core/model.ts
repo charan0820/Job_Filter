@@ -66,6 +66,12 @@ export const workStatuses = {
   future: "Authorized now, need sponsorship later",
   now: "Need sponsorship to start",
 } as const;
+export const markLabels = {
+  class10: "Class 10",
+  class12: "Class 12",
+  graduation: "Graduation",
+} as const;
+export type MarkLevel = keyof typeof markLabels;
 export const filters = [
   "target",
   "excluded",
@@ -76,6 +82,7 @@ export const filters = [
   "experience",
   "authorization",
   "certifications",
+  "marks",
   ...eligibilityFilters,
 ] as const;
 export type Filter = (typeof filters)[number];
@@ -93,6 +100,7 @@ export interface CandidateProfile {
   authorization: { country: string; status: keyof typeof workStatuses | "" };
   certifications: string[];
   certificationsComplete: boolean;
+  marks: Record<MarkLevel, number | null>;
   skillExperience: { skill: string; years: number }[];
   degree: string[];
   graduationYear: number | null;

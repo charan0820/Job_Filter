@@ -1,5 +1,7 @@
 import {
   clean,
+  markLabels,
+  type MarkLevel,
   eligibilityFilters,
   studentStatuses,
   workStatuses,
@@ -22,6 +24,7 @@ export function emptyProfile(): CandidateProfile {
       experience: "ignored",
       authorization: "ignored",
       certifications: "ignored",
+      marks: "ignored",
       degree: "ignored",
       graduationYear: "ignored",
       cgpa: "ignored",
@@ -41,6 +44,7 @@ export function emptyProfile(): CandidateProfile {
     authorization: { country: "", status: "" },
     certifications: [],
     certificationsComplete: false,
+    marks: { class10: null, class12: null, graduation: null },
     skillExperience: [],
     degree: [],
     graduationYear: null,
@@ -259,6 +263,23 @@ export function parseProfile(input: unknown): CandidateProfile {
       throw Error("Check the certification list.");
     p.certificationsComplete = input.certificationsComplete;
   }
+  if (input.marks !== undefined) {
+    if (!plainRecord(input.marks)) throw Error("Check your academic marks.");
+    for (const key of Object.keys(markLabels) as MarkLevel[]) {
+      const score = input.marks[key];
+      if (score === null || score === undefined) continue;
+      if (
+        typeof score !== "number" ||
+        !Number.isFinite(score) ||
+        score < 0 ||
+        score > 100
+      )
+        throw Error(
+          "Enter a percentage from 0 to 100 for " + markLabels[key] + ".",
+        );
+      p.marks[key] = score;
+    }
+  }
   const auth = input.authorization;
   if (auth !== undefined) {
     if (
@@ -277,6 +298,7 @@ export function parseProfile(input: unknown): CandidateProfile {
   for (const key of filters) {
     if (
       (key === "authorization" ||
+        key === "marks" ||
         key === "certifications" ||
         eligibilityFilters.some((k) => k === key)) &&
       input.modes[key] === undefined &&
@@ -292,6 +314,15 @@ export function parseProfile(input: unknown): CandidateProfile {
         : input.modes[key];
     if (mode !== "ignored" && mode !== "required" && mode !== "preferred")
       throw Error("Choose a filter priority.");
+    if (key === "marks") {
+      if (
+        mode !== "ignored" &&
+        Object.values(p.marks).every((score) => score === null)
+      )
+        throw Error("Enter at least one academic percentage or choose Ignore.");
+      p.modes.marks = mode;
+      continue;
+    }
     if (key === "certifications" && p.certificationsComplete) {
       p.modes.certifications = mode;
       continue;

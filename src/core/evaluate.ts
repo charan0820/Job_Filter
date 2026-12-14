@@ -20,6 +20,7 @@ import { countryNames } from "./countries";
 import { minimumPay } from "./minimum-pay";
 import { workAuthorization } from "./work-authorization";
 import { certificationResults } from "./certifications";
+import { marksResults } from "./marks";
 
 interface Claim {
   e: Evidence;
@@ -501,7 +502,10 @@ function assess(
   p: CandidateProfile,
   key: Exclude<
     Filter,
-    "experience" | "certifications" | (typeof eligibilityFilters)[number]
+    | "experience"
+    | "certifications"
+    | "marks"
+    | (typeof eligibilityFilters)[number]
   >,
   lines: Claim[],
 ): Outcome {
@@ -636,6 +640,7 @@ export function evaluate(
   const results = filters.flatMap((filter): FilterResult[] => {
     if (filter === "experience") return experienceResults(p, listing);
     if (filter === "certifications") return certificationResults(p, lines);
+    if (filter === "marks") return marksResults(p, lines);
     if (isEligibility(filter)) return eligibilityResults(p, filter, lines);
     const [status, reasonCode, explanation, used] = assess(p, filter, lines);
     const evidence = [...new Set(used.map((c) => c.e))];

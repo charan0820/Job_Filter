@@ -92,6 +92,7 @@ export const names = {
   experience: "Professional experience",
   authorization: "Work authorization",
   certifications: "Certifications",
+  marks: "Academic marks",
   degree: "Degrees",
   graduationYear: "Graduation year",
   cgpa: "CGPA",

@@ -363,6 +363,7 @@ function resultRow(r: FilterResult) {
   return row;
 }
 const questions: Record<Filter, string> = {
+  marks: "Which percentage cutoff applies to each stage of education?",
   certifications:
     "Which certifications must be current when you apply, and are equivalents accepted?",
   authorization:
