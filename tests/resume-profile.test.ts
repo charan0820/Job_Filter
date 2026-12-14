@@ -1,6 +1,44 @@
 import { it, expect } from "vitest";
 import { resumeSections, resumeSuggestions } from "../src/resume-profile";
 const now = new Date(2026, 5, 15);
+it.each([
+  "Acme | Jan 2022 - Dec 2022\nEngineering Intern\nBeta | Jan 2023 - Mar 2023\nSoftware Engineer",
+  "• Developer\nJan 2023 - Mar 2023\n• Research Intern\nJan 2022 - Dec 2022",
+  "Developer Jan 2023 - Mar 2023 | Intern Jan 2022 - Dec 2022",
+  "Intern Jan 22 - Dec 22 ; Developer Jan 23 - Mar 23",
+  "Developer 01/23 - 03/23\nIntern 01/22 - 12/22",
+])("keeps only the three professional months in %s", (body) => {
+  const text = "Experience\n" + body;
+  const work = resumeSections(text).find(
+    (s) => s.heading === "Professional experience",
+  );
+  expect(work?.lines.join(" ")).toMatch(/Developer|Software Engineer/);
+  expect(work?.lines.join(" ")).not.toMatch(/Intern|2022/);
+  const estimate = resumeSuggestions(text, now).find(
+    (s) => s.field === "experienceYears",
+  );
+  expect(estimate?.value).toBe("0.25");
+  expect(estimate?.evidence).not.toMatch(/Intern|2022/);
+});
+it.each(["Acme | Jan 2023 - Dec 2023", "Acme Jan 2023 - Dec 2023"])(
+  "associates %s with the internship below",
+  (header) => {
+    const text = "Experience\n" + header + "\nSoftware Engineering Intern";
+    expect(values(text)).toEqual({});
+    expect(resumeSections(text)).toEqual([
+      {
+        heading: "Internships",
+        lines: [header, "Software Engineering Intern"],
+      },
+    ]);
+  },
+);
+it("handles century rollover and rejects future short dates", () => {
+  expect(
+    values("Experience\nDeveloper Jul 99 - Jun 00\nAnalyst Jan 27 - Dec 27")
+      .experienceYears,
+  ).toBe("1");
+});
 it("separates internship titles, employers, dates and bullets in mixed experience", () => {
   const text = [
     "Experience",

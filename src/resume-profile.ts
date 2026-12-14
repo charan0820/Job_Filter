@@ -45,16 +45,21 @@ function monthIndex(value: string) {
   const n = /^\d+$/.test(month)
     ? Number(month) - 1
     : monthNames.indexOf(month.slice(0, 3));
-  return Number(year) * 12 + n;
+  // Use a fixed century boundary so a future date like Jan 27 stays in 2027.
+  const fullYear =
+    year.length === 2
+      ? Number(year) + (Number(year) < 50 ? 2000 : 1900)
+      : Number(year);
+  return fullYear * 12 + n;
 }
 const month =
-  "(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.? |(?:0?[1-9]|1[0-2])/)(?:19|20)\\d{2}";
+  "(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.? |(?:0?[1-9]|1[0-2])/)(?:19|20)?\\d{2}";
 const range = new RegExp(
-  "\\b(" +
+  "(?<!\\d/)\\b(" +
     month +
     ")\\s*(?:[-–—]|to)\\s*(" +
     month +
-    "|present|current|now)\\b",
+    "|present|current|now)\\b(?!/\\d)",
   "i",
 );
 const excluded =
@@ -102,8 +107,27 @@ function entryKind(line: string) {
   )
     return;
   if (internshipTitle.test(line)) return "Internships";
-  if (/^[•*-]/.test(line) && !range.test(line)) return;
   if (roleTitle.test(line)) return "Professional experience";
+}
+
+// A separator can also sit between an employer and its dates. Only split
+// between two complete ranges, keeping each title with its own dates.
+function experienceLines(line: string) {
+  const spans = Array.from(line.matchAll(new RegExp(range.source, "gi")));
+  if (spans.length < 2) return [line];
+  const parts: string[] = [];
+  let start = 0;
+  for (let i = 1; i < spans.length; i++) {
+    const previous = spans[i - 1];
+    const end = previous.index + previous[0].length;
+    const separator = /[|;•]/.exec(line.slice(end, spans[i].index));
+    if (!separator) continue;
+    const boundary = end + separator.index;
+    parts.push(line.slice(start, boundary).trim());
+    start = boundary + 1;
+  }
+  parts.push(line.slice(start).trim());
+  return parts;
 }
 
 function splitExperience(lines: string[]) {
@@ -120,7 +144,8 @@ function splitExperience(lines: string[]) {
   // A title can precede the company and dates, or follow a date-first header.
   let dated = false;
   let titled = false;
-  for (const line of lines) {
+  const entries = lines.flatMap(experienceLines);
+  for (const [index, line] of entries.entries()) {
     const title = entryKind(line);
     const span = range.exec(line);
     const date = !!span;
@@ -133,9 +158,20 @@ function splitExperience(lines: string[]) {
       kind = title;
       titled = true;
     }
-    // A named, dated entry can use a title outside the role vocabulary.
-    // Keep the next role from absorbing its dates.
-    if (span && line.slice(0, span.index).trim()) titled = true;
+    // "Acme | Jan 22 - Jun 22" can introduce a title on the next line.
+    // Keep unrecognized inline titles such as "Copywriter Jan 22 - Jun 22".
+    if (span) {
+      const prefix = line.slice(0, span.index).trim();
+      const next = entries[index + 1];
+      const following = entries[index + 2];
+      const titleBelow =
+        next &&
+        entryKind(next) &&
+        !range.test(next) &&
+        (!following ||
+          (range.test(following) && entryKind(entries[index + 3] ?? "")));
+      if (prefix && !/[|,·–—-]$/.test(prefix) && !titleBelow) titled = true;
+    }
     dated ||= date;
     pending.push(line);
   }
