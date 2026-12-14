@@ -1,5 +1,6 @@
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
+import { comparisonControls } from "./comparison-ui";
 import { externalLink, safetyPanel } from "./safety-ui";
 import {
   isInternship,
@@ -125,10 +126,12 @@ const reset = action("Reset filters", () => {
   paint();
   search.focus();
 });
+const comparison = comparisonControls();
 app.append(
   label("Search opportunities", search),
   filters,
   group(count, reset, exportButton),
+  comparison.tray,
   rows,
 );
 let jobs: Opportunity[] = [];
@@ -268,6 +271,7 @@ function paint() {
     ),
   );
   rows.replaceChildren();
+  comparison.resetRows();
   visible.length = 0;
   const list = [...ranked.values()].map((entry) => entry.job);
   if (sort.value === "recent") list.sort((a, b) => b.firstSeen - a.firstSeen);
@@ -343,6 +347,7 @@ function paint() {
     head.append(
       el("h2", values.title || "Title unavailable"),
       el("strong", verdictLabels[r.verdict]),
+      comparison.checkbox(j),
     );
     row.append(head, el("p", metadata));
     if (r.safety.length) row.append(safetyPanel(r.safety, true));
@@ -506,6 +511,7 @@ function paint() {
     row.append(tracking);
     rows.append(row);
   }
+  comparison.update(ranked, new Set([...duplicates.keys(), ...reposts.keys()]));
   exportButton.disabled = !visible.length;
   window.clearTimeout(dayTimer);
   dayTimer = window.setTimeout(paint, nextChange - Date.now() + 50);

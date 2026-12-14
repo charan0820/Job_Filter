@@ -82,28 +82,4 @@ export async function digest(url: string) {
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
-export const names = {
-  target: "Target roles",
-  excluded: "Excluded roles",
-  location: "Location",
-  workMode: "Work arrangement",
-  compensation: "Compensation",
-  employment: "Employment type",
-  experience: "Professional experience",
-  authorization: "Work authorization",
-  certifications: "Certifications",
-  marks: "Academic marks",
-  degree: "Degrees",
-  graduationYear: "Graduation year",
-  cgpa: "CGPA",
-  branch: "Branch or specialization",
-  backlogs: "Academic backlogs",
-  studentStatus: "Student eligibility",
-  duration: "Internship duration",
-  educationGap: "Education gaps",
-  joining: "Joining availability",
-  notice: "Notice period",
-  shifts: "Shifts",
-  relocation: "Relocation",
-  agreement: "Service agreements",
-};
+export {names} from "./criteria";

@@ -1,3 +1,4 @@
+import { compareJobs } from "../src/comparison";
 import { rankJobs, presetName } from "../src/rank-presets";
 import { expect, it } from "vitest";
 import { manual } from "../src/extraction";
@@ -141,4 +142,63 @@ it.each(["INR", "USD", "EUR", "GBP"])(
 it("preserves lower-bound ties in the pay preset", () => {
   const list = [job("Salary: ₹50,000/month", "a"), job("Salary: 6-8 LPA", "b")];
   expect(rankJobs(list, "pay", "INR").get("b")?.reason).toContain("Tied");
+});
+function compare(a: string, b: string) {
+  const list = [job(a, "z"), job(b, "a")];
+  return compareJobs(["z", "a"], rankJobs(list, "balanced", "INR"));
+}
+it.each([
+  ["Employer", "Company: Alpha", "Company: Bravo"],
+  ["Location", "Location: Pune", "Location: Delhi"],
+  [
+    "Employment type",
+    "Employment type: Full-time",
+    "Employment type: Internship",
+  ],
+  ["Work arrangement", "Work mode: Remote", "Work mode: Hybrid"],
+  ["Eligibility", "No preference", "No requirement"],
+  ["Application deadline", "Apply by: 2030-01-01", "No deadline"],
+  ["Job safety", "Registration fee required", "No fees"],
+  [
+    "Skills absent from profile",
+    "Required skills: SQL",
+    "Required skills: Python",
+  ],
+  ["Availability", "Applications closed", "Still hiring"],
+  ["Disclosed pay", "Salary: 6 LPA", "Salary: ₹50,000/month"],
+  ["Pay comparison", "Salary: 6 LPA", "Salary: ₹50,000/month"],
+])("compares %s", (key, a, b) => {
+  const rows = compare(a, b);
+  expect(rows.find((row) => row.label === key)?.different).toBe(
+    !["Eligibility", "Pay comparison"].includes(key),
+  );
+  expect(rows.map((r) => r.different)).toEqual(
+    rows
+      .map((r) => r.different)
+      .sort()
+      .reverse(),
+  );
+});
+it.each([2, 3, 4])("preserves selection order for %i jobs", (n) => {
+  const ids = ["d", "c", "b", "a"].slice(0, n);
+  const list = ids.map((id) => job("Company: " + id, id));
+  const cells = compareJobs(ids, rankJobs(list, "pay", "INR")).find(
+    (row) => row.label === "Employer",
+  )!.cells;
+  expect(cells.map((c) => c.text)).toEqual(ids);
+});
+it("aligns active checks, verification questions and evidence", () => {
+  const profile = emptyProfile();
+  profile.modes.agreement = "required";
+  profile.agreement = 0;
+  const list = [
+    job("Service bond: 12 months", "a", profile),
+    job("Undisclosed", "b", profile),
+  ];
+  const cells = compareJobs(["a", "b"], rankJobs(list, "balanced", "INR")).find(
+    (r) => r.label === "Service agreements check",
+  )!.cells;
+  expect(cells[0].text).toContain("Fail");
+  expect(cells[0].evidence?.[0].excerpt).toBe("Service bond: 12 months");
+  expect(cells[1].notes?.join(" ")).toContain("mandatory service bond");
 });

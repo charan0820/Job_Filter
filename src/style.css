@@ -293,3 +293,135 @@ dialog h2 {
 dialog::backdrop {
   background: rgb(23 35 42 / 45%);
 }
+.compare-tray {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eff6f6;
+  padding: 0.65rem 0.85rem;
+  border-block: 1px solid var(--line);
+}
+.compare-tray .actions,
+.comparison .actions {
+  margin: 0;
+  gap: 0.55rem;
+}
+.compare-tray .actions span {
+  flex: 1 1 12rem;
+  font-weight: 600;
+}
+.picks {
+  display: flex;
+  gap: 0.45rem;
+  overflow: auto;
+  padding: 0.35rem 0;
+}
+.picks button {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 0 auto;
+  max-width: 16rem;
+  font-size: 0.9rem;
+  padding: 0.32rem 0.55rem;
+}
+.comparison {
+  max-width: none;
+  width: 96vw;
+  height: 94dvh;
+  padding: clamp(0.65rem, 2vw, 1.6rem);
+}
+.comparison[open] {
+  display: flex;
+  flex-direction: column;
+}
+.comparison h2 {
+  margin: 0 auto 0 0.5rem;
+}
+.comparison .hint {
+  margin: 0.55rem 0 0.8rem;
+  max-width: none;
+}
+.comparison-scroll {
+  overflow: auto;
+  min-height: 0;
+  scroll-padding: 6rem 0 0 11rem;
+}
+.comparison table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.comparison :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+.comparison th {
+  position: sticky;
+  background: #f4f6f5;
+  font-weight: 600;
+}
+.comparison thead th {
+  top: 0;
+  z-index: 2;
+  width: 16rem;
+  background: #164f5c;
+  color: white;
+}
+.comparison th:first-child {
+  left: 0;
+  width: 11rem;
+}
+.comparison thead th:first-child {
+  z-index: 3;
+}
+.comparison td span {
+  white-space: pre-line;
+}
+.comparison td :is(a, button) {
+  display: block;
+  margin-block: 0.45rem;
+}
+.comparison td :is(details, blockquote, p) {
+  margin: 0.35rem 0;
+  font-size: 0.9rem;
+}
+.comparison summary {
+  padding: 0.3rem 0;
+}
+@media (max-width: 42rem) {
+  .comparison {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+  }
+  .comparison h2 {
+    order: -1;
+    width: 100%;
+    margin: 0;
+  }
+  .comparison :is(td, th) {
+    padding: 0.55rem;
+    font-size: 0.9rem;
+  }
+  .comparison thead th {
+    width: 12rem;
+  }
+  .comparison th:first-child {
+    width: 6.75rem;
+  }
+  .comparison-scroll {
+    scroll-padding-left: 6.75rem;
+  }
+  .compare-tray {
+    padding: 0.4rem;
+    font-size: 0.88rem;
+  }
+  .compare-tray .actions span {
+    flex-basis: 100%;
+  }
+}
