@@ -2,6 +2,44 @@ import { expect, it } from "vitest";
 import { manual } from "../src/extraction";
 import { screenSafety } from "../src/core/safety";
 import { boardLinks } from "../src/core/safety-links";
+import { evaluate } from "../src/core/evaluate";
+import { emptyProfile } from "../src/profile";
+import { factors } from "../src/ranking";
+it("preserves matching and ranking with an urgent finding", () => {
+  const p = emptyProfile();
+  p.target = ["Analyst"];
+  p.modes.target = "required";
+  const check = (text: string) =>
+    evaluate(p, { ...manual("Title: Analyst\n" + text), corrections: {} });
+  const a = check("No fees"),
+    b = check("Pay ₹500 to apply");
+  expect(b.safety[0].severity).toBe("urgent");
+  expect(b.verdict).toBe("meets_requirements");
+  expect(factors(a)).toEqual(factors(b));
+});
+it.each([
+  "PAN India travel required",
+  "Application fee: none",
+  "Registration fee: ₹0",
+])("avoids false warning · %s", (text) => expect(scan(text)).toEqual([]));
+it("checks messaging links only with another signal", () => {
+  const links = [{ origin: "https://wa.me" }];
+  const check = (text: string) =>
+    screenSafety({ ...manual(text), corrections: {}, links });
+  expect(check("Contact us")).toEqual([]);
+  expect(check("Registration fee required").map((f) => f.category)).toEqual([
+    "fee",
+    "link",
+  ]);
+});
+it("redacts credentials in payment evidence too", () =>
+  expect(
+    JSON.stringify(
+      scan(
+        "Registration fee required, send OTP 1234 via bit.ly/xyz?token=secret",
+      ),
+    ),
+  ).not.toMatch(/1234|secret/));
 it.each([
   "https://bit.ly/abc",
   "tinyurl.com/test",

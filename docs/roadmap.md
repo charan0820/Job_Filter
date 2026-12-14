@@ -53,9 +53,14 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 - [x] Check notice periods, shift availability and relocation preferences.
 - [x] Compare service bonds and minimum service commitments with a maximum in months. Show the evidence and flag ambiguous terms for verification.
 
+## 4. Job safety · Implemented
+
+- [x] Check fees, deposits, repayment terms, sensitive requests, compensation claims and link destinations locally.
+- [x] Show evidence separately from eligibility, prioritize urgent toolbar warnings and filter saved jobs by severity.
+- [x] Confirm flagged navigation inside Job Lens and test link changes across all five board fixtures.
+
 ## Remaining phases
 
-4. **Job safety** — flag fees, deposits, sensitive information requests, misleading compensation and suspicious links with supporting evidence.
 5. **Ranking and comparison** — explain tradeoffs, compare jobs, refine pay sorting and support ranking presets while keeping mandatory eligibility first.
 6. **Application management** — application history, board view, interviews, deadline reminders, bulk edits, archives and local backup and restore.
 7. **Interface and accessibility** — onboarding, side panel, keyboard workflows, undo, visual refinement and assistive technology testing.

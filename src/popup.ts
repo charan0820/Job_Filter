@@ -144,12 +144,19 @@ async function start() {
     if (on && tab.url) {
       const match = el("div");
       toggle.before(match);
+      // Refresh warnings without silently changing what the user agreed to save.
+      let initialToken: string | undefined;
       const showMatch = async () => {
         const snapshot = await chrome.tabs
           .sendMessage(tab.id!, { type: "current-match" }, { frameId: 0 })
           .catch(() => null);
         match.replaceChildren();
         if (!snapshot || snapshot.page !== tab.url) return;
+        initialToken ??= snapshot.token;
+        if (initialToken !== snapshot.token)
+          notice(
+            "The listing changed. Reopen Job Lens to save the updated match.",
+          );
         status.textContent = snapshot.title;
         if (snapshot.postingTitle)
           match.append(el("strong", snapshot.postingTitle));
@@ -158,6 +165,10 @@ async function start() {
           const save = action(
             "Save current match",
             async () => {
+              if (initialToken !== snapshot.token)
+                throw Error(
+                  "The listing changed. Reopen Job Lens to save the updated match.",
+                );
               const result = await chrome.runtime.sendMessage({
                 type: "save-current-match",
                 tabId: tab.id,

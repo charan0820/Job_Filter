@@ -18,6 +18,7 @@ import { manual } from "./extraction";
 import { applicationWindow } from "./core/timing";
 import { evaluate } from "./core/evaluate";
 import { safetyPanel } from "./safety-ui";
+import { screenSafety } from "./core/safety";
 import {
   fields,
   MAX_TEXT,
@@ -46,6 +47,13 @@ function offerSave(raw: RawListingCapture) {
   url.value = postingUrl;
   url.oninput = () => {
     postingUrl = url.value;
+  };
+  url.onchange = () => {
+    app
+      .querySelector(".safety")
+      ?.replaceWith(
+        safetyPanel(screenSafety({ ...raw, corrections, url: postingUrl })),
+      );
   };
   section.append(
     el("h2", "Track this listing"),

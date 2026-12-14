@@ -172,10 +172,21 @@ try {
               };
             }, current);
             if (
-              expected.includes(state.badge) &&
-              /^Job Lens · (Meets requirements|Incompatible|Needs verification|No mandatory requirements)/.test(
-                state.title,
-              )
+              /^Job Lens · /.test(state.title) &&
+              expected.some((badge) => {
+                const verdict = {
+                  Fit: "Meets requirements",
+                  Miss: "Incompatible",
+                  Check: "Needs verification",
+                  Setup: "No mandatory requirements",
+                }[badge];
+                return (
+                  state.title.includes(" · " + verdict) &&
+                  (state.title.startsWith("Job Lens · Urgent · ")
+                    ? state.badge === "Risk"
+                    : state.badge === badge)
+                );
+              })
             )
               return state;
             await new Promise((resolve) => setTimeout(resolve, 150));
@@ -343,12 +354,7 @@ try {
         }
       }
     } catch (e) {
-      console.error(
-        "FAIL",
-        name,
-        String(e),
-        page.url().split(/[?#]/)[0],
-      );
+      console.error("FAIL", name, String(e), page.url().split(/[?#]/)[0]);
       process.exitCode = 1;
     } finally {
       await page.close();

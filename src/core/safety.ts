@@ -14,10 +14,13 @@ export interface SafetyFinding {
 
 function excerpt(text: string) {
   return text
-    .replace(/(?:https?:\/\/|www\.)\S+/gi, "[link]")
-    .replace(/\S+@\S+/g, "[address]")
     .replace(
-      /\b(?:otp|password|passcode|pin|cvv|account number|aadhaar|pan)\b\s*(?::|=|is)\s*\S+/gi,
+      /(?:https?:\/\/|www\.|\b[\w.-]{1,150}\.[a-z]{2,12}\/)\S+/gi,
+      "[link]",
+    )
+    .replace(/\S{1,150}@\S+/g, "[address]")
+    .replace(
+      /\b(?:otp|password|passcode|pin|cvv|one[- ]time (?:password|code)|account number|aadhaar|aadhar|pan|passport|ifsc)\b(?:\s*(?::|=|is)\s*|\s+)\S+/gi,
       "[private value]",
     )
     .replace(/\b(?:[A-Z]{5}\d{4}[A-Z]|(?:\d[ -]?){6,})\b/gi, "[private value]")
@@ -39,7 +42,8 @@ export function screenSafety(listing: NormalizedListing) {
       finding = { category, severity, explanation, action, evidence: [] };
       findings.push(finding);
     }
-    const quote = excerpt(text);
+    const quote =
+      category === "sensitive" || category === "link" ? text : excerpt(text);
     if (
       finding.evidence.length < 4 &&
       !finding.evidence.some((e) => e.source === source && e.excerpt === quote)
@@ -69,7 +73,8 @@ export function screenSafety(listing: NormalizedListing) {
           new URL(hint.origin).host,
       );
   }
-  for (const hint of boardLinks(listing.links)) inspect(hint, listing.source);
+  const anchors = boardLinks(listing.links);
+  for (const hint of anchors) inspect(hint, listing.source);
   for (const url of [listing.url, listing.apply])
     if (url) inspect(linkHint(url), listing.source);
   let guaranteed: { source: Source; line: string } | undefined;
@@ -85,7 +90,7 @@ export function screenSafety(listing: NormalizedListing) {
       );
     }
     for (const raw of text.split(
-      /[\r\n;]+|(?<=[.!?])(?<!rs\.)\s+|,?\s+(?:but|however)\s+/i,
+      /[\r\n;]+|(?<=[.!?])(?<!rs\.)\s+|\b(?:but|however)\s+/i,
     )) {
       const line = raw.trim();
       if (!line) continue;
@@ -112,7 +117,7 @@ export function screenSafety(listing: NormalizedListing) {
             line,
           );
         const identity =
-          /\b(?:aadhaar|aadhar|pan(?: card)?|passport|bank (?:details|account)|account number|ifsc|national id)\b/i.exec(
+          /\b(?:aadhaar|aadhar|pan(?![- ]india)(?: card)?|passport|bank (?:details|account)|account number|ifsc|national id)\b/i.exec(
             line,
           );
         const afterHiring =
@@ -168,7 +173,7 @@ export function screenSafety(listing: NormalizedListing) {
           line,
         );
       const disclaimer =
-        /\b(?:never|do not|don’t|don't|not required to|no need to|without|free of charge|beware of|avoid)\b.{0,50}\b(?:pay|charge|fees?|deposit|payment|money|ask|collect)\b|\bno (?:\w+ ){0,4}(?:fees?|charges?|deposits?|payments?)\b|\b(?:fee|charge|deposit|payment)s? (?:is |are )?(?:not required|waived|not applicable|nil|zero|free)\b/.test(
+        /\b(?:never|do not|don’t|don't|not required to|no need to|without|free of charge|beware of|avoid)\b.{0,50}\b(?:pay|charge|fees?|deposit|payment|money|ask|collect)\b|\bno (?:\w+ ){0,4}(?:fees?|charges?|deposits?|payments?)\b|\b(?:fee|charge|deposit|payment)s?[: ]+(?:is |are )?(?:not required|waived|not applicable|nil|zero|free|none|₹?\s*0(?![\d.]))\b/.test(
           t,
         );
       const benefit =
@@ -189,14 +194,15 @@ export function screenSafety(listing: NormalizedListing) {
             source,
             line,
           );
-        else if (
-          /\b(?:registration|recruitment|interview|processing|training|application|placement|onboarding|verification|joining|administrative|background check|refundable) (?:fees?|charges?|payment)\b|\bmandatory paid training\b/.test(
+        if (
+          !/\b(?:repay|reimburse|refund) (?:the )?training fees?\b/.test(t) &&
+          (/\b(?:registration|recruitment|interview|processing|training|application|placement|onboarding|verification|joining|administrative|background check|refundable) (?:fees?|charges?|payment)\b|\bmandatory paid training\b/.test(
             t,
           ) ||
-          (money &&
-            /\b(?:pay|transfer|send|remit)\b.{0,65}\b(?:apply|interview|register|joining|selection|shortlist|training|job offer|slot|upi)\b/.test(
-              t,
-            ))
+            (money &&
+              /\b(?:pay|transfer|send|remit)\b.{0,65}\b(?:apply|interview|register|joining|selection|shortlist|training|job offer|slot|upi)\b/.test(
+                t,
+              )))
         )
           flag(
             "fee",
@@ -233,7 +239,10 @@ export function screenSafety(listing: NormalizedListing) {
         item.line,
       );
   if (findings.some((f) => f.category !== "link")) {
-    for (const { text, source } of evidence) {
+    for (const { text, source } of [
+      ...evidence,
+      ...anchors.map((h) => ({ source: listing.source, text: h.origin })),
+    ]) {
       const contact =
         /\b(?:whatsapp|telegram|wa\.me|t\.me|forms\.gle|docs\.google\.com\/forms)\b/i.exec(
           text,

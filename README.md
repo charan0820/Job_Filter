@@ -23,6 +23,18 @@ For a narrower feed, use **Import multiple listings → Import from Remote OK** 
 
 Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. On Unstop, Indeed (India or US), a Naukri job detail page, LinkedIn Jobs or Internshala, open Job Lens, choose **Enable automatic screening** for the site and allow site access. Pin the toolbar icon. Opening a job or switching its detail panel updates the badge. **Fit** meets your requirements, **Miss** fails a requirement, **Check** needs verification, and **Setup** means you need mandatory criteria. An ellipsis means the description is unavailable. Hover for the reason. Screening runs locally. Choose **Save current match** in the popup to keep the screened evidence and original posting link in Opportunities. A repeat save keeps the existing record. If the listing changes while the popup is open, reopen Job Lens to save the new match. Use the popup toggle to disable it. For several jobs, choose **Import multiple listings** and paste the copied cards to screen the batch. Choose which results to save. See the [development roadmap](docs/roadmap.md).
 
+## Job safety
+
+Safety screening runs on the device even without a profile. It checks captured text for applicant fees, refundable deposits, early-exit penalties, sensitive information requests and conflicting pay claims. It also checks available link destinations. Expand a warning to see its evidence and a suggested next step.
+
+An urgent warning puts a red **Risk** badge on the current tab. A **Caution** leaves the eligibility badge visible. Open the popup to see warnings alongside eligibility. In Opportunities, **Job safety** filters by the highest severity. Warnings never change eligibility, ranking or application status.
+
+Job Lens asks before opening a flagged destination or an external posting or application with an urgent warning. Cancel is focused by default. This affects links opened from Job Lens only.
+
+Automatic board readers inspect up to 30 visible description and identifiable Apply links per listing. Added link metadata contains the origin, any displayed hostname and a credentials indicator. Screening never visits destinations or resolves short links. It cannot see hidden redirects or destinations generated after clicking a button. Existing records are checked using available evidence when you open Opportunities. Save the current match again to update link metadata for a saved board capture.
+
+These English-language rules can miss concerns or flag legitimate wording. No findings does not establish that an employer is legitimate. Warning excerpts mask common sensitive values. Original listing text and saved URLs remain part of local records, so avoid pasting personal information.
+
 ## Academic eligibility
 
 In **Edit profile**, choose Mandatory, Preferred or Ignore for each academic criterion. New criteria start on Ignore for existing profiles. Enter degree names separated by commas, your actual or expected graduation year and your CGPA out of 10. A mandatory check with missing evidence leads to **Needs verification** unless another requirement fails.
@@ -144,6 +156,7 @@ The Job Lens toolbar icon shows the combined number of overdue follow-ups and th
 | `npm run build` | Type-check and build the packaged extension. |
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
+| `npm run test:safety` | Verify safety badges, link changes on five board fixtures, popup evidence, filtering and confirmation in a disposable browser. Build first. |
 | `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |
 | `npm run test:remote` | Check Remote OK and Lever discovery in a temporary Chrome profile. Add `-- --live` to compare the dashboard against public feeds. |
 | `npm run test:live-boards` | After building, check toolbar verdicts on two live listings per board in disposable Chrome. For Unstop, add `-- --unstop-only --headed`. For Indeed India alone, add `-- --indeed-only --headed`. LinkedIn may rate-limit signed-out sessions. |
