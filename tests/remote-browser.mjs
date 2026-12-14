@@ -97,7 +97,7 @@ try {
           action,
           id: key,
           value,
-          original: "",
+          original: action === "status" ? "Discovered" : "",
         }),
       { action, value, key },
     );

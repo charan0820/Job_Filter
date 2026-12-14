@@ -1,3 +1,4 @@
+import { restore } from "./backup-store";
 import { bulk } from "./bulk";
 import {
   browseBoard,
@@ -216,11 +217,20 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === alarm) void serial(updateBadge);
 });
-chrome.notifications?.onClicked.addListener((id) => {
+function openAgenda(id: string) {
   if (id === "job-lens-agenda")
     void chrome.tabs.create({
       url: chrome.runtime.getURL("opportunities.html#upcoming"),
     });
+}
+function listenForNotifications() {
+  const clicked = chrome.notifications?.onClicked;
+  if (clicked && !clicked.hasListener(openAgenda))
+    clicked.addListener(openAgenda);
+}
+listenForNotifications();
+chrome.permissions.onAdded.addListener((p) => {
+  if (p.permissions?.includes("notifications")) listenForNotifications();
 });
 chrome.runtime.onStartup.addListener(() => void serial(scheduleBadge));
 chrome.runtime.onInstalled.addListener(() => void serial(scheduleBadge));
@@ -645,6 +655,15 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }).then(reply, (e) => reply({ error: String(e) }));
     return true;
   }
+  if (internal && msg.type === "restore-applications") {
+    serial(async () => {
+      const result = await restore(msg);
+      notifyDashboard("updated");
+      await updateBadge();
+      return { ok: true, ...result };
+    }).then(reply, (e) => reply({ error: String(e) }));
+    return true;
+  }
   if (internal && msg.type === "bulk-applications") {
     serial(async () => {
       const token = await bulk(msg);
@@ -763,7 +782,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return true;
   }
   if (msg.type === "refresh-opportunities" && internal) {
-    serial(refresh).then(
+    serial(async () => {
+      await refresh();
+      await scheduleBadge();
+    }).then(
       () => reply({ ok: true }),
       (e) => reply({ error: String(e) }),
     );

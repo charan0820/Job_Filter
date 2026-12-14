@@ -146,6 +146,22 @@ Select **Compare** on two to four jobs, then choose **Compare jobs**. Columns st
 
 Closed and expired jobs stay in storage. **Availability** lets you include them or show only closed jobs. The **Follow-ups** shortcut includes closed jobs with due reminders. **Reset filters** restores the open-job view.
 
+## Manage applications
+
+In **Opportunities**, switch **Workspace view** to **Application board**. Untouched discoveries stay in the list. Move a card by dragging it or using its stage menu. Moving to Applied records the first application date. Open a card to correct that date, review history or schedule interviews. Existing records retain their known dates without inventing past transitions.
+
+Use **Add interview** for each round. Specify the time zone, duration, format, meeting link or location, preparation notes and outcome. Saving a round changes the application stage only when you choose to move it. Resolve ambiguous daylight-saving times by entering the equivalent time in another zone.
+
+**Upcoming** brings together follow-ups, deadlines for Saved and Considering jobs, and scheduled interviews. Deadline alerts default to 24 hours before closing. Interview alerts default to 24 hours and 1 hour before each round. Follow-ups use 9 AM local time. Change the defaults or override an individual item in minutes. Enter `mute` to silence it. Desktop notifications are optional and use a generic message. Chrome may delay delivery while the device sleeps or the browser is closed.
+
+**Bulk edit** lets you select visible jobs or individual rows. Check the hidden selection count before changing stage, setting or clearing a follow-up, archiving, restoring or deleting. Archive hides records from the active list, board and reminders. Use **Archive** to find them again. Undo is available for the latest reversible batch for up to 30 seconds while the extension worker remains active. Permanent deletion requires confirmation and removes interviews and history too. **Clear opportunities** also clears archives.
+
+### Local backup and restore
+
+Open **Backup and restore** to export all jobs, archived records, corrections, notes, history and interviews. Optionally include your profile, ranking preset, workspace view and reminder defaults. Access grants and desktop notification consent stay on the device. The export limit is 40 MiB before encryption. The default format uses AES-256-GCM with a fresh salt and IV and a PBKDF2-SHA-256 key derived over 600,000 iterations. Keep your password separately. Plain JSON exposes all included personal information to anyone with the file.
+
+Choose a file and **Preview merge**. New records are added and identical records skipped. Conflicts default to **Keep current**. **Use backup** replaces that record together with its history and interviews. Review profile and preference replacement separately. Records are merged in one database transaction, then optional settings are applied separately. Job Lens recalculates screening locally.
+
 ## Try Opportunities with the local careers pilot
 
 Build and reload the unpacked extension. Run `npm run pilot` and open [the local careers page](http://127.0.0.1:41739/job-lens-pilot/jobs). Open the toolbar popup and choose **Enable discovery on this site**. Chrome requests optional loopback access. The collector checks the exact pilot origin, port and job-page path.
@@ -162,7 +178,7 @@ The pilot serves synthetic listings. A live adapter requires an authorized origi
 
 8. Choose **Export CSV** to download the visible opportunities in the selected order. The file includes the full-list rank, corrected job details, verdict, application stage, closure, dates and posting links. Private notes, listing descriptions and profile data are excluded.
 
-The Job Lens toolbar icon shows the combined number of overdue follow-ups and those due today. Pin the extension to see the count. The badge disappears when nothing is due. Chrome’s alarms permission lets Job Lens refresh the count at local midnight or when Chrome wakes.
+The Job Lens toolbar counts overdue and due follow-ups and upcoming alerts. Chrome alarms refresh the count at local midnight and scheduled reminder times. Active tab screening can override the count.
 
 ## Development and verification
 
@@ -176,6 +192,7 @@ The Job Lens toolbar icon shows the combined number of overdue follow-ups and th
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
 | `npm run test:safety` | Verify safety badges, link changes on five board fixtures, popup evidence, filtering and confirmation in a disposable browser. Build first. |
+| `npm run test:applications` | Check history, board controls, interviews, reminders, archives, bulk undo, deletion and encrypted restore in disposable Chrome. Build first. |
 | `npm run test:comparison` | Check selection, evidence, responsive layout, CSV ranks, safety confirmations, live updates and preset persistence in disposable Chrome. Build first. |
 | `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |
 | `npm run test:remote` | Check Remote OK and Lever discovery in a temporary Chrome profile. Add `-- --live` to compare the dashboard against public feeds. |

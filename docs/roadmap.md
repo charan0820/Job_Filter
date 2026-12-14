@@ -66,9 +66,16 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 - [x] Compare two to four jobs in selection order with differences first, evidence, verification questions and safety warnings.
 - [x] Hide closed opportunities by default and keep scheduled follow-ups accessible.
 
+## 6. Application management · Implemented
+
+- [x] Track application dates, stage changes and history in the list and on a board with drag-and-drop and keyboard stage controls.
+- [x] Schedule multiple interview rounds with time zones, preparation, feedback and outcomes.
+- [x] Show upcoming deadlines, follow-ups and interviews with customizable reminders and opt-in desktop alerts.
+- [x] Bulk edit, archive, restore, undo reversible batches and confirm permanent deletion.
+- [x] Export password-protected or plain backups and preview conflicts before merging locally.
+
 ## Remaining phases
 
-6. **Application management** — application history, board view, interviews, deadline reminders, bulk edits, archives and local backup and restore.
 7. **Interface and accessibility** — onboarding, side panel, keyboard workflows, undo, visual refinement and assistive technology testing.
 8. **Reliability and security** — broaden the benchmark to 100+ listings, test large collections, audit permissions, dependencies and hostile inputs.
 9. **Release** — prepare privacy disclosures, Chrome Web Store packaging, screenshots and update checks. Assess other browsers separately.

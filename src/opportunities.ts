@@ -1,3 +1,4 @@
+import { backupDialog } from "./backup-ui";
 import { operations } from "./bulk";
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
@@ -122,7 +123,7 @@ exportButton.title = "Download the visible results without private notes";
 count.setAttribute("aria-live", "polite");
 const reset = action("Reset filters", () => {
   search.value = "";
-  availability.value = "active";
+  availability.value = view.value === "archive" ? "all" : "active";
   verdict.value =
     safety.value =
     progress.value =
@@ -147,10 +148,10 @@ import { defaults } from "./agenda";
 let eventFilter = "all",
   reminderPrefs = defaults;
 const views = {
-  archive: "Archive",
   list: "Opportunities",
   board: "Application board",
   upcoming: "Upcoming",
+  archive: "Archive",
 };
 const view = select(views, "list");
 view.setAttribute("aria-label", "Workspace view");
@@ -266,7 +267,15 @@ const controls = group(
   dateLabel,
   action("Apply changes", () => perform(op.value)),
 );
-app.append(label("Workspace view", view), feedback, workspace, listView);
+app.append(
+  group(
+    label("Workspace view", view),
+    action("Backup and restore", backupDialog),
+  ),
+  feedback,
+  workspace,
+  listView,
+);
 view.onchange = async () => {
   selected.clear();
   selecting = false;
@@ -458,7 +467,8 @@ function paint() {
     ),
   );
   rows.replaceChildren();
-  controls.hidden = !selecting;
+  if (selecting) closure.before(controls);
+  else controls.remove();
   comparison.tray.hidden = selecting;
   toggle.textContent = selecting ? "Exit bulk edit" : "Bulk edit";
   comparison.resetRows();

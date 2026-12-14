@@ -138,18 +138,6 @@ export function removeRecord(tx: IDBTransaction, id: string) {
     };
   }
 }
-export async function followUpCounts(today: string) {
-  const db = await openStore();
-  const tx = db.transaction("jobs");
-  const dates = tx.objectStore("jobs").index("followUp");
-  const overdue = dates.count(IDBKeyRange.upperBound(today, true));
-  const due = dates.count(today);
-  return new Promise<{ overdue: number; today: number }>((resolve, reject) => {
-    tx.oncomplete = () =>
-      resolve({ overdue: overdue.result, today: due.result });
-    tx.onabort = () => reject(tx.error);
-  });
-}
 export async function allJobs(): Promise<Opportunity[]> {
   const db = await openStore();
   return new Promise((resolve, reject) => {

@@ -396,7 +396,9 @@ try {
   await dashboard.getByText(/Follow-up · Overdue/).waitFor();
   assert.equal(await badge(dashboard), "1");
   await dashboard.getByText("Track application").click();
-  await dashboard.getByText("Clear follow-up").click();
+  await dashboard
+    .getByRole("button", { name: "Clear follow-up", exact: true })
+    .click();
   await dashboard.getByText("Set follow-up").waitFor();
   assert.equal(await badge(dashboard), "");
   console.log("PASS toolbar count, alarm refresh, restart and clearing");

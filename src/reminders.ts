@@ -35,10 +35,13 @@ export async function dueCounts() {
     due = 0,
     upcoming = 0;
   for (const e of events) {
+    if (!e.offsets.length) continue;
     if (e.kind === "followUp") {
       const day = localDay(new Date(e.at));
       if (day < today) overdue++;
       else if (day === today) due++;
+      else if (e.offsets.some((offset) => e.at - offset * 60000 <= now))
+        upcoming++;
     } else if (e.offsets.some((offset) => e.at - offset * 60000 <= now))
       upcoming++;
   }

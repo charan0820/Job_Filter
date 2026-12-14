@@ -140,6 +140,58 @@ try {
   await field("Workspace view").selectOption("list");
   await button("Archive job").waitFor();
   console.log("PASS archive and bulk undo");
+
+  await button("Backup and restore").click();
+  await field("New password").fill("disposable test password");
+  await field("Confirm password").fill("disposable test password");
+  const downloading = page.waitForEvent("download");
+  await button("Download backup").click();
+  const path = await (await downloading).path();
+  await button("Close backup").click();
+  await button("Archive job").click();
+  await text("Showing 0 of 0").waitFor();
+  async function preview() {
+    await button("Backup and restore").click();
+    await field("Backup file").setInputFiles(path);
+    await field("Backup password (leave blank for plain JSON)").fill(
+      "disposable test password",
+    );
+    await button("Preview merge").click();
+    await button("Merge backup").waitFor();
+  }
+  async function merge() {
+    page.once("dialog", (d) => d.accept());
+    await button("Merge backup").click();
+    await text("Merged 1 records.").waitFor();
+    await button("Close backup").click();
+    await button("Archive job").waitFor();
+  }
+  await preview();
+  assert.equal(await field("Resolve conflict 1").inputValue(), "keep");
+  await field("Resolve conflict 1").selectOption("replace");
+  await merge();
+  await preview();
+  await text("0 new · 0 conflicts · 1 unchanged").waitFor();
+  await button("Close backup").click();
+  console.log("PASS encrypted backup, default keep and explicit replacement");
+  await button("Bulk edit").click();
+  await button("Select visible").click();
+  await field("Bulk action").selectOption("delete");
+  page.once("dialog", async (d) => {
+    page.once("dialog", (p) => p.accept("1"));
+    await d.accept();
+  });
+  await button("Apply changes").click();
+  await text("Deleted permanently.").waitFor();
+  await preview();
+  await text("1 new · 0 conflicts · 0 unchanged").waitFor();
+  await merge();
+  await field("Workspace view").selectOption("board");
+  await button("Design Engineer").click();
+  await text("Round 1 · Passed").waitFor();
+  await text("Round 2 · Scheduled").waitFor();
+  await page.getByText(/Interviewing → Offer received/).waitFor();
+  console.log("PASS cascade delete and restoration of interviews and history");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
