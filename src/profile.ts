@@ -1,5 +1,7 @@
 import {
   clean,
+  shiftOptions,
+  relocationOptions,
   markLabels,
   type MarkLevel,
   eligibilityFilters,
@@ -34,6 +36,9 @@ export function emptyProfile(): CandidateProfile {
       duration: "ignored",
       educationGap: "ignored",
       joining: "ignored",
+      notice: "ignored",
+      shifts: "ignored",
+      relocation: "ignored",
     },
     target: [],
     excluded: [],
@@ -58,6 +63,10 @@ export function emptyProfile(): CandidateProfile {
     educationGap: null,
     durationUnit: "months",
     joining: "",
+    notice: null,
+    shifts: [],
+    relocation: "",
+    relocationCities: [],
     remoteAnywhere: false,
     skills: [],
   };
@@ -145,6 +154,48 @@ export function parseProfile(input: unknown): CandidateProfile {
     };
   }
   p.remoteAnywhere = input.remoteAnywhere;
+  if (input.notice != null) {
+    if (
+      typeof input.notice !== "number" ||
+      !Number.isSafeInteger(input.notice) ||
+      input.notice < 0
+    )
+      throw Error("Enter a whole number of notice days, including zero.");
+    p.notice = input.notice;
+  }
+  if (input.shifts !== undefined) {
+    if (
+      !Array.isArray(input.shifts) ||
+      input.shifts.length > shiftOptions.length ||
+      !input.shifts.every((value) => shiftOptions.includes(value))
+    )
+      throw Error("Choose supported shifts.");
+    p.shifts = [...new Set(input.shifts)];
+  }
+  if (input.relocation !== undefined && input.relocation !== "") {
+    if (
+      typeof input.relocation !== "string" ||
+      !Object.hasOwn(relocationOptions, input.relocation)
+    )
+      throw Error("Choose a relocation preference.");
+    p.relocation = input.relocation as CandidateProfile["relocation"];
+    if (p.relocation === "selected") {
+      const cities = input.relocationCities;
+      if (
+        !Array.isArray(cities) ||
+        !cities.length ||
+        cities.length > 100 ||
+        !cities.every(
+          (city) =>
+            typeof city === "string" && city.trim() && city.length <= 100,
+        )
+      )
+        throw Error("Enter one to 100 relocation cities.");
+      p.relocationCities = [
+        ...new Map(cities.map((city) => [clean(city), city.trim()])).values(),
+      ];
+    }
+  }
   if (input.educationGap != null) {
     if (
       typeof input.educationGap !== "number" ||
@@ -362,6 +413,7 @@ export function parseProfile(input: unknown): CandidateProfile {
               key === "backlogs" ||
               key === "studentStatus" ||
               key === "educationGap" ||
+              key === "notice" ||
               key === "duration"
             ? p[key] === null
             : !p[key].length)

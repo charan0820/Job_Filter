@@ -31,6 +31,12 @@ Under **Academic marks**, enter Class 10, Class 12 and graduation percentages fr
 
 Under **Education gaps**, enter the total number of whole months you paused your studies. Enter 0 for uninterrupted study. Job Lens compares this total with explicit no-gap rules and maximums in months or years. A one-year maximum allows 12 months, while “less than one year” allows up to 11. Limits per break, exceptions and conflicting rules need verification. Employment gaps are excluded.
 
+In **Edit profile**, choose Required or Preferred for each work condition you want to screen. Existing profiles ignore these filters until you enable them.
+
+- **Notice period** compares remaining days against immediate starts and explicit joining limits. Enter 0 if you can start immediately. A week counts as 7 days and a month as 30. A separate joining date filter handles calendar dates. Negotiable and conflicting limits need verification.
+- **Shifts** lets you select day, evening, night, rotating and weekend availability independently. For example, rotating shifts including weekends require both selections. If only one of “day or night” works for you, verify who chooses the shift.
+- **Relocation** lets you accept any destination, list specific cities or say you cannot move. City matching ignores case and extra spaces. Use the spelling in the listing. An unspecified destination needs verification when you restrict cities. A work location or relocation benefit alone does not establish a required move.
+
 - **Branch or specialization** accepts a single field. Common abbreviations such as CSE match their full names. If a listing combines degree and branch, enable both checks to evaluate them separately. Confirm whether related fields qualify when the wording is unclear.
 - **Academic backlogs** compares your pending subject count with explicit limits. Enter zero if none are pending. The separate history question covers previously cleared backlogs. If you have cleared backlogs and a listing just says “no backlogs”, Job Lens asks you to verify the rule.
 - **Student eligibility** uses the status you choose, independently of graduation year. Final-year students count as enrolled. An invitation for graduates to apply does not automatically rule out students.

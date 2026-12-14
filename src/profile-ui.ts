@@ -19,6 +19,8 @@ import {
 } from "./profile";
 import {
   filters,
+  shiftOptions,
+  relocationOptions,
   markLabels,
   type MarkLevel,
   clean,
@@ -164,6 +166,72 @@ export function profileForm(
           el(
             "small",
             "A shorter internship fits. Different units require verification.",
+          ),
+        );
+      } else if (key === "notice") {
+        const days = el("input");
+        days.type = "number";
+        days.min = "0";
+        days.step = "1";
+        days.value = p.notice?.toString() ?? "";
+        days.oninput = () => {
+          p.notice =
+            days.value || days.validity.badInput ? days.valueAsNumber : null;
+        };
+        section.append(
+          label("Remaining notice in days", days),
+          el(
+            "small",
+            "Enter 0 for immediate availability. A week counts as 7 days and a month as 30 days.",
+          ),
+        );
+      } else if (key === "shifts") {
+        section.append(
+          el(
+            "small",
+            "Select every schedule you can work. Rotating shifts and weekends are checked separately.",
+          ),
+        );
+        const options = group();
+        for (const shift of shiftOptions) {
+          const box = el("input");
+          box.type = "checkbox";
+          box.checked = p.shifts.includes(shift);
+          box.onchange = () => {
+            p.shifts = box.checked
+              ? [...p.shifts, shift]
+              : p.shifts.filter((s) => s !== shift);
+          };
+          options.append(
+            label(shift[0].toUpperCase() + shift.slice(1) + " shifts", box),
+          );
+        }
+        section.append(options);
+      } else if (key === "relocation") {
+        const preference = select(
+          { "": "Choose preference", ...relocationOptions },
+          p.relocation,
+        );
+        const cities = el("input");
+        cities.value = p.relocationCities.join(", ");
+        cities.oninput = () => {
+          p.relocationCities = cities.value
+            .split(",")
+            .map((city) => city.trim())
+            .filter(Boolean);
+        };
+        const cityLabel = label("Relocation cities (comma-separated)", cities);
+        cityLabel.hidden = p.relocation !== "selected";
+        preference.onchange = () => {
+          p.relocation = preference.value as CandidateProfile["relocation"];
+          cityLabel.hidden = p.relocation !== "selected";
+        };
+        section.append(
+          label("Willingness to relocate", preference),
+          cityLabel,
+          el(
+            "small",
+            "This checks explicit moving requirements. Set acceptable work locations separately.",
           ),
         );
       } else if (key === "joining") {

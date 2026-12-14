@@ -372,6 +372,10 @@ const questions: Record<Filter, string> = {
     "Which country’s work authorization is required, and can the employer sponsor a visa now or later?",
   duration: "How long is the internship and is its duration flexible?",
   joining: "What is the latest acceptable joining date?",
+  notice:
+    "How many days of notice will the employer accept, and is that limit negotiable?",
+  shifts: "Which shifts are required, and can you choose a fixed schedule?",
+  relocation: "Is relocation mandatory, and which city would you move to?",
   degree: "Which degrees and specializations are accepted?",
   graduationYear: "Which graduation batches are eligible?",
   cgpa: "What minimum CGPA and grading scale apply?",

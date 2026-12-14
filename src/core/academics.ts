@@ -8,9 +8,19 @@ import {
 } from "./model";
 
 import { duration, joining } from "./timing";
+import {
+  noticePeriod,
+  shiftRequirement,
+  relocationRequirement,
+} from "./work-conditions";
 type Key = (typeof eligibilityFilters)[number];
 type Claim = { text: string; e: Evidence };
-type Finding = { pass: boolean; detail: string; gapLimitMonths?: number };
+type Finding = {
+  pass: boolean;
+  detail: string;
+  limit?: number;
+  moveRequired?: boolean;
+};
 const degreeNames: Record<string, string> = {
   bacheloroftechnology: "btech",
   bachelorofengineering: "be",
@@ -325,7 +335,7 @@ function educationGap(
   }
   return {
     pass: strict ? months < limit : months <= limit,
-    gapLimitMonths: strict ? limit - 1 : limit,
+    limit: strict ? limit - 1 : limit,
     detail:
       "Your total education gap is " +
       months +
@@ -344,6 +354,9 @@ function check(
   p: CandidateProfile,
   structured: boolean,
 ): Finding | null | undefined {
+  if (key === "notice") return noticePeriod(text, p.notice!);
+  if (key === "shifts") return shiftRequirement(text, p.shifts);
+  if (key === "relocation") return relocationRequirement(text, p);
   if (key === "branch") return branch(text, p);
   if (key === "educationGap") return educationGap(text, p.educationGap!);
   if (key === "backlogs") return backlog(text, p);
@@ -455,6 +468,9 @@ export function eligibilityResults(
       const prior = heading;
       heading = "";
       if (
+        (filter === "notice" && /^notice period:?$/.test(line)) ||
+        (filter === "shifts" && /^shifts?:?$/.test(line)) ||
+        (filter === "relocation" && /^relocation:?$/.test(line)) ||
         (filter === "educationGap" &&
           /^(?:education(?:al)?|academic|study) gaps?:$/.test(line)) ||
         (filter === "duration" && /^(?:internship )?duration:?$/.test(line)) ||
@@ -491,7 +507,12 @@ export function eligibilityResults(
           ? duration(body, p)
           : filter === "joining"
             ? joining(body, p, e.field === "startDate")
-            : check(filter, body, p, e.field === "education");
+            : check(
+                filter,
+                filter === "relocation" ? line : body,
+                p,
+                e.field === "education",
+              );
       if (result !== undefined)
         found.push({
           optional,
@@ -515,11 +536,19 @@ export function eligibilityResults(
     duration: "internship duration",
     educationGap: "education gap",
     joining: "joining date",
+    notice: "notice period",
+    shifts: "shift",
+    relocation: "relocation",
   }[filter];
-  const prefix =
-    filter === "duration" || filter === "joining"
-      ? filter.toUpperCase()
-      : "ACADEMIC";
+  const prefix = [
+    "duration",
+    "joining",
+    "notice",
+    "shifts",
+    "relocation",
+  ].includes(filter)
+    ? filter.toUpperCase()
+    : "ACADEMIC";
   if (!found.length)
     return [
       {
@@ -535,12 +564,27 @@ export function eligibilityResults(
     const group = found.filter((f) => f.optional === optional);
     if (!group.length) return [];
     const first = group[0].result;
-    const conflict = group.some(
-      (g) =>
-        g.result?.pass !== first?.pass ||
-        g.result?.gapLimitMonths !== first?.gapLimitMonths,
-    );
-    const result = conflict ? null : first;
+    const conflict =
+      filter !== "shifts" &&
+      group.some(
+        (g) =>
+          g.result?.pass !== first?.pass ||
+          g.result?.limit !== first?.limit ||
+          g.result?.moveRequired !== first?.moveRequired,
+      );
+    let result = conflict ? null : first;
+    if (filter === "shifts") {
+      result =
+        group.find((g) => g.result?.pass === false)?.result ??
+        (group.some((g) => !g.result)
+          ? null
+          : {
+              pass: true,
+              detail: [...new Set(group.map((g) => g.result?.detail))].join(
+                " ",
+              ),
+            });
+    }
     return [
       {
         filter,

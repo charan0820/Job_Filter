@@ -554,6 +554,56 @@ try {
     "13",
   );
   await page.getByLabel("Education gaps priority").selectOption("ignored");
+  const conditions = ["Notice period", "Shifts", "Relocation"];
+  for (const name of conditions)
+    await page.getByLabel(name + " priority").selectOption("required");
+  await page.getByLabel("Remaining notice in days").fill("15");
+  await page.getByLabel("Day shifts", { exact: true }).check();
+  const cities = page.getByLabel("Relocation cities (comma-separated)");
+  assert.equal(await cities.isVisible(), false);
+  await page.getByLabel("Willingness to relocate").selectOption("selected");
+  await cities.fill("Pune");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.getByText("Profile saved on this device.").waitFor();
+  await page.reload();
+  const rules = [
+    ["NOTICE_MATCH", "Notice period: 15 days"],
+    ["SHIFTS_OUTSIDE", "Night shift required"],
+    ["RELOCATION_MATCH", "Must relocate to Pune."],
+  ];
+  await page
+    .getByLabel("Listing text")
+    .fill(rules.map(([, rule]) => rule).join("\n"));
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page
+    .getByRole("heading", { name: "Incompatible", exact: true })
+    .waitFor();
+  for (const [code, rule] of rules) {
+    const row = page
+      .locator(".result-row")
+      .filter({ hasText: "required · " + code });
+    await row.getByText("View evidence").click();
+    await row.getByText(rule, { exact: true }).waitFor();
+  }
+  await page.getByRole("button", { name: "Review another listing" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  assert.equal(
+    await page.getByLabel("Remaining notice in days").inputValue(),
+    "15",
+  );
+  assert.equal(
+    await page.getByLabel("Day shifts", { exact: true }).isChecked(),
+    true,
+  );
+  assert.equal(await cities.inputValue(), "Pune");
+  for (const name of conditions)
+    await page.getByLabel(name + " priority").selectOption("ignored");
+  console.log(
+    "PASS notice, shift and relocation persistence, screening and evidence",
+  );
   console.log("PASS education gap persistence, year conversion and evidence");
   console.log("PASS academic marks persistence, combined cutoff and evidence");
   console.log(

@@ -56,7 +56,23 @@ export const eligibilityFilters = [
   "educationGap",
   "duration",
   "joining",
+  "notice",
+  "shifts",
+  "relocation",
 ] as const;
+export const shiftOptions = [
+  "day",
+  "evening",
+  "night",
+  "rotating",
+  "weekend",
+] as const;
+export type Shift = (typeof shiftOptions)[number];
+export const relocationOptions = {
+  yes: "Willing to relocate",
+  selected: "Only to selected cities",
+  no: "Unable to relocate",
+} as const;
 export const studentStatuses = {
   enrolled: "Enrolled before final year",
   final: "Final-year student",
@@ -114,6 +130,10 @@ export interface CandidateProfile {
   educationGap: number | null;
   durationUnit: "weeks" | "months";
   joining: string;
+  notice: number | null;
+  shifts: Shift[];
+  relocation: keyof typeof relocationOptions | "";
+  relocationCities: string[];
   remoteAnywhere: boolean;
   skills: string[];
 }

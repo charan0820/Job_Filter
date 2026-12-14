@@ -102,4 +102,7 @@ export const names = {
   duration: "Internship duration",
   educationGap: "Education gaps",
   joining: "Joining availability",
+  notice: "Notice period",
+  shifts: "Shifts",
+  relocation: "Relocation",
 };
