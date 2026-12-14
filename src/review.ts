@@ -363,6 +363,8 @@ function resultRow(r: FilterResult) {
   return row;
 }
 const questions: Record<Filter, string> = {
+  educationGap:
+    "What education gap is allowed, and does the limit apply to each break or the total?",
   marks: "Which percentage cutoff applies to each stage of education?",
   certifications:
     "Which certifications must be current when you apply, and are equivalents accepted?",

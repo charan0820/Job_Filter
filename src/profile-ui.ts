@@ -125,6 +125,23 @@ export function profileForm(
             "Choose one country. Listings with an unclear country or sponsorship policy may need verification.",
           ),
         );
+      } else if (key === "educationGap") {
+        const gap = el("input");
+        gap.type = "number";
+        gap.min = "0";
+        gap.step = "1";
+        gap.value = p.educationGap?.toString() ?? "";
+        gap.oninput = () => {
+          p.educationGap =
+            gap.value || gap.validity.badInput ? gap.valueAsNumber : null;
+        };
+        section.append(
+          label("Total education gap in months", gap),
+          el(
+            "small",
+            "Add up breaks in your education. Enter 0 for uninterrupted study. Exclude employment breaks.",
+          ),
+        );
       } else if (key === "duration") {
         const max = el("input");
         max.type = "number";

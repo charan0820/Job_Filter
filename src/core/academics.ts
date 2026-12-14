@@ -10,7 +10,7 @@ import {
 import { duration, joining } from "./timing";
 type Key = (typeof eligibilityFilters)[number];
 type Claim = { text: string; e: Evidence };
-type Finding = { pass: boolean; detail: string };
+type Finding = { pass: boolean; detail: string; gapLimitMonths?: number };
 const degreeNames: Record<string, string> = {
   bacheloroftechnology: "btech",
   bachelorofengineering: "be",
@@ -258,6 +258,86 @@ function student(
       " the listing’s eligibility rule.",
   };
 }
+const educationBreak =
+  /\b(?:(?:academic|education(?:al)?|study) (?:gaps?|breaks?)|(?:gaps?|breaks?) (?:in|during) (?:your |the )?(?:education|academics|studies|academic career))\b/g;
+
+function educationGap(
+  text: string,
+  months: number,
+): Finding | null | undefined {
+  const normalized = text.replace(educationBreak, "gap");
+  if (normalized === text) return;
+  const allowed =
+    /\s+(?:(?:is|are|will be) )?(?:allowed|permitted|acceptable|accepted)$/;
+  const body = normalized
+    .replace(/^a maximum /, "maximum ")
+    .replace(/^(?:a |an )?(?:total |cumulative )?gap(?:\s*:\s*|\s+)/, "gap ")
+    .replace(allowed, "")
+    .replace(/\s+in total$/, "");
+  let limit = 0;
+  let strict = false;
+  const prohibited =
+    /^gap (?:is |are )?not$/.test(body) && allowed.test(normalized);
+  if (
+    !prohibited &&
+    !/^(?:no gap|gap none|gap no gap|gap 0(?: months?| years?)?|zero gap|(?:candidates? )?must have no gap)$/.test(
+      body,
+    )
+  ) {
+    const amount =
+      /\b(\d{1,3}(?:\.\d+)?|one|two|three|six|twelve)[ -]?(years?|yrs?|months?)\b/.exec(
+        body,
+      );
+    if (!amount) return null;
+    const rule = body
+      .replace(amount[0], "duration")
+      .replace(
+        /\b(?:maximum(?: of)?|max\.?|up to|upto|at most|no more than|not more than|not exceeding)\s+/g,
+        "max ",
+      )
+      .replace(/\b(?:a |an )?max (?:total |cumulative )?gap\b/, "max gap")
+      .replace(/^no gap (?:of )?more than /, "no gap above ")
+      .replace(/^gap (?:must|should) not exceed /, "gap max ")
+      .replace(/^gap (?:of )?(?:a )?max /, "gap max ");
+    strict = /^gap (?:must be )?(?:less than|below|<) ?duration$/.test(rule);
+    const statedAllowance =
+      allowed.test(normalized) &&
+      /^(?:gap (?:of )?duration|duration gap)$/.test(rule);
+    if (
+      !strict &&
+      !statedAllowance &&
+      !/^(?:max gap(?: of|:| is)? duration|gap (?:max|cannot exceed|<=|≤) ?duration|max duration (?:of )?gap|no gap (?:above|over|exceeding) duration|gap of duration (?:maximum|max))$/.test(
+        rule,
+      )
+    )
+      return null;
+    const words: Record<string, number> = {
+      one: 1,
+      two: 2,
+      three: 3,
+      six: 6,
+      twelve: 12,
+    };
+    limit =
+      (words[amount[1]] ?? Number(amount[1])) *
+      (amount[2].startsWith("y") ? 12 : 1);
+    if (!Number.isSafeInteger(limit)) return null;
+  }
+  return {
+    pass: strict ? months < limit : months <= limit,
+    gapLimitMonths: strict ? limit - 1 : limit,
+    detail:
+      "Your total education gap is " +
+      months +
+      (months === 1 ? " month." : " months.") +
+      (strict
+        ? " The listing requires less than "
+        : " The listing allows up to ") +
+      limit +
+      (limit === 1 ? " month." : " months."),
+  };
+}
+
 function check(
   key: Exclude<Key, "duration" | "joining">,
   text: string,
@@ -265,6 +345,7 @@ function check(
   structured: boolean,
 ): Finding | null | undefined {
   if (key === "branch") return branch(text, p);
+  if (key === "educationGap") return educationGap(text, p.educationGap!);
   if (key === "backlogs") return backlog(text, p);
   if (key === "studentStatus") return student(text, p);
   if (key === "degree") {
@@ -374,6 +455,8 @@ export function eligibilityResults(
       const prior = heading;
       heading = "";
       if (
+        (filter === "educationGap" &&
+          /^(?:education(?:al)?|academic|study) gaps?:$/.test(line)) ||
         (filter === "duration" && /^(?:internship )?duration:?$/.test(line)) ||
         (filter === "joining" && /^(?:start date|joining date):?$/.test(line))
       ) {
@@ -430,6 +513,7 @@ export function eligibilityResults(
     backlogs: "academic backlog",
     studentStatus: "student status",
     duration: "internship duration",
+    educationGap: "education gap",
     joining: "joining date",
   }[filter];
   const prefix =
@@ -451,7 +535,11 @@ export function eligibilityResults(
     const group = found.filter((f) => f.optional === optional);
     if (!group.length) return [];
     const first = group[0].result;
-    const conflict = group.some((g) => g.result?.pass !== first?.pass);
+    const conflict = group.some(
+      (g) =>
+        g.result?.pass !== first?.pass ||
+        g.result?.gapLimitMonths !== first?.gapLimitMonths,
+    );
     const result = conflict ? null : first;
     return [
       {

@@ -527,6 +527,34 @@ try {
     "70.5",
   );
   await page.getByLabel("Academic marks priority").selectOption("ignored");
+  await page.getByLabel("Education gaps priority").selectOption("required");
+  await page.getByLabel("Total education gap in months").fill("13");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.getByText("Profile saved on this device.").waitFor();
+  await page.reload();
+  await page.getByLabel("Listing text").fill("Maximum education gap: 1 year");
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page
+    .getByRole("heading", { name: "Incompatible", exact: true })
+    .waitFor();
+  const gapRow = page
+    .locator(".result-row")
+    .filter({ hasText: "Your total education gap is 13 months" });
+  await gapRow.getByText("View evidence").click();
+  await gapRow
+    .getByText("Maximum education gap: 1 year", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Review another listing" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  assert.equal(
+    await page.getByLabel("Total education gap in months").inputValue(),
+    "13",
+  );
+  await page.getByLabel("Education gaps priority").selectOption("ignored");
+  console.log("PASS education gap persistence, year conversion and evidence");
   console.log("PASS academic marks persistence, combined cutoff and evidence");
   console.log(
     "PASS certification persistence, preferred evidence and confirmation reset",

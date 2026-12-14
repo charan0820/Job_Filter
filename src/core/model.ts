@@ -53,6 +53,7 @@ export const academicFilters = [
 ] as const;
 export const eligibilityFilters = [
   ...academicFilters,
+  "educationGap",
   "duration",
   "joining",
 ] as const;
@@ -110,6 +111,7 @@ export interface CandidateProfile {
   clearedBacklogs: boolean | null;
   studentStatus: keyof typeof studentStatuses | null;
   duration: number | null;
+  educationGap: number | null;
   durationUnit: "weeks" | "months";
   joining: string;
   remoteAnywhere: boolean;

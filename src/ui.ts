@@ -100,5 +100,6 @@ export const names = {
   backlogs: "Academic backlogs",
   studentStatus: "Student eligibility",
   duration: "Internship duration",
+  educationGap: "Education gaps",
   joining: "Joining availability",
 };

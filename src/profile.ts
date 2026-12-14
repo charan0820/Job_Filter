@@ -32,6 +32,7 @@ export function emptyProfile(): CandidateProfile {
       backlogs: "ignored",
       studentStatus: "ignored",
       duration: "ignored",
+      educationGap: "ignored",
       joining: "ignored",
     },
     target: [],
@@ -54,6 +55,7 @@ export function emptyProfile(): CandidateProfile {
     clearedBacklogs: null,
     studentStatus: null,
     duration: null,
+    educationGap: null,
     durationUnit: "months",
     joining: "",
     remoteAnywhere: false,
@@ -143,6 +145,17 @@ export function parseProfile(input: unknown): CandidateProfile {
     };
   }
   p.remoteAnywhere = input.remoteAnywhere;
+  if (input.educationGap != null) {
+    if (
+      typeof input.educationGap !== "number" ||
+      !Number.isSafeInteger(input.educationGap) ||
+      input.educationGap < 0
+    )
+      throw Error(
+        "Enter a whole number of education gap months, including zero.",
+      );
+    p.educationGap = input.educationGap;
+  }
   if (input.durationUnit !== undefined) {
     if (input.durationUnit !== "weeks" && input.durationUnit !== "months")
       throw Error("Choose weeks or months.");
@@ -348,6 +361,7 @@ export function parseProfile(input: unknown): CandidateProfile {
               key === "cgpa" ||
               key === "backlogs" ||
               key === "studentStatus" ||
+              key === "educationGap" ||
               key === "duration"
             ? p[key] === null
             : !p[key].length)

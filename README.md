@@ -29,6 +29,8 @@ In **Edit profile**, choose Mandatory, Preferred or Ignore for each academic cri
 
 Under **Academic marks**, enter Class 10, Class 12 and graduation percentages from 0 to 100. Leave any unknown scores blank. One priority covers all three stages. Job Lens checks the stages explicitly named in the listing, including shared minimums such as “70% in 10th, 12th and graduation.” It keeps CGPA separate. Conflicting cutoffs and unspecified stages need verification.
 
+Under **Education gaps**, enter the total number of whole months you paused your studies. Enter 0 for uninterrupted study. Job Lens compares this total with explicit no-gap rules and maximums in months or years. A one-year maximum allows 12 months, while “less than one year” allows up to 11. Limits per break, exceptions and conflicting rules need verification. Employment gaps are excluded.
+
 - **Branch or specialization** accepts a single field. Common abbreviations such as CSE match their full names. If a listing combines degree and branch, enable both checks to evaluate them separately. Confirm whether related fields qualify when the wording is unclear.
 - **Academic backlogs** compares your pending subject count with explicit limits. Enter zero if none are pending. The separate history question covers previously cleared backlogs. If you have cleared backlogs and a listing just says “no backlogs”, Job Lens asks you to verify the rule.
 - **Student eligibility** uses the status you choose, independently of graduation year. Final-year students count as enrolled. An invitation for graduates to apply does not automatically rule out students.
