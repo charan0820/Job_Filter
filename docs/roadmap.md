@@ -46,9 +46,15 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 - [x] Separate labeled internships from professional roles under a shared Experience heading and exclude internship periods from the dated estimate.
 - [x] Compare up to five résumés locally against one job, show missing skill mentions and rank versions by required, preferred and other skills.
 
+## 3. Eligibility requirements · Complete
+
+- [x] Check explicit single-skill minimums, country-specific work authorization, sponsorship and certifications.
+- [x] Compare academic percentage cutoffs and education gap limits.
+- [x] Check notice periods, shift availability and relocation preferences.
+- [x] Compare service bonds and minimum service commitments with a maximum in months. Show the evidence and flag ambiguous terms for verification.
+
 ## Remaining phases
 
-3. **Remaining eligibility requirements** — explicit single-skill minimums, country-specific work authorization, sponsorship, certifications, academic percentage cutoffs, education gap limits, notice periods, shift availability and relocation preferences are implemented. Service agreements remain open.
 4. **Job safety** — flag fees, deposits, sensitive information requests, misleading compensation and suspicious links with supporting evidence.
 5. **Ranking and comparison** — explain tradeoffs, compare jobs, refine pay sorting and support ranking presets while keeping mandatory eligibility first.
 6. **Application management** — application history, board view, interviews, deadline reminders, bulk edits, archives and local backup and restore.

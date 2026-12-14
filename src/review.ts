@@ -376,6 +376,8 @@ const questions: Record<Filter, string> = {
     "How many days of notice will the employer accept, and is that limit negotiable?",
   shifts: "Which shifts are required, and can you choose a fixed schedule?",
   relocation: "Is relocation mandatory, and which city would you move to?",
+  agreement:
+    "Is there a mandatory service bond, how long does it last, and what would you owe if you left early?",
   degree: "Which degrees and specializations are accepted?",
   graduationYear: "Which graduation batches are eligible?",
   cgpa: "What minimum CGPA and grading scale apply?",

@@ -168,21 +168,30 @@ export function profileForm(
             "A shorter internship fits. Different units require verification.",
           ),
         );
-      } else if (key === "notice") {
-        const days = el("input");
-        days.type = "number";
-        days.min = "0";
-        days.step = "1";
-        days.value = p.notice?.toString() ?? "";
-        days.oninput = () => {
-          p.notice =
-            days.value || days.validity.badInput ? days.valueAsNumber : null;
+      } else if (key === "notice" || key === "agreement") {
+        const amount = el("input");
+        amount.type = "number";
+        amount.min = "0";
+        amount.step = "1";
+        amount.value = p[key]?.toString() ?? "";
+        amount.oninput = () => {
+          p[key] =
+            amount.value || amount.validity.badInput
+              ? amount.valueAsNumber
+              : null;
         };
         section.append(
-          label("Remaining notice in days", days),
+          label(
+            key === "notice"
+              ? "Remaining notice in days"
+              : "Maximum service agreement in months",
+            amount,
+          ),
           el(
             "small",
-            "Enter 0 for immediate availability. A week counts as 7 days and a month as 30 days.",
+            key === "notice"
+              ? "Enter 0 for immediate availability. A week counts as 7 days and a month as 30 days."
+              : "Enter 0 to avoid service bonds. This checks commitment length only. Review any early exit fees separately.",
           ),
         );
       } else if (key === "shifts") {

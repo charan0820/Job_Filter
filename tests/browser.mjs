@@ -554,7 +554,12 @@ try {
     "13",
   );
   await page.getByLabel("Education gaps priority").selectOption("ignored");
-  const conditions = ["Notice period", "Shifts", "Relocation"];
+  const conditions = [
+    "Notice period",
+    "Shifts",
+    "Relocation",
+    "Service agreements",
+  ];
   for (const name of conditions)
     await page.getByLabel(name + " priority").selectOption("required");
   await page.getByLabel("Remaining notice in days").fill("15");
@@ -563,6 +568,8 @@ try {
   assert.equal(await cities.isVisible(), false);
   await page.getByLabel("Willingness to relocate").selectOption("selected");
   await cities.fill("Pune");
+  const agreement = page.getByLabel("Maximum service agreement in months");
+  await agreement.fill("12");
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
   await page.getByText("Profile saved on this device.").waitFor();
   await page.reload();
@@ -570,6 +577,7 @@ try {
     ["NOTICE_MATCH", "Notice period: 15 days"],
     ["SHIFTS_OUTSIDE", "Night shift required"],
     ["RELOCATION_MATCH", "Must relocate to Pune."],
+    ["AGREEMENT_OUTSIDE", "Service bond: 2 years"],
   ];
   await page
     .getByLabel("Listing text")
@@ -599,10 +607,11 @@ try {
     true,
   );
   assert.equal(await cities.inputValue(), "Pune");
+  assert.equal(await agreement.inputValue(), "12");
   for (const name of conditions)
     await page.getByLabel(name + " priority").selectOption("ignored");
   console.log(
-    "PASS notice, shift and relocation persistence, screening and evidence",
+    "PASS notice, shift, relocation and service agreement persistence, screening and evidence",
   );
   console.log("PASS education gap persistence, year conversion and evidence");
   console.log("PASS academic marks persistence, combined cutoff and evidence");

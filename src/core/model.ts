@@ -59,6 +59,7 @@ export const eligibilityFilters = [
   "notice",
   "shifts",
   "relocation",
+  "agreement",
 ] as const;
 export const shiftOptions = [
   "day",
@@ -134,6 +135,7 @@ export interface CandidateProfile {
   shifts: Shift[];
   relocation: keyof typeof relocationOptions | "";
   relocationCities: string[];
+  agreement: number | null;
   remoteAnywhere: boolean;
   skills: string[];
 }

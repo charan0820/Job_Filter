@@ -9,6 +9,8 @@ import {
 
 import { duration, joining } from "./timing";
 import {
+  serviceAgreement,
+  agreementHeading,
   noticePeriod,
   shiftRequirement,
   relocationRequirement,
@@ -355,6 +357,7 @@ function check(
   structured: boolean,
 ): Finding | null | undefined {
   if (key === "notice") return noticePeriod(text, p.notice!);
+  if (key === "agreement") return serviceAgreement(text, p.agreement!);
   if (key === "shifts") return shiftRequirement(text, p.shifts);
   if (key === "relocation") return relocationRequirement(text, p);
   if (key === "branch") return branch(text, p);
@@ -469,6 +472,7 @@ export function eligibilityResults(
       heading = "";
       if (
         (filter === "notice" && /^notice period:?$/.test(line)) ||
+        (filter === "agreement" && agreementHeading.test(line)) ||
         (filter === "shifts" && /^shifts?:?$/.test(line)) ||
         (filter === "relocation" && /^relocation:?$/.test(line)) ||
         (filter === "educationGap" &&
@@ -509,7 +513,7 @@ export function eligibilityResults(
             ? joining(body, p, e.field === "startDate")
             : check(
                 filter,
-                filter === "relocation" ? line : body,
+                filter === "relocation" || filter === "agreement" ? line : body,
                 p,
                 e.field === "education",
               );
@@ -539,6 +543,7 @@ export function eligibilityResults(
     notice: "notice period",
     shifts: "shift",
     relocation: "relocation",
+    agreement: "service agreement",
   }[filter];
   const prefix = [
     "duration",
@@ -546,6 +551,7 @@ export function eligibilityResults(
     "notice",
     "shifts",
     "relocation",
+    "agreement",
   ].includes(filter)
     ? filter.toUpperCase()
     : "ACADEMIC";

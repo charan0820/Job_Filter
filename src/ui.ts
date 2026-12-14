@@ -105,4 +105,5 @@ export const names = {
   notice: "Notice period",
   shifts: "Shifts",
   relocation: "Relocation",
+  agreement: "Service agreements",
 };

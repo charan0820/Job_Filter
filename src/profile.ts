@@ -39,6 +39,7 @@ export function emptyProfile(): CandidateProfile {
       notice: "ignored",
       shifts: "ignored",
       relocation: "ignored",
+      agreement: "ignored",
     },
     target: [],
     excluded: [],
@@ -67,6 +68,7 @@ export function emptyProfile(): CandidateProfile {
     shifts: [],
     relocation: "",
     relocationCities: [],
+    agreement: null,
     remoteAnywhere: false,
     skills: [],
   };
@@ -154,6 +156,17 @@ export function parseProfile(input: unknown): CandidateProfile {
     };
   }
   p.remoteAnywhere = input.remoteAnywhere;
+  if (input.agreement != null) {
+    if (
+      typeof input.agreement !== "number" ||
+      !Number.isSafeInteger(input.agreement) ||
+      input.agreement < 0
+    )
+      throw Error(
+        "Enter a whole number of service agreement months, including zero.",
+      );
+    p.agreement = input.agreement;
+  }
   if (input.notice != null) {
     if (
       typeof input.notice !== "number" ||
@@ -414,6 +427,7 @@ export function parseProfile(input: unknown): CandidateProfile {
               key === "studentStatus" ||
               key === "educationGap" ||
               key === "notice" ||
+              key === "agreement" ||
               key === "duration"
             ? p[key] === null
             : !p[key].length)

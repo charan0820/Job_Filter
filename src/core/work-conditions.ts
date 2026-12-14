@@ -1,5 +1,81 @@
 import { clean, type CandidateProfile, type Shift } from "./model";
 
+const agreementName =
+  /\b(?:(?:(?:service|training|employment) )?bond(?: period| duration)?|service agreement(?: period)?|minimum service(?: period| commitment)?|service commitment)\b/;
+export const agreementHeading = new RegExp("^" + agreementName.source + ":?$");
+
+export function serviceAgreement(text: string, maximum: number) {
+  // A normal employment contract, probation or internship duration isn't a bond.
+  const clause = text.replace(
+    /^(?:(?:candidates?|applicants?|employees?|you) )?(?:must|will have to|are required to|need to) (?:serve|commit to|stay for|work for) (?:a )?(?:minimum of |at least )/,
+    "minimum service: ",
+  );
+  if (!agreementName.test(clause)) return;
+  const body = clause
+    .replace(agreementName, "bond")
+    .replace(/^bond\s*[:–-]\s*/, "bond ")
+    .replace(/^there is no bond$/, "no bond");
+  if (
+    /^(?:no bond(?: (?:is )?(?:required|needed|applicable))?|bond (?:no|none|nil|n\/a|not applicable|(?:is )?not (?:required|needed|mandatory))|bond[- ]free)$/.test(
+      body,
+    )
+  )
+    return {
+      pass: true,
+      limit: 0,
+      detail:
+        "The listing explicitly states there is no mandatory service agreement.",
+    };
+
+  const normalized = body
+    .replace(/^(?:required|mandatory|preferred|optional):? /, "")
+    .replace(
+      /^(?:(?:candidates?|applicants?|employees?|you) )?(?:must|will have to|are required to|need to) sign (?:an? )?/,
+      "",
+    )
+    .replace(/ (?:is )?(?:mandatory|required|preferred|optional)$/, "")
+    .replace(
+      /^bond (?:(?:for|of|is) )?(?:(?:a )?minimum (?:period )?of |at least |a period of )?/,
+      "",
+    )
+    .replace(/ bond$/, "");
+  if (normalized === "bond" || normalized === "yes") {
+    if (maximum !== 0) return null;
+    return {
+      pass: false,
+      detail:
+        "You accept no service agreement. The listing specifies one without a duration.",
+    };
+  }
+  const term =
+    /^(\d{1,3}(?:\.5)?|one|two|three|six|twelve)[ -]?(years?|yrs?|months?|mos?)$/.exec(
+      normalized,
+    );
+  if (!term) return null;
+  const words: Record<string, number> = {
+    one: 1,
+    two: 2,
+    three: 3,
+    six: 6,
+    twelve: 12,
+  };
+  const months =
+    (words[term[1]] ?? Number(term[1])) * (term[2].startsWith("y") ? 12 : 1);
+  if (!Number.isInteger(months) || months === 0) return null;
+  return {
+    pass: months <= maximum,
+    limit: months,
+    detail:
+      "The service commitment is " +
+      months +
+      (months === 1 ? " month." : " months.") +
+      " Your maximum is " +
+      maximum +
+      (maximum === 1 ? " month." : " months.") +
+      " Check early exit terms separately.",
+  };
+}
+
 export function noticePeriod(text: string, days: number) {
   const body = text
     .replace(
