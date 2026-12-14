@@ -211,7 +211,7 @@ try {
   await page
     .getByLabel("Listing text")
     .fill(
-      "Title: Backend Engineer\nWork location: Hyderabad\nPaid internship.\n<script>example text only</script>",
+      "Title: Backend Engineer\nWork location: Hyderabad\nPaid internship.\nRequired skills: Python\nPreferred skills: Docker, Rust\n<script>example text only</script>",
     );
   await page
     .getByRole("button", { name: "Review listing", exact: true })
@@ -223,6 +223,42 @@ try {
   assert.equal(await page.locator("main script, main [onerror]").count(), 0);
   await page.getByRole("button", { name: "Evaluate listing" }).click();
   await page.getByRole("heading", { name: "Meets requirements" }).waitFor();
+  const comparison = page.getByText("Compare résumés for this job", {
+    exact: true,
+  });
+  await comparison.click();
+  const versions = page.getByLabel("Résumé files");
+  await versions.setInputFiles([
+    { name: "general.pdf", mimeType: "application/pdf", buffer: pdf },
+    {
+      name: "general.docx",
+      mimeType: "application/octet-stream",
+      buffer: docx,
+    },
+    {
+      name: "targeted.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Python"),
+    },
+    { name: "scan.pdf", mimeType: "application/pdf", buffer: blankPdf },
+  ]);
+  await page.getByRole("button", { name: "Check skill coverage" }).click();
+  await page.getByText("Strongest skill coverage · targeted.txt").waitFor();
+  await page.getByText(/scan.pdf.*no selectable text/).waitFor();
+  assert.equal(
+    await page.getByText("Required · 0/1 · Missing Python").count(),
+    2,
+  );
+  await page.getByText("Preferred · 0/2 · Missing Docker, Rust").waitFor();
+  await comparison.click();
+  await page
+    .getByText("Strongest skill coverage · targeted.txt")
+    .waitFor({ state: "detached" });
+  assert.equal(await versions.inputValue(), "");
+  assert.deepEqual(await storage(), data);
+  console.log(
+    "PASS local résumé comparison, skill gaps, file error recovery and cleanup",
+  );
   assert.equal(
     await page.getByLabel("Original posting URL (optional)").inputValue(),
     "",

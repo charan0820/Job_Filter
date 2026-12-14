@@ -51,9 +51,12 @@ export function mentions(
         : /^preferred skills\s*:/i.test(text)
           ? "preferred"
           : "mentioned";
-      if (!found.has(key))
+      const prior = found.get(key);
+      if (!prior || skillPriority[importance] > skillPriority[prior.importance])
         found.set(key, { name: names.get(key)!, importance, evidence: e });
     }
   }
   return [...found.values()];
 }
+
+const skillPriority = { required: 2, preferred: 1, mentioned: 0 };

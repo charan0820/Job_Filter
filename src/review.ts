@@ -12,6 +12,7 @@ import {
 } from "./ui";
 import { emptyProfile, loadProfile } from "./profile";
 import { profileForm } from "./profile-ui";
+import { resumeComparison } from "./resume-comparison";
 import { capture } from "./capture";
 import { manual } from "./extraction";
 import { applicationWindow } from "./core/timing";
@@ -437,6 +438,9 @@ function results() {
     for (const s of skills)
       app.append(details(s.name + " · " + s.importance, quote(s.evidence)));
   }
+  app.append(
+    resumeComparison([...r.technicalFit.matched, ...r.technicalFit.unrecorded]),
+  );
   app.append(el("h2", "Preference alignment"));
   if (!r.preferences.length) app.append(el("p", "No preferences configured."));
   r.preferences.forEach((x) => app.append(resultRow(x)));

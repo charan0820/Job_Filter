@@ -38,13 +38,13 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 | Internshala | Opt-in toolbar screening of open job and internship detail pages, with highlight and paste workflows | Test real clipboard samples and verify supported data access for discovery |
 | Naukri | Opt-in screening on open job detail pages and user-pasted listings | Test actual clipboard samples and verify supported data access before adding a live collector |
 
-## 2. Résumé intelligence · In progress
+## 2. Résumé intelligence · Complete
 
 - [x] Local PDF, DOCX, TXT and pasted-text suggestions for skills, degrees, branch, graduation year, CGPA and professional experience.
 - [x] Show supporting excerpts, handle overlapping work periods and require acceptance before saving. Preserve filter priorities.
 - [x] Review separately headed projects, internships, certifications and professional experience with original résumé excerpts.
 - [x] Separate labeled internships from professional roles under a shared Experience heading and exclude internship periods from the dated estimate.
-- [ ] Compare multiple résumés and identify skill gaps against individual job requirements.
+- [x] Compare up to five résumés locally against one job, show missing skill mentions and rank versions by required, preferred and other skills.
 
 ## Remaining phases
 
