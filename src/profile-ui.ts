@@ -21,11 +21,13 @@ import {
   filters,
   clean,
   studentStatuses,
+  workStatuses,
   MAX_TEXT,
   type CandidateProfile,
   type Mode,
 } from "./core/model";
 import { mentions } from "./core/skills";
+import { countryNames } from "./core/countries";
 import { readResume } from "./resume";
 import {
   resumeSections,
@@ -64,7 +66,40 @@ export function profileForm(
         p.modes[key] = mode.value as Mode;
       };
       section.append(label(names[key] + " priority", mode));
-      if (key === "duration") {
+      if (key === "authorization") {
+        const countries = Object.fromEntries(
+          [...countryNames].map((name) => [
+            name,
+            name.length <= 3 || name.includes(".")
+              ? name.toUpperCase()
+              : name.replace(/\b\w/g, (letter) => letter.toUpperCase()),
+          ]),
+        );
+        const country = select(
+          { "": "Choose country", ...countries },
+          p.authorization.country,
+        );
+        const status = select(
+          { "": "Choose status", ...workStatuses },
+          p.authorization.status,
+        );
+        country.onchange = () => {
+          p.authorization.country = country.value;
+          status.value = p.authorization.status = "";
+        };
+        status.onchange = () => {
+          p.authorization.status =
+            status.value as CandidateProfile["authorization"]["status"];
+        };
+        section.append(
+          label("Country of work", country),
+          label("Visa sponsorship needs", status),
+          el(
+            "small",
+            "Choose one country. Listings with an unclear country or sponsorship policy may need verification.",
+          ),
+        );
+      } else if (key === "duration") {
         const max = el("input");
         max.type = "number";
         max.min = "1";

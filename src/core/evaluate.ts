@@ -18,6 +18,7 @@ import { experienceResults } from "./experience";
 import { eligibilityResults } from "./academics";
 import { countryNames } from "./countries";
 import { minimumPay } from "./minimum-pay";
+import { workAuthorization } from "./work-authorization";
 
 interface Claim {
   e: Evidence;
@@ -503,6 +504,7 @@ function assess(
   if (p.modes[key] === "ignored")
     return out("not_applicable", "FILTER_IGNORED", "Ignored in your profile.");
   if (key === "compensation") return pay(p, lines);
+  if (key === "authorization") return workAuthorization(p.authorization, lines);
   if (key === "location") return location(p, lines);
   if (key === "target" || key === "excluded") return role(p, key, lines);
   if (key === "workMode") {

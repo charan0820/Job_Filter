@@ -2,11 +2,13 @@ import {
   clean,
   eligibilityFilters,
   studentStatuses,
+  workStatuses,
   filters,
   plainRecord,
   type CandidateProfile,
 } from "./core/model";
 import { validDate } from "./follow-up";
+import { countryNames } from "./core/countries";
 export function emptyProfile(): CandidateProfile {
   return {
     version: 1,
@@ -18,6 +20,7 @@ export function emptyProfile(): CandidateProfile {
       compensation: "ignored",
       employment: "ignored",
       experience: "ignored",
+      authorization: "ignored",
       degree: "ignored",
       graduationYear: "ignored",
       cgpa: "ignored",
@@ -34,6 +37,7 @@ export function emptyProfile(): CandidateProfile {
     compensation: "any",
     employment: [],
     experienceYears: null,
+    authorization: { country: "", status: "" },
     skillExperience: [],
     degree: [],
     graduationYear: null,
@@ -239,9 +243,24 @@ export function parseProfile(input: unknown): CandidateProfile {
   }
   if (p.workMode.some((v) => !["remote", "hybrid", "on-site"].includes(v)))
     throw Error("Choose a supported work arrangement.");
+  const auth = input.authorization;
+  if (auth !== undefined) {
+    if (
+      !plainRecord(auth) ||
+      typeof auth.country !== "string" ||
+      (auth.country !== "" && !countryNames.has(auth.country)) ||
+      typeof auth.status !== "string" ||
+      (auth.status !== "" && !Object.hasOwn(workStatuses, auth.status))
+    )
+      throw Error("Check your work authorization country and status.");
+    p.authorization = {
+      country: auth.country,
+      status: auth.status as CandidateProfile["authorization"]["status"],
+    };
+  }
   for (const key of filters) {
     if (
-      eligibilityFilters.some((k) => k === key) &&
+      (key === "authorization" || eligibilityFilters.some((k) => k === key)) &&
       input.modes[key] === undefined &&
       input[key] === undefined
     )
@@ -255,6 +274,17 @@ export function parseProfile(input: unknown): CandidateProfile {
         : input.modes[key];
     if (mode !== "ignored" && mode !== "required" && mode !== "preferred")
       throw Error("Choose a filter priority.");
+    if (key === "authorization") {
+      if (
+        mode !== "ignored" &&
+        (!p.authorization.country || !p.authorization.status)
+      )
+        throw Error(
+          "Choose a country and work authorization status or select Ignore.",
+        );
+      p.modes.authorization = mode;
+      continue;
+    }
     if (
       mode !== "ignored" &&
       (key === "compensation"

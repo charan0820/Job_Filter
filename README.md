@@ -98,6 +98,8 @@ Experience is an estimate. Job Lens recognizes explicit totals and month ranges 
 
 In **Edit profile → Professional experience**, choose Mandatory or Preferred and enter your career total, years beside individual entries in **Skills**, or both. Enter 0 for no experience and leave unknown values blank. For example, 1.5 years beside Python meets “18 months of Python required.” Each skill is checked independently, and employer preferences stay in Preference alignment. Renaming a skill clears its years. Existing profiles start with blank skill durations.
 
+In **Edit profile → Work authorization**, choose a priority, one country of work and when you need visa sponsorship. Changing the country clears the status. Job Lens checks explicit policy statements against your answer and shows the source text under **View evidence**. A missing policy, unclear country, conditional offer or conflicting statements need verification. Existing profiles default to Ignore.
+
 Under **Edit profile → Compensation**, select Mandatory or Preferred and **Minimum salary or stipend**. Choose INR, USD, EUR or GBP and enter a whole monthly or annual amount. Examples include `Stipend: ₹20,000/month` and `Salary: 6–8 LPA`. The matcher uses 12 months per year. A range crossing your threshold, an unspecified period or a different currency needs verification.
 
 ## Try Opportunities with the local careers pilot
@@ -146,7 +148,7 @@ The browser suite uses Chrome's extension debugging protocol to load the local b
 
 Chrome-internal pages, inaccessible frames, changed tabs and oversized structured data can require manual paste. A structured posting may omit pay or location. Capture success alone does not establish either fact. Use the review form to inspect the publisher's data.
 
-The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. General eligibility, certifications and work authorization require independent review.
+The bounded English matcher supports documented phrases and simple place names. Spelling variations, complex negotiation language, geography, unusual role names, HTML formatting and abbreviations can produce missed or incorrect conclusions. The candidate can compare the cited evidence with the original. Confirm personal eligibility, certifications and any visa conditions independently.
 
 Desktop Chrome for Testing was exercised with synthetic listings and a 20-posting benchmark. Eight real postings produced toolbar captures and twelve used manual paste. Broader job-board coverage, other browsers, full screen-reader behavior and store distribution remain unverified. A malformed or unsupported saved profile can be replaced or cleared explicitly from Edit profile.
 

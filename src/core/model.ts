@@ -61,6 +61,11 @@ export const studentStatuses = {
   final: "Final-year student",
   graduated: "Graduated and no longer enrolled",
 } as const;
+export const workStatuses = {
+  independent: "Authorized without sponsorship now or later",
+  future: "Authorized now, need sponsorship later",
+  now: "Need sponsorship to start",
+} as const;
 export const filters = [
   "target",
   "excluded",
@@ -69,6 +74,7 @@ export const filters = [
   "compensation",
   "employment",
   "experience",
+  "authorization",
   ...eligibilityFilters,
 ] as const;
 export type Filter = (typeof filters)[number];
@@ -83,6 +89,7 @@ export interface CandidateProfile {
   minimumPay?: { amount: number; currency: string; period: "month" | "year" };
   employment: string[];
   experienceYears: number | null;
+  authorization: { country: string; status: keyof typeof workStatuses | "" };
   skillExperience: { skill: string; years: number }[];
   degree: string[];
   graduationYear: number | null;

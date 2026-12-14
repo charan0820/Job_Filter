@@ -432,6 +432,39 @@ try {
   await page.getByText("Profile saved on this device.").waitFor();
   assert.equal((await storage()).profile.version, 1);
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Work authorization priority").selectOption("required");
+  await page.getByLabel("Country of work").selectOption("india");
+  await page.getByLabel("Visa sponsorship needs").selectOption("future");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.getByText("Profile saved on this device.").waitFor();
+  await page.reload();
+  await page
+    .getByLabel("Listing text")
+    .fill("Location: Pune, India\nNo visa sponsorship available.");
+  await page
+    .getByRole("button", { name: "Review listing", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Evaluate listing" }).click();
+  await page
+    .getByRole("heading", { name: "Incompatible", exact: true })
+    .waitFor();
+  const authRow = page
+    .locator(".result-row")
+    .filter({ hasText: "SPONSORSHIP_UNAVAILABLE" });
+  await authRow.getByText("View evidence").click();
+  await authRow
+    .getByText("No visa sponsorship available.", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Review another listing" }).click();
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  assert.equal(
+    await page.getByLabel("Visa sponsorship needs").inputValue(),
+    "future",
+  );
+  await page.getByLabel("Work authorization priority").selectOption("ignored");
+  console.log(
+    "PASS work authorization persistence, future sponsorship exclusion and evidence",
+  );
   await page
     .getByLabel("Professional experience priority")
     .selectOption("required");
