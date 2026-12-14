@@ -167,10 +167,12 @@ try {
   await page
     .getByLabel("Paste résumé text")
     .fill(
-      "private-resume-marker Docker Rust\nB.Tech in CSE 2021 - 2025\nCGPA: 8.2/10\nWork Experience\nDeveloper Jan 2023 - Dec 2024\nProjects\nPortfolio dashboard",
+      "private-resume-marker Docker Rust\nB.Tech in CSE 2021 - 2025\nCGPA: 8.2/10\nWork Experience\nDeveloper Jan 2023 - Dec 2024\nResearch Intern\nExample Labs | May 2022 - Aug 2022\nProjects\nPortfolio dashboard",
     );
   await page.getByRole("button", { name: "Find profile suggestions" }).click();
   await page.getByLabel("Suggested CGPA").fill("8.4");
+  await page.getByText("Internships", { exact: true }).click();
+  await page.getByText(/Research Intern\s+Example Labs/).waitFor();
   await page.getByText("Projects", { exact: true }).click();
   await page.getByText("Portfolio dashboard", { exact: true }).waitFor();
   for (const field of [

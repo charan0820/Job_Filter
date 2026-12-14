@@ -85,12 +85,77 @@ function resumeHeading(line: string) {
   if (educationHeader.test(heading)) return "Education";
   if (otherHeader.test(heading)) return "Other";
 }
+interface ResumeSection {
+  heading: string;
+  lines: string[];
+}
+
+const internshipTitle = /\b(?:intern|internship)\b/i;
+const roleTitle =
+  /\b(?:engineer|developer|analyst|consultant|designer|manager|associate|scientist|specialist|lead|architect|researcher|coordinator|assistant|executive|officer|contractor|SDE|SWE)\b/i;
+function entryKind(line: string) {
+  if (
+    /^(?:[•*-]\s*)?(?:mentored|managed|supervised|trained|hired|led|guided|supported|built|developed|worked)\b/i.test(
+      line,
+    ) &&
+    !range.test(line)
+  )
+    return;
+  if (internshipTitle.test(line)) return "Internships";
+  if (/^[•*-]/.test(line) && !range.test(line)) return;
+  if (roleTitle.test(line)) return "Professional experience";
+}
+
+function splitExperience(lines: string[]) {
+  const groups = new Map<string, string[]>();
+  let kind = "Professional experience";
+  let pending: string[] = [];
+  function flush() {
+    if (!pending.length) return;
+    const group = groups.get(kind) ?? [];
+    group.push(...pending);
+    groups.set(kind, group);
+    pending = [];
+  }
+  // A title can precede the company and dates, or follow a date-first header.
+  let dated = false;
+  let titled = false;
+  for (const line of lines) {
+    const title = entryKind(line);
+    const span = range.exec(line);
+    const date = !!span;
+    if (dated && (date || (title && titled))) {
+      flush();
+      kind = "Professional experience";
+      dated = titled = false;
+    }
+    if (title && kind !== "Internships") {
+      kind = title;
+      titled = true;
+    }
+    // A named, dated entry can use a title outside the role vocabulary.
+    // Keep the next role from absorbing its dates.
+    if (span && line.slice(0, span.index).trim()) titled = true;
+    dated ||= date;
+    pending.push(line);
+  }
+  flush();
+  return Array.from(groups, ([heading, lines]) => ({ heading, lines }));
+}
+
 export function resumeSections(text: string) {
   if (text.length > MAX_TEXT) throw Error("Résumé exceeds 64,000 characters.");
-  const sections: { heading: string; lines: string[] }[] = [];
+  const sections: ResumeSection[] = [];
   let current: (typeof sections)[number] | undefined;
   for (const raw of text.split(/\r\n?|\n/)) {
     const line = raw.trim();
+    if (
+      current?.heading === "Professional experience" &&
+      /^internship:?$/i.test(line)
+    ) {
+      current.lines.push(line);
+      continue;
+    }
     const heading = resumeHeading(line.replace(/^[•*-]\s*/, ""));
     if (heading) {
       current = undefined;
@@ -100,7 +165,13 @@ export function resumeSections(text: string) {
       }
     } else if (line && current) current.lines.push(line);
   }
-  return sections.filter((section) => section.lines.length);
+  return sections
+    .filter((section) => section.lines.length)
+    .flatMap((section) =>
+      section.heading === "Professional experience"
+        ? splitExperience(section.lines)
+        : [section],
+    );
 }
 const educationPeriod =
   /\b(?:19|20)\d{2}\s*(?:[-–—]|to)\s*(?:[a-z]{3,9}\.? )?((?:19|20)\d{2})\b/i;
@@ -234,11 +305,19 @@ export function resumeSuggestions(text: string, now = new Date()) {
         line,
         "Stated professional experience in years.",
       );
-    if (section === "work") {
+    previous = line;
+  }
+  for (const block of resumeSections(text)) {
+    if (block.heading !== "Professional experience") continue;
+    previous = "";
+    for (const raw of block.lines) {
+      const line = raw.replace(/^[•*-]\s*/, "").replace(/\s+/g, " ");
       const span = range.exec(line);
       if (span) {
         const context =
-          line === span[0] && previous ? previous + " · " + line : line;
+          line === span[0] && previous && !range.test(previous)
+            ? previous + " · " + line
+            : line;
         const start = monthIndex(span[1]),
           end = /^(present|current|now)$/i.test(span[2])
             ? current
@@ -254,8 +333,8 @@ export function resumeSuggestions(text: string, now = new Date()) {
           dates.push(context.length > 140 ? span[0] : context);
         }
       }
+      previous = line;
     }
-    previous = line;
   }
   if (months.size && months.size <= 1200) {
     add(
@@ -264,7 +343,7 @@ export function resumeSuggestions(text: string, now = new Date()) {
       dates.join("\n"),
       "Estimate from " +
         months.size +
-        " distinct calendar months, including both end months. Check for internships or gaps.",
+        " distinct calendar months of professional experience, including both end months. Review the dates and role labels.",
     );
   }
   return suggestions;

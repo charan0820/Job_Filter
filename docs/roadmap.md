@@ -43,7 +43,7 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 - [x] Local PDF, DOCX, TXT and pasted-text suggestions for skills, degrees, branch, graduation year, CGPA and professional experience.
 - [x] Show supporting excerpts, handle overlapping work periods and require acceptance before saving. Preserve filter priorities.
 - [x] Review separately headed projects, internships, certifications and professional experience with original résumé excerpts.
-- [ ] Distinguish mixed entries under a single experience heading.
+- [x] Separate labeled internships from professional roles under a shared Experience heading and exclude internship periods from the dated estimate.
 - [ ] Compare multiple résumés and identify skill gaps against individual job requirements.
 
 ## Remaining phases

@@ -1,6 +1,53 @@
 import { it, expect } from "vitest";
 import { resumeSections, resumeSuggestions } from "../src/resume-profile";
 const now = new Date(2026, 5, 15);
+it("separates internship titles, employers, dates and bullets in mixed experience", () => {
+  const text = [
+    "Experience",
+    "Software Engineer",
+    "Acme | Jan 2024 - Dec 2024",
+    "• Mentored an intern",
+    "Data Science Intern",
+    "Example Labs",
+    "May 2023 – Feb 2024",
+    "• Built dashboards",
+    "Developer Jul 2024 - Jun 2025",
+  ].join("\n");
+  const [work, internships] = resumeSections(text);
+  expect(work.lines).toEqual([
+    "Software Engineer",
+    "Acme | Jan 2024 - Dec 2024",
+    "• Mentored an intern",
+    "Developer Jul 2024 - Jun 2025",
+  ]);
+  expect(internships).toEqual({
+    heading: "Internships",
+    lines: [
+      "Data Science Intern",
+      "Example Labs",
+      "May 2023 – Feb 2024",
+      "• Built dashboards",
+    ],
+  });
+  expect(values(text).experienceYears).toBe("1.5");
+  expect(resumeSuggestions(text, now)[0].evidence).not.toContain("May 2023");
+});
+it.each([
+  "Copywriter Jan 2023 - Dec 2023\nMarketing Intern\nExample Labs | Jan 2024 - Jun 2024",
+  "• Backend Intern\nExample Labs\nJan 2022 - Dec 2022\nDeveloper Jan 2023 - Dec 2023",
+  "Internship\nSoftware Developer Jan 2022 - Dec 2022\nAnalyst Jan 2023 - Dec 2023",
+  "Summer Internship Jan 2022 - Dec 2022\nAnalyst Jan 2023 - Dec 2023",
+  "Internship\nCompany\nJan 2022 - Dec 2022\nEngineer\nJan 2023 - Dec 2023",
+  "Jan 2022 - Dec 2022\nMarketing Intern\nJan 2023 - Dec 2023\nMarketing Associate",
+  "Manager Jan 2023 - Dec 2023\nEngineering Intern\nLabs | Jan 2024 - Present",
+])("counts only the professional year in %s", (body) => {
+  expect(values("Experience\n" + body).experienceYears).toBe("1");
+});
+it("keeps internship-only dates out of professional estimates", () => {
+  expect(
+    values("Experience\nResearch Intern\nExample Labs\n01/2024 to Present"),
+  ).toEqual({});
+});
 it("groups evidence by explicit headings and stops at unrelated sections", () => {
   const text =
     "Experience\nDeveloper Jan 2023 - Dec 2023\nInternship Experience:\nAnalyst Intern\nJan 2022 - Dec 2022\nTechnical Projects\nDashboard\nCertificates\nVendor credential\nSkills\nSQL";
