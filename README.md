@@ -127,15 +127,34 @@ In **Edit profile → Certifications**, enter current credentials separated by c
 
 Under **Edit profile → Compensation**, select Mandatory or Preferred and **Minimum salary or stipend**. Choose INR, USD, EUR or GBP and enter a whole monthly or annual amount. Examples include `Stipend: ₹20,000/month` and `Salary: 6–8 LPA`. The matcher uses 12 months per year. A range crossing your threshold, an unspecified period or a different currency needs verification.
 
+## Rank and compare opportunities
+
+In **Opportunities**, choose a **Ranking preset**. Job Lens remembers your last preset locally. Every preset ranks confirmed matches first, then jobs needing verification, jobs with no mandatory requirements and incompatible jobs. Within each group the presets use these priorities.
+
+| Preset | Priorities |
+| --- | --- |
+| Balanced | Confirmed preferences, target role, skill overlap, location and work mode, then compensation alignment |
+| Skills | Matched required skills, then total skill matches |
+| Pay | Highest disclosed annual lower bound in your minimum-pay currency, defaulting to INR |
+| Location & work mode | Confirmed location and work arrangement preferences |
+
+Balanced factors break remaining ties, followed by the listing ID. **Why this rank** explains the first difference from the preceding full-list rank. Filters and alternate display sorts preserve these ranks in the dashboard and CSV.
+
+Monthly pay uses 12 months per year. ₹50,000/month and 6–8 LPA both have a lower bound of ₹6,00,000 per year. This is a comparison rate, not a prediction of total internship earnings. The Pay preset falls back to Balanced for other currencies, unsupported periods and unclear amounts. **Salary by currency and pay period** groups currencies separately and keeps hourly and weekly disclosures in their own groups. No exchange rates are used. A saved compensation correction controls the displayed amount and sorting. The eligibility check still considers conflicting publisher evidence.
+
+Select **Compare** on two to four jobs, then choose **Compare jobs**. Columns stay in selection order. Turn off **Differences only** to inspect shared criteria. Expand **Details** for evidence and verification questions. The selection survives searches and filter changes in this tab and clears on reload.
+
+Closed and expired jobs stay in storage. **Availability** lets you include them or show only closed jobs. The **Follow-ups** shortcut includes closed jobs with due reminders. **Reset filters** restores the open-job view.
+
 ## Try Opportunities with the local careers pilot
 
 Build and reload the unpacked extension. Run `npm run pilot` and open [the local careers page](http://127.0.0.1:41739/job-lens-pilot/jobs). Open the toolbar popup and choose **Enable discovery on this site**. Chrome requests optional loopback access. The collector checks the exact pilot origin, port and job-page path.
 
 1. Open **Opportunities** from the popup to see the discovered cards. Visit the backend posting to supply the details missing from its card. The dashboard updates its existing row.
-2. Expand **Why this rank** to inspect the tie-breakers. Mandatory verdict comes first, followed by confirmed preferences, target role, skill overlap, location and work arrangement, and compensation. Salary sort compares disclosed structured lower bounds within currency and pay-period groups.
+2. Expand **Why this rank** to inspect the tie-breakers. Switch the ranking preset to explore different priorities.
 3. Select **Review evidence** to use the worksheet. **Save corrections to opportunity** updates the saved edits and rank. For jobs on other sites, capture or paste a listing, evaluate it, then choose **Save to Opportunities**. Check the optional original posting URL before saving. A repeated URL opens the existing record for review. Without a URL, Job Lens checks for the same captured fields, title and employer edits. Unsaved worksheets stay temporary.
 4. Expand **Track application** to record progress or mark a posting closed. Application progress survives closure, profile edits and browser restarts. Use **Delete opportunity** for one record or **Clear opportunities** for the whole list. Disabling discovery stops collection and preserves saved records.
-5. Search by job title, employer, location or website. Combine **Eligibility**, **Application stage** and **Availability** to narrow the list. **Reset filters** clears the search and filters while keeping the selected sort. Each rank refers to the full list.
+5. Search by job title, employer, location or website. Combine **Eligibility**, **Application stage** and **Availability** to narrow the list. **Reset filters** restores the default filters while keeping the selected sort and preset.
 6. Choose **Add notes** to keep follow-up questions or interview details on this device. **Edit notes** reopens the saved text. Save an empty note to clear it. Notes stay separate from screening evidence and are deleted with the opportunity.
 7. Under **Track application**, choose **Set follow-up** and save a date. The toolbar popup counts overdue follow-ups and those due today using your device’s calendar. Choose **Follow-ups** to open both groups together, earliest first. The shortcut appears only when something is due. Reschedule or clear dates from **Track application**.
 
@@ -157,6 +176,7 @@ The Job Lens toolbar icon shows the combined number of overdue follow-ups and th
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
 | `npm run test:safety` | Verify safety badges, link changes on five board fixtures, popup evidence, filtering and confirmation in a disposable browser. Build first. |
+| `npm run test:comparison` | Check selection, evidence, responsive layout, CSV ranks, safety confirmations, live updates and preset persistence in disposable Chrome. Build first. |
 | `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |
 | `npm run test:remote` | Check Remote OK and Lever discovery in a temporary Chrome profile. Add `-- --live` to compare the dashboard against public feeds. |
 | `npm run test:live-boards` | After building, check toolbar verdicts on two live listings per board in disposable Chrome. For Unstop, add `-- --unstop-only --headed`. For Indeed India alone, add `-- --indeed-only --headed`. LinkedIn may rate-limit signed-out sessions. |

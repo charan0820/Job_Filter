@@ -78,7 +78,11 @@ try {
   await pick("Sales").check();
   await compare.click();
   const dialog = page.getByRole("dialog", { name: "Compare jobs" });
-  const headers = dialog.locator("thead th");
+  const headers = dialog.locator("thead th span");
+  await dialog
+    .locator("thead")
+    .getByText(/Urgent warning/)
+    .waitFor();
   assert.deepEqual(await headers.allTextContents(), [
     "Criterion",
     "Design",

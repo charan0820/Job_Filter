@@ -1,6 +1,7 @@
 import { filters, clean, type Evidence, type Field } from "./core/model";
 import { names, questions } from "./criteria";
 import { applicationWindow } from "./core/timing";
+import { claims } from "./core/evaluate";
 import { payBasis, type RankedJobs } from "./rank-presets";
 import { verdictLabels } from "./ranking";
 import type { Opportunity } from "./opportunity-store";
@@ -30,6 +31,24 @@ export function compareJobs(
       now,
     );
     const cells = new Map<string, Cell>();
+    // Show stated terms even when the user hasn't enabled the associated check.
+    const description = claims({
+      ...job.capture,
+      corrections: job.corrections,
+    }).filter((c) => c.e.field === "description");
+    function stated(label: string, pattern: RegExp) {
+      const existing = cells.get(label);
+      if (existing && existing.text !== "Unspecified") return;
+      const matches = description.filter((c) => pattern.test(c.text));
+      if (!matches.length) return;
+      const unique = [...new Set(matches.map((c) => c.text))];
+      cells.set(label, {
+        text: unique
+          .map((s) => (s.length > 160 ? s.slice(0, 157) + "…" : s))
+          .join("\n"),
+        evidence: matches.map((c) => c.e),
+      });
+    }
     const field = (label: string, key: Field) => {
       const text = values[key] || "Unspecified";
       const evidence: Evidence[] =
@@ -81,7 +100,29 @@ export function compareJobs(
       evidence: unrecorded.map((s) => s.evidence),
     });
     field("Experience requirement", "experience");
+    stated(
+      "Experience requirement",
+      /^(?:advertised experience range|(?:professional |minimum )?experience)\s*[:–-]|\b(?:months?|years?) (?:of )?(?:professional )?experience\b/i,
+    );
+    stated(
+      "Internship duration",
+      /^(?:internship )?duration\s*(?::|of|is|-)|^\d{1,3}[ -]?(?:weeks?|months?) internship\b/i,
+    );
     field("Start date", "startDate");
+    stated(
+      "Start date",
+      /^(?:joining date|(?:internship |job )?start date|(?:must )?join (?:by|on|between))\b/i,
+    );
+    stated(
+      "Notice period",
+      /\b(?:notice period|immediate join(?:ers?|ing)|join within)\b/i,
+    );
+    stated("Shifts", /\b(?:shifts?|work weekends?)\b/i);
+    stated("Relocation", /\brelocat(?:e|ion|ing)\b/i);
+    stated(
+      "Service agreements",
+      /\b(?:(?:service|employment|training) bond|service agreement|minimum service|bond (?:required|period))\b|^bond:/i,
+    );
     cells.set("Job safety", {
       text:
         r.safety.map((f) => f.severity + " · " + f.explanation).join("\n") ||

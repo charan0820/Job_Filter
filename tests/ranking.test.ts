@@ -202,3 +202,42 @@ it("aligns active checks, verification questions and evidence", () => {
   expect(cells[0].evidence?.[0].excerpt).toBe("Service bond: 12 months");
   expect(cells[1].notes?.join(" ")).toContain("mandatory service bond");
 });
+it.each([
+  ["Internship duration", "Duration: 3 months"],
+  ["Service agreements", "Two-year service bond"],
+  ["Start date", "Start date: 2035-01-01"],
+  ["Relocation", "Must relocate to Pune"],
+  ["Notice period", "Notice period: 30 days"],
+  ["Shifts", "Morning shifts only"],
+  ["Experience requirement", "2 years of professional experience required"],
+])("shows %s terms without an active profile check", (label, text) => {
+  const row = compare(text, "No information").find(
+    (row) => row.label === label,
+  );
+  expect(row?.cells[0].text).toBe(text);
+  expect(row?.cells[0].evidence?.[0].excerpt).toBe(text);
+  expect(row?.different).toBe(true);
+});
+it("treats a structured annual range and equivalent monthly text as equal", () => {
+  const j = job("Salary: ₹50,000/month");
+  j.capture.evidence.push({
+    source: "json_ld",
+    path: "baseSalary",
+    field: "compensation",
+    excerpt: JSON.stringify({
+      currency: "INR",
+      value: { unitText: "YEAR", value: 600000 },
+    }),
+  });
+  expect(compensation(j).range?.low).toBe(600000);
+});
+it("keeps a range crossing a minimum uncertain regardless of ranking", () => {
+  const profile = emptyProfile();
+  profile.compensation = "minimum";
+  profile.minimumPay = { currency: "INR", amount: 700000, period: "year" };
+  profile.modes.compensation = "required";
+  const j = job("Salary: 6–8 LPA", "a", profile);
+  expect(rankJobs([j], "pay", "INR").get("a")?.job.evaluation?.verdict).toBe(
+    "needs_verification",
+  );
+});

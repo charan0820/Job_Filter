@@ -9,7 +9,7 @@ export const verdictLabels = {
   no_requirements_configured: "No mandatory requirements",
   incompatible: "Incompatible",
 };
-export const rankingVersion = 3;
+export const rankingVersion = 4;
 export function factors(r: EvaluationResult) {
   const pass = (key: Filter) =>
     Number(
@@ -91,8 +91,8 @@ export function compensation(job: Opportunity) {
     )
       return unknown;
     const multiplier = value.period === "month" ? 12 : 1;
-    const low = value.low * multiplier,
-      high = value.high * multiplier;
+    const low = Math.round(value.low * multiplier * 100) / 100,
+      high = Math.round(value.high * multiplier * 100) / 100;
     const period = value.period === "month" ? "year" : value.period;
     if (
       !Number.isFinite(low) ||

@@ -59,9 +59,15 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 - [x] Show evidence separately from eligibility, prioritize urgent toolbar warnings and filter saved jobs by severity.
 - [x] Confirm flagged navigation inside Job Lens and test link changes across all five board fixtures.
 
+## 5. Ranking and comparison · Implemented
+
+- [x] Remember Balanced, Skills, Pay or Location & work mode and explain each rank within mandatory eligibility tiers.
+- [x] Compare lower bounds from structured data and supported text while keeping currencies separate.
+- [x] Compare two to four jobs in selection order with differences first, evidence, verification questions and safety warnings.
+- [x] Hide closed opportunities by default and keep scheduled follow-ups accessible.
+
 ## Remaining phases
 
-5. **Ranking and comparison** — explain tradeoffs, compare jobs, refine pay sorting and support ranking presets while keeping mandatory eligibility first.
 6. **Application management** — application history, board view, interviews, deadline reminders, bulk edits, archives and local backup and restore.
 7. **Interface and accessibility** — onboarding, side panel, keyboard workflows, undo, visual refinement and assistive technology testing.
 8. **Reliability and security** — broaden the benchmark to 100+ listings, test large collections, audit permissions, dependencies and hostile inputs.

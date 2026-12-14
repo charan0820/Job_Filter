@@ -117,9 +117,26 @@ export function comparisonControls() {
     const table = el("table");
     table.setAttribute("aria-label", "Selected opportunities");
     const head = table.createTHead().insertRow();
-    for (const name of ["Criterion", ...jobs.map(titleOf)]) {
-      const th = el("th", name);
+    for (const [index, name] of ["Criterion", ...jobs.map(titleOf)].entries()) {
+      const th = el("th");
+      th.append(el("span", name));
       th.scope = "col";
+      const job = jobs[index - 1];
+      if (job) {
+        const source = job.url ? new URL(job.url).hostname : "Manual entry";
+        const risk = job.evaluation!.safety[0]?.severity;
+        th.append(
+          el(
+            "small",
+            source +
+              (risk === "urgent"
+                ? " · Urgent warning"
+                : risk === "caution"
+                  ? " · Caution"
+                  : ""),
+          ),
+        );
+      }
       head.append(th);
     }
     const body = table.createTBody();
