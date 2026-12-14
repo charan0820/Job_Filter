@@ -1,3 +1,4 @@
+import { bulk } from "./bulk";
 import {
   browseBoard,
   captureBoardText,
@@ -125,7 +126,10 @@ async function discoverFeed(
       count++;
     }
   } finally {
-    if (count) notifyDashboard("updated");
+    if (count) {
+      await updateBadge();
+      notifyDashboard("updated");
+    }
   }
   const name = leverBoard(page)?.name ?? feed.name;
   const result = internshipsOnly
@@ -641,6 +645,15 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }).then(reply, (e) => reply({ error: String(e) }));
     return true;
   }
+  if (internal && msg.type === "bulk-applications") {
+    serial(async () => {
+      const token = await bulk(msg);
+      await updateBadge();
+      notifyDashboard("updated");
+      return { ok: true, token };
+    }).then(reply, (e) => reply({ error: String(e) }));
+    return true;
+  }
   if (internal && msg.type === "edit-opportunity") {
     serial(async () => {
       if (msg.action === "clear") {
@@ -796,7 +809,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         item.url,
       );
     }
-    if (items.length) notifyDashboard("updated");
+    if (items.length) {
+      await updateBadge();
+      notifyDashboard("updated");
+    }
     return { ok: true };
   }).then(reply, (e) => {
     notifyDashboard(

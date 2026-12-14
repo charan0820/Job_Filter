@@ -1,3 +1,4 @@
+import { operations } from "./bulk";
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
 import { applicationDetails } from "./application-ui";
@@ -146,6 +147,7 @@ import { defaults } from "./agenda";
 let eventFilter = "all",
   reminderPrefs = defaults;
 const views = {
+  archive: "Archive",
   list: "Opportunities",
   board: "Application board",
   upcoming: "Upcoming",
@@ -154,15 +156,129 @@ const view = select(views, "list");
 view.setAttribute("aria-label", "Workspace view");
 const listView = el("section"),
   workspace = el("section");
-app.append(label("Workspace view", view), workspace, listView);
-view.onchange = async () => {
+const selected = new Map<string, number>(),
+  summary = el("small"),
+  feedback = el("div"),
+  date = el("input"),
+  stage = select(statusOptions, "Saved"),
+  op = select(operations, "stage");
+op.setAttribute("aria-label", "Bulk action");
+date.type = "date";
+feedback.setAttribute("role", "status");
+let selecting = false;
+const toggle = action("Bulk edit", () => {
+  selecting = !selecting;
+  selected.clear();
   paint();
+});
+const stageLabel = label("New stage", stage),
+  dateLabel = label("New follow-up", date);
+op.onchange = () => {
+  stageLabel.hidden = op.value !== "stage";
+  dateLabel.hidden = op.value !== "followUp";
+};
+dateLabel.hidden = true;
+function updateSelection() {
+  const hidden =
+    selected.size - visible.filter((x) => selected.has(x.job.id)).length;
+  summary.textContent = selected.size + " selected · " + hidden + " hidden";
+}
+function choose(j: Opportunity, title: string) {
+  const box = el("input");
+  box.type = "checkbox";
+  box.checked = selected.has(j.id);
+  box.onchange = () => {
+    if (box.checked) selected.set(j.id, j.revision ?? 0);
+    else selected.delete(j.id);
+    updateSelection();
+  };
+  return label("Select " + title, box);
+}
+async function perform(operation: string, items = selected, token?: string) {
+  const targets = Array.from(items, ([id, revision]) => ({ id, revision }));
+  const value =
+    operation === "stage"
+      ? stage.value
+      : operation === "followUp"
+        ? date.value
+        : undefined;
+  if (!token) {
+    if (!targets.length) throw Error("Select at least one job.");
+    const description =
+      operations[operation as keyof typeof operations] +
+      (value ? " · " + value : "");
+    if (
+      items === selected &&
+      !confirm(description + " for " + summary.textContent + "?")
+    )
+      return;
+    if (
+      operation === "delete" &&
+      prompt(
+        "Permanently delete these jobs, history, notes and interviews? Type " +
+          targets.length +
+          " to confirm. This cannot be undone.",
+      ) !== String(targets.length)
+    )
+      return;
+  }
+  const result = await chrome.runtime.sendMessage({
+    type: "bulk-applications",
+    targets,
+    action: operation,
+    value,
+    token,
+    confirmed: targets.length,
+  });
+  if (!result?.ok)
+    throw Error(result?.error || "Could not update applications.");
+  selected.clear();
+  selecting = false;
+  feedback.replaceChildren(
+    el(
+      "span",
+      token
+        ? "Change undone."
+        : operation === "delete"
+          ? "Deleted permanently."
+          : "Applications updated.",
+    ),
+  );
+  if (result.token) {
+    const undo = action("Undo", () => perform("undo", selected, result.token));
+    feedback.append(undo);
+    window.setTimeout(() => undo.remove(), 30000);
+  }
+  await load();
+}
+const controls = group(
+  summary,
+  action("Select visible", () => {
+    for (const { job } of visible) selected.set(job.id, job.revision ?? 0);
+    paint();
+  }),
+  action("Clear selection", () => {
+    selected.clear();
+    paint();
+  }),
+  label("Bulk action", op),
+  stageLabel,
+  dateLabel,
+  action("Apply changes", () => perform(op.value)),
+);
+app.append(label("Workspace view", view), feedback, workspace, listView);
+view.onchange = async () => {
+  selected.clear();
+  selecting = false;
+  availability.value = view.value === "archive" ? "all" : "active";
+  rerank();
   await chrome.storage.local.set({ workspaceView: view.value });
 };
 listView.append(
   label("Search opportunities", search),
   filters,
-  group(count, reset, exportButton),
+  group(count, reset, exportButton, toggle),
+  controls,
   closure,
   comparison.tray,
   rows,
@@ -171,7 +287,12 @@ let jobs: Opportunity[] = [];
 let currency = "INR";
 let ranked = rankJobs([], "balanced", currency);
 function rerank() {
-  ranked = rankJobs(jobs, presetName(preset.value), currency);
+  const scoped = jobs.filter(
+    (j) => Boolean(j.archivedAt) === (view.value === "archive"),
+  );
+  duplicates = possibleDuplicates(scoped);
+  reposts = possibleReposts(scoped);
+  ranked = rankJobs(scoped, presetName(preset.value), currency);
   paint();
 }
 preset.onchange = async () => {
@@ -280,7 +401,7 @@ listView.append(
     if (
       jobs.length &&
       confirm(
-        `Delete all ${jobs.length} opportunities, including hidden listings, application statuses and notes?`,
+        `Delete all ${jobs.length} opportunities, including archives, hidden listings, application statuses and notes?`,
       )
     )
       await edit("clear");
@@ -337,6 +458,9 @@ function paint() {
     ),
   );
   rows.replaceChildren();
+  controls.hidden = !selecting;
+  comparison.tray.hidden = selecting;
+  toggle.textContent = selecting ? "Exit bulk edit" : "Bulk edit";
   comparison.resetRows();
   visible.length = 0;
   const list = [...ranked.values()].map((entry) => entry.job);
@@ -415,7 +539,13 @@ function paint() {
     head.append(
       el("h2", values.title || "Title unavailable"),
       el("strong", verdictLabels[r.verdict]),
-      comparison.checkbox(j),
+      selecting ? choose(j, values.title || "job") : comparison.checkbox(j),
+      action(j.archivedAt ? "Restore job" : "Archive job", () =>
+        perform(
+          j.archivedAt ? "restore" : "archive",
+          new Map([[j.id, j.revision ?? 0]]),
+        ),
+      ),
     );
     row.append(head, el("p", metadata));
     if (r.safety.length) row.append(safetyPanel(r.safety, true));
@@ -596,11 +726,16 @@ function paint() {
         showClosed,
       ),
     );
-  comparison.update(ranked, new Set([...duplicates.keys(), ...reposts.keys()]));
+  updateSelection();
+  if (!selecting)
+    comparison.update(
+      ranked,
+      new Set([...duplicates.keys(), ...reposts.keys()]),
+    );
   exportButton.disabled = !visible.length;
   window.clearTimeout(dayTimer);
   dayTimer = window.setTimeout(paint, nextChange - Date.now() + 50);
-  count.textContent = `Showing ${visible.length} of ${jobs.length}`;
+  count.textContent = `Showing ${visible.length} of ${ranked.size}`;
   if (!rows.childElementCount)
     rows.append(
       el(
@@ -631,8 +766,7 @@ async function load() {
     reminderPrefs = reminderDefaults(config.reminderDefaults);
     currency = profile?.minimumPay?.currency ?? "INR";
     jobs = records.filter((j) => j.evaluation);
-    duplicates = possibleDuplicates(jobs);
-    reposts = possibleReposts(jobs);
+
     rerank();
     notice("");
   } catch {
@@ -659,6 +793,7 @@ async function start() {
       Object.hasOwn(views, prefs.workspaceView)
     )
       view.value = prefs.workspaceView;
+    if (view.value === "archive") availability.value = "all";
     const result = await chrome.runtime.sendMessage({
       type: "refresh-opportunities",
     });

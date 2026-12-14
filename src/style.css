@@ -178,6 +178,7 @@ h1:focus {
 .result-row {
   font-variant-numeric: tabular-nums;
 }
+.actions[hidden],
 label[hidden] {
   display: none;
 }

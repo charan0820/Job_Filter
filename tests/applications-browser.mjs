@@ -126,6 +126,20 @@ try {
   console.log(
     "PASS agenda, default alarm and muting without notifications permission",
   );
+  await field("Workspace view").selectOption("list");
+  await button("Bulk edit").click();
+  await button("Select visible").click();
+  await field("Bulk action").selectOption("archive");
+  page.once("dialog", (d) => d.accept());
+  await button("Apply changes").click();
+  await text("Showing 0 of 0").waitFor();
+  await field("Workspace view").selectOption("archive");
+  await button("Restore job").waitFor();
+  await button("Undo").click();
+  await text("Change undone.").waitFor();
+  await field("Workspace view").selectOption("list");
+  await button("Archive job").waitFor();
+  console.log("PASS archive and bulk undo");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

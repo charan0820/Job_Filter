@@ -45,3 +45,28 @@ it("does not copy note bodies", () =>
   ]));
 it("rejects stale writes", () =>
   expect(() => checkRevision({ ...job(), revision: 2 }, 1)).toThrow());
+import { applyBulk } from "../src/bulk";
+it.each(statuses)("bulk transitions to %s", (status) => {
+  const j = job();
+  applyBulk(j, "stage", status, 100);
+  expect(j.status).toBe(status);
+});
+it.each([
+  ["stage", "fake"],
+  ["followUp", "2025-02-29"],
+  ["followUp", null],
+  ["unknown", ""],
+])("rejects invalid %s %s", (op, value) =>
+  expect(() => applyBulk(job(), op!, value, 2)).toThrow(),
+);
+it("keeps follow-ups when archived", () => {
+  const j = job();
+  applyBulk(j, "followUp", "2030-01-01", 2);
+  applyBulk(j, "archive", null, 4);
+  expect(j.archivedAt).toBe(4);
+  applyBulk(j, "restore", null, 6);
+  expect(j.archivedAt).toBeUndefined();
+  expect(j.followUp).toBe("2030-01-01");
+  applyBulk(j, "clearDate", null, 8);
+  expect(j.followUp).toBeUndefined();
+});
