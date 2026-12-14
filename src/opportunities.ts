@@ -1,5 +1,6 @@
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
+import { externalLink } from "./safety-ui";
 import {
   isInternship,
   possibleDuplicates,
@@ -391,18 +392,19 @@ function paint() {
         ),
         ...(j.url
           ? [
-              link(
+              externalLink(
                 new URL(j.url).pathname.replace(/\/$/, "").endsWith("/jobs")
                   ? "Open source results"
                   : host === "remoteok.com"
                     ? "View on Remote OK"
                     : "Open original posting",
                 j.url,
+                r.safety,
               ),
             ]
           : []),
         ...(j.apply && j.apply !== j.url
-          ? [link("Open application", j.apply)]
+          ? [externalLink("Open application", j.apply, r.safety)]
           : []),
       ),
     );

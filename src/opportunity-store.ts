@@ -208,7 +208,8 @@ export function merge(
       ...old.capture,
       evidence: [...old.capture.evidence].sort(byField),
     }) !== JSON.stringify(next.capture);
-  if (evidenceChanged) delete next.profileKey;
+  if (evidenceChanged || old.url !== next.url || old.apply !== next.apply)
+    delete next.profileKey;
   if (
     evidenceChanged ||
     (

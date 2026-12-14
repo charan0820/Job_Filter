@@ -21,6 +21,8 @@ export async function screener() {
     if (job.profileKey !== key || !job.evaluation) {
       job.evaluation = evaluate(p, {
         ...job.capture,
+        url: job.url,
+        apply: job.apply,
         corrections: job.corrections,
       });
       job.profileKey = key;

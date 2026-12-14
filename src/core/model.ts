@@ -31,11 +31,14 @@ export interface Evidence {
   excerpt: string;
 }
 export interface RawListingCapture {
+  links?: import("./safety-links").LinkHint[];
   source: Source;
   values: Partial<Record<Field, string>>;
   evidence: Evidence[];
 }
 export interface NormalizedListing extends RawListingCapture {
+  url?: string;
+  apply?: string;
   corrections: Partial<Record<Field, string>>;
 }
 export type CaptureResult =
@@ -154,6 +157,7 @@ export interface SkillMention {
   importance: "required" | "preferred" | "mentioned";
 }
 export interface EvaluationResult {
+  safety: import("./safety").SafetyFinding[];
   verdict:
     | "meets_requirements"
     | "incompatible"

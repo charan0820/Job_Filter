@@ -21,6 +21,7 @@ import { minimumPay } from "./minimum-pay";
 import { workAuthorization } from "./work-authorization";
 import { certificationResults } from "./certifications";
 import { marksResults } from "./marks";
+import { screenSafety } from "./safety";
 
 interface Claim {
   e: Evidence;
@@ -675,6 +676,7 @@ export function evaluate(
   const mine = new Set(p.skills.map(clean));
   return {
     verdict,
+    safety: screenSafety(listing),
     hardFilters,
     preferences,
     results,

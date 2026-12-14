@@ -1,4 +1,6 @@
 // Isolated, top-frame reader. The verdict stays in Chrome's toolbar.
+import type { LinkHint } from "./core/safety-links";
+import type { SafetyFinding } from "./core/safety";
 (() => {
   const scope = globalThis as typeof globalThis & {
     jobLensBrowse?: () => void;
@@ -14,6 +16,8 @@
     | {
         page: string;
         text: string;
+        links: LinkHint[];
+        safety: SafetyFinding[];
         token: string;
         title: string;
         postingTitle?: string;
@@ -26,7 +30,47 @@
     if (!stopped && !timer && !document.hidden)
       timer = window.setTimeout(scan, 350);
   }
-  function description() {
+  function description(links: LinkHint[]) {
+    function collect(body: HTMLElement, title?: HTMLElement) {
+      let panel = body.parentElement;
+      while (title && panel && !panel.contains(title))
+        panel = panel.parentElement;
+      const scope = panel && !panel.matches("body,html") ? panel : body;
+      const anchors = scope.querySelectorAll<HTMLAnchorElement>("a[href]");
+      for (const a of anchors) {
+        if (links.length >= 30) break;
+        if (
+          !a.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          }) ||
+          !a.getClientRects().length
+        )
+          continue;
+        const label = (
+          a.innerText ||
+          a.getAttribute("aria-label") ||
+          ""
+        ).trim();
+        if (
+          !body.contains(a) &&
+          !/^(?:easy )?apply(?: now| here| on company (?:site|website)| for this job)?$/i.test(
+            label,
+          )
+        )
+          continue;
+        if (!/^https?:$/.test(a.protocol) || a.href.length > 4096) continue;
+        const displayed =
+          /^(?:https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,})(?:[/?#]|$)/i
+            .exec(label)?.[1]
+            .toLowerCase();
+        links.push({
+          origin: a.origin,
+          displayed,
+          credentials: !!(a.username || a.password),
+        });
+      }
+    }
     const path = location.pathname;
     const find = (selectors: string) =>
       Array.from(document.querySelectorAll<HTMLElement>(selectors)).find(
@@ -42,6 +86,7 @@
         .closest(".my_sect")
         ?.querySelector<HTMLElement>("h2");
       const eligibility = find(".el-name")?.parentElement?.innerText.trim();
+      collect(body, title);
       return [
         "Title: " + title.innerText.trim(),
         company && "Company: " + company.innerText.trim(),
@@ -78,6 +123,10 @@
               .slice(body.innerText.trim().length)
               .trim();
       if (!description) return "";
+      collect(
+        body.id === "jobDescriptionText" ? body : (body.parentElement ?? body),
+        title,
+      );
       const metadata = find("[data-testid='company-info-metadata']");
       const company = find(
         "[data-testid='inlineHeader-companyName'], [data-testid='company-info-metadata'] a",
@@ -124,6 +173,7 @@
         ["Work mode", "[class*='styles_jhc__wfhmode__']"],
         ["Compensation", "[class*='styles_jhc__salary']"],
       ];
+      collect(body, title);
       const lines = ["Title: " + title.innerText.trim()];
       for (const [label, selector] of fields) {
         const value = find(selector)?.innerText.trim().replace(/\s+/g, " ");
@@ -202,6 +252,7 @@
         ? /^(?:\(\d+\)\s*)?(.+?) \| (.+?) \| LinkedIn$/.exec(document.title)
         : null;
     const role = title?.innerText.trim() || pageTitle?.[1];
+    collect(body, title);
     const employer = company?.innerText.trim() || pageTitle?.[2];
     let locationText = place?.innerText.trim();
     let employment: string | undefined;
@@ -253,14 +304,15 @@
   async function scan() {
     timer = 0;
     if (document.hidden || stopped) return;
-    const visibleText = description();
+    const links: LinkHint[] = [];
+    const visibleText = description(links);
     const page = location.href;
     // Results pages can change the selected posting URL before replacing its detail panel.
     const text =
       screened && screened.page !== page && screened.text === visibleText
         ? ""
         : visibleText;
-    const key = page + "\n" + text;
+    const key = JSON.stringify([page, text, links]);
     if (key === previous) return;
     previous = key;
     try {
@@ -268,6 +320,7 @@
         type: "browse-verdict",
         page,
         text,
+        links,
       });
       if (
         text &&
@@ -277,6 +330,8 @@
         !(
           screened?.page === page &&
           screened.text === text &&
+          JSON.stringify(screened.links) === JSON.stringify(links) &&
+          JSON.stringify(screened.safety) === JSON.stringify(response.safety) &&
           screened.title === response.title
         )
       ) {
@@ -284,6 +339,8 @@
           page,
           text,
           token: crypto.randomUUID(),
+          links,
+          safety: response.safety,
           title: response.title,
           postingTitle: response.postingTitle,
         };
@@ -320,11 +377,13 @@
     reply: (value: unknown) => void,
   ) {
     if (msg.type === "current-match" && sender.id === chrome.runtime.id) {
+      const links: LinkHint[] = [];
       if (
         !screened ||
         stopped ||
         screened.page !== location.href ||
-        screened.text !== description()
+        screened.text !== description(links) ||
+        JSON.stringify(screened.links) !== JSON.stringify(links)
       ) {
         reply(null);
         return;
@@ -338,7 +397,8 @@
         title: screened.title,
         postingTitle: screened.postingTitle,
         token: screened.token,
-        ...(msg.token ? { text: screened.text } : {}),
+        safety: screened.safety,
+        ...(msg.token ? { text: screened.text, links: screened.links } : {}),
       });
       return;
     }
@@ -355,7 +415,7 @@
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["hidden", "class"],
+    attributeFilter: ["hidden", "class", "href", "aria-label", "style"],
   });
   schedule();
 })();
