@@ -242,6 +242,8 @@ try {
   await page.getByText("Possible duplicate", { exact: true }).first().click();
   await page.locator("article details[open] a").first().waitFor();
   await page.getByText("Reset filters").click();
+  await page.getByText("Showing 4 of 5").waitFor();
+  await page.getByLabel("Availability", { exact: true }).selectOption("all");
   await page.getByText("Showing 5 of 5").waitFor();
   console.log(
     "PASS internship subset and cross-site matches stay separately reviewable",

@@ -54,7 +54,7 @@ const repeats = select(
 );
 const availability = select(
   { all: "All listings", active: "Exclude closed", closed: "Closed / expired" },
-  "all",
+  "active",
 );
 const dueLabels = {
   today: "Due today",
@@ -78,6 +78,7 @@ const sort = select(
 );
 const preset = select(presets, "balanced");
 if (location.hash === "#due") {
+  availability.value = "all";
   due.value = "due";
   sort.value = "followUp";
 }
@@ -115,10 +116,10 @@ exportButton.title = "Download the visible results without private notes";
 count.setAttribute("aria-live", "polite");
 const reset = action("Reset filters", () => {
   search.value = "";
+  availability.value = "active";
   verdict.value =
     safety.value =
     progress.value =
-    availability.value =
     due.value =
     roleType.value =
     repeats.value =
@@ -127,10 +128,18 @@ const reset = action("Reset filters", () => {
   search.focus();
 });
 const comparison = comparisonControls();
+const closure = el("div");
+closure.setAttribute("role", "status");
+const showClosed = action("Include closed jobs", () => {
+  availability.value = "all";
+  paint();
+  availability.focus();
+});
 app.append(
   label("Search opportunities", search),
   filters,
   group(count, reset, exportButton),
+  closure,
   comparison.tray,
   rows,
 );
@@ -294,9 +303,11 @@ function paint() {
   const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   reset.hidden =
     !terms.length &&
-    [verdict, safety, progress, availability, due, roleType, repeats].every(
+    availability.value === "active" &&
+    [verdict, safety, progress, due, roleType, repeats].every(
       (control) => control.value === "all",
     );
+  let hiddenClosed = 0;
   for (const j of list) {
     const r = j.evaluation;
     if (!r?.safety) continue;
@@ -327,11 +338,6 @@ function paint() {
       nextChange = Math.min(nextChange, Date.parse(windowInfo.deadline));
     const isClosed =
       j.manualClosed || j.publisherClosed === true || windowInfo.closed;
-    if (
-      availability.value !== "all" &&
-      isClosed !== (availability.value === "closed")
-    )
-      continue;
     const host = j.url ? new URL(j.url).hostname : "Manual entry";
     const source = host === "remoteok.com" ? "Remote OK" : host;
     const metadata = [values.employer, values.location, source]
@@ -339,6 +345,11 @@ function paint() {
       .join(" · ");
     const searchable = [values.title, metadata].join(" ").toLowerCase();
     if (!terms.every((term) => searchable.includes(term))) continue;
+    if (availability.value === "active" && isClosed) {
+      hiddenClosed++;
+      continue;
+    }
+    if (availability.value === "closed" && !isClosed) continue;
     const { rank, pay, ordered, required, reason } = ranked.get(j.id)!;
     visible.push({ job: j, rank, isClosed });
     const row = el("article", undefined, "result-row");
@@ -511,6 +522,20 @@ function paint() {
     row.append(tracking);
     rows.append(row);
   }
+  closure.replaceChildren();
+  if (hiddenClosed)
+    closure.append(
+      group(
+        el(
+          "small",
+          hiddenClosed +
+            " closed or expired " +
+            (hiddenClosed === 1 ? "job is" : "jobs are") +
+            " hidden.",
+        ),
+        showClosed,
+      ),
+    );
   comparison.update(ranked, new Set([...duplicates.keys(), ...reposts.keys()]));
   exportButton.disabled = !visible.length;
   window.clearTimeout(dayTimer);

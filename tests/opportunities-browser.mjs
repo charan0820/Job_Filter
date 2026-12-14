@@ -308,6 +308,9 @@ try {
   await applied.getByRole("heading", { name: "Sales Executive" }).waitFor();
   assert.equal(await applied.locator("strong").innerText(), "Incompatible");
   await applied.getByText("Mark closed", { exact: true }).click();
+  await page.getByText("1 closed or expired job is hidden.").waitFor();
+  assert.equal(await applied.count(), 0);
+  await page.getByRole("button", { name: "Include closed jobs" }).click();
   await applied.getByText(/Applied · Closed/).waitFor();
   const downloadReady = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
@@ -338,6 +341,8 @@ try {
   );
   await page.getByText("Showing 0 of 2", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Reset filters" }).click();
+  assert.equal(await page.locator("article").count(), 1);
+  await page.getByLabel("Availability", { exact: true }).selectOption("all");
   assert.equal(await page.locator("article").count(), 2);
   await page.setViewportSize({ width: 360, height: 700 });
   assert.ok(
@@ -373,6 +378,7 @@ try {
   await extSession.send("ServiceWorker.enable");
   await extSession.send("ServiceWorker.stopAllWorkers");
   await page.reload();
+  await page.getByLabel("Availability", { exact: true }).selectOption("all");
   await page.getByText(/Applied · Closed/).waitFor();
   await browser.close();
   browser = await launch();
@@ -380,6 +386,9 @@ try {
   await restored.send("Extensions.loadUnpacked", { path: fixtureExtension });
   const dashboard = browser.pages()[0];
   await dashboard.goto(root + "opportunities.html");
+  await dashboard
+    .getByLabel("Availability", { exact: true })
+    .selectOption("all");
   await dashboard
     .getByLabel("Application stage", { exact: true })
     .selectOption("Applied");
