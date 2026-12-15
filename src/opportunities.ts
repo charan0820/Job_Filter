@@ -2,7 +2,7 @@ import { navigation, route, preferences } from "./workspace";
 import { operations } from "./bulk";
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
-import { applicationDetails } from "./application-ui";
+import { applicationDetails, dismissDetail } from "./application-ui";
 import { board } from "./board";
 import { interviews } from "./application-store";
 import type { Interview } from "./interviews";
@@ -294,6 +294,20 @@ const controls = group(
   action("Apply changes", () => perform(op.value)),
 );
 app.append(feedback, workspace, listView);
+function restoreDetail() {
+  dismissDetail();
+  const state = history.state;
+  const item = state?.detail && ranked.get(state.detail);
+  if (item)
+    void applicationDetails(
+      item.job,
+      edit,
+      editTracking,
+      item.rank,
+      state.section,
+    );
+}
+window.addEventListener("popstate", restoreDetail);
 window.addEventListener("hashchange", () => {
   if (view.value === route()) return;
   view.value = route();
@@ -616,6 +630,14 @@ function paint() {
       ),
     );
     row.append(head, el("p", metadata, "source"));
+    row.onclick = (event) => {
+      if (
+        event.target instanceof Element &&
+        !event.target.closest("a,button,input,label,details,select,textarea") &&
+        !window.getSelection()?.toString()
+      )
+        void applicationDetails(j, edit, editTracking, rank);
+    };
     if (r.safety.length) row.append(safetyPanel(r.safety, true));
     if (repost) {
       const related = details(
@@ -871,6 +893,7 @@ async function start() {
     });
     if (!result?.ok) throw Error(result?.error ?? "Refresh unavailable.");
     await load();
+    restoreDetail();
   } catch (e) {
     notice(String(e));
   }

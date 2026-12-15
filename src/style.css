@@ -840,3 +840,52 @@ nav svg {
 .workspace .result-row[data-id] .actions:has(a) a {
   margin-left: auto;
 }
+.workspace.split {
+  padding-right: min(39vw, 38rem);
+}
+dialog.application-panel.job-pane {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(39vw, 38rem);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  margin: 0;
+  padding: 1.5rem;
+  z-index: 4;
+}
+.job-pane .actions {
+  gap: 0.5rem;
+}
+.job-pane button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.job-pane > h2 {
+  margin-bottom: 0.5rem;
+}
+.workspace article[data-id] h2 {
+  cursor: pointer;
+}
+@media (max-width: 1099px) {
+  dialog.application-panel.job-pane {
+    width: 100vw;
+  }
+  .workspace:has(.job-pane[open]) {
+    overflow: hidden;
+  }
+}
+@media (max-width: 850px) {
+  .pipeline {
+    display: block;
+    overflow: visible;
+    max-height: none;
+  }
+  .pipeline section {
+    min-height: 0;
+    margin-bottom: 1rem;
+  }
+  .pipeline h2 {
+    z-index: 1;
+  }
+}

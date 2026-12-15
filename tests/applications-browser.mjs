@@ -56,11 +56,17 @@ try {
     .getByText(/Rank .*Applied/)
     .waitFor();
   await button("Application details").click();
+  await button("Application").click();
+  await button("Activity").click();
   await page.getByText(/Saved → Applied/).waitFor();
+  await page.goBack();
+  await button("Save application date").waitFor();
   await field("Application date").fill("2023-02-12");
   await button("Save application date").click();
+  await button("Close details").waitFor({ state: "hidden" });
   await page.reload();
   await button("Application details").click();
+  await button("Application").click();
   assert.equal(await field("Application date").inputValue(), "2023-02-12");
   await button("Close details").click();
   console.log(
@@ -77,10 +83,13 @@ try {
   await text("Offer received · 1").waitFor();
   await page.reload();
   await button("Design Engineer").click();
+  await button("Application").click();
+  await button("Activity").click();
   await page.getByText(/Interviewing → Offer received/).waitFor();
   await button("Close details").click();
   console.log("PASS stage menu, drag and drop, board persistence");
   await button("Design Engineer").click();
+  await button("Application").click();
   await button("Add interview").click();
   await field("Date and time").fill("2035-06-01T12:00");
   await field("Move application to Interviewing").check();
@@ -88,12 +97,14 @@ try {
   await button("Save round").click();
   await text("Interviewing · 1").waitFor();
   await button("Design Engineer").click();
+  await button("Application").click();
   await text("Round 1 · Scheduled").click();
   await button("Edit round").click();
   await page.locator("form select").last().selectOption("Passed");
   await button("Save round").click();
   await page.locator(".application-panel").first().waitFor({ state: "hidden" });
   await button("Design Engineer").click();
+  await button("Application").click();
   await text("Round 1 · Passed").waitFor();
   await button("Add interview").click();
   await field("Date and time").fill("2035-06-05T12:00");
@@ -193,8 +204,10 @@ try {
   await merge();
   await page.locator('nav a[href="#board"]').click();
   await button("Design Engineer").click();
+  await button("Application").click();
   await text("Round 1 · Passed").waitFor();
   await text("Round 2 · Scheduled").waitFor();
+  await button("Activity").click();
   await page.getByText(/Interviewing → Offer received/).waitFor();
   console.log("PASS cascade delete and restoration of interviews and history");
   assert.deepEqual(errors, []);
