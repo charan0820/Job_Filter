@@ -5,12 +5,20 @@
   --line: #c9d1d4;
   --paper: #fff;
   --accent: #14586b;
-  --radius: 4px;
+  --radius: 8px;
+  --canvas: #f5f6f3;
+  --subtle: #e6efec;
+  --control: #728483;
+  --focus: #216ab5;
+  --on-accent: white;
+  --positive: #186044;
+  --negative: #943329;
+  --caution: #805009;
   font:
     16px/1.5 system-ui,
     sans-serif;
   color: var(--ink);
-  background: #f4f6f5;
+  background: var(--canvas);
 }
 * {
   box-sizing: border-box;
@@ -122,9 +130,9 @@ input,
 textarea {
   font: inherit;
   color: inherit;
-  border: 1px solid #87969b;
+  border: 1px solid var(--control);
   border-radius: var(--radius);
-  background: white;
+  background: var(--paper);
   padding: 0.5rem 0.72rem;
 }
 button,
@@ -134,7 +142,7 @@ select {
 }
 button:hover,
 summary:hover {
-  background: #edf3f3;
+  background: var(--subtle);
 }
 button:disabled {
   opacity: 0.65;
@@ -142,17 +150,17 @@ button:disabled {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: white;
+  color: var(--on-accent);
 }
 button.primary:hover {
-  background: #104a5b;
+  filter: brightness(0.93);
 }
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #216ab5;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 h1:focus {
@@ -216,21 +224,21 @@ blockquote {
   margin: 0.35rem 0;
   padding: 0.5rem 1rem;
   border-left: 3px solid var(--line);
-  background: #f4f6f5;
+  background: var(--canvas);
 }
 blockquote p {
   white-space: pre-wrap;
   margin: 0.4rem 0;
 }
 .fail {
-  color: #943329;
+  color: var(--negative);
 }
 .pass {
-  color: #186044;
+  color: var(--positive);
 }
 .unknown,
 .warning {
-  color: #805009;
+  color: var(--caution);
 }
 #notice {
   position: sticky;
@@ -298,7 +306,7 @@ dialog::backdrop {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #eff6f6;
+  background: var(--subtle);
   padding: 0.65rem 0.85rem;
   border-block: 1px solid var(--line);
 }
@@ -362,7 +370,7 @@ dialog::backdrop {
 }
 .comparison th {
   position: sticky;
-  background: #f4f6f5;
+  background: var(--canvas);
   font-weight: 600;
 }
 .comparison thead th {
@@ -446,7 +454,7 @@ main.wide {
 }
 .pipeline section {
   flex: 0 0 min(18rem, 85vw);
-  background: #edf2f2;
+  background: var(--subtle);
   padding: 0 0.65rem 0.65rem;
   border-radius: 0.6rem;
   scroll-snap-align: start;
@@ -460,14 +468,14 @@ main.wide {
   position: sticky;
   top: 0;
   margin: 0;
-  background: #edf2f2;
+  background: var(--subtle);
   font-size: 1rem;
   padding: 1rem 0.35rem;
-  color: #214954;
+  color: var(--ink);
 }
 .pipeline article {
   border: 1px solid var(--line);
-  background: white;
+  background: var(--paper);
   padding: 0.8rem;
   border-radius: 0.45rem;
   margin-bottom: 0.6rem;
@@ -507,4 +515,110 @@ dialog.application-panel {
 }
 .application-panel p {
   white-space: pre-line;
+}
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --paper: #182325;
+  --canvas: #10191b;
+  --subtle: #243b3d;
+  --ink: #f3f7f6;
+  --muted: #b4c5c6;
+  --line: #3c5155;
+  --control: #819698;
+  --accent: #80ded0;
+  --focus: #92caff;
+  --positive: #81deb2;
+  --negative: #ffac9e;
+  --caution: #ffd083;
+  --on-accent: #102727;
+}
+:root[data-scheme="dark"] .safety details {
+  background: #3e301c;
+  color: var(--caution);
+}
+:root[data-scheme="dark"] .safety .urgent {
+  background: #452923;
+  color: var(--negative);
+}
+[hidden] {
+  display: none !important;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  scroll-margin-block: 6rem;
+}
+::placeholder {
+  color: var(--muted);
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+button,
+select,
+input,
+textarea,
+label,
+fieldset,
+.actions > * {
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+select,
+input:not([type="checkbox"]),
+summary,
+label:has([type="checkbox"]) {
+  min-height: 44px;
+}
+button {
+  font-weight: 550;
+  transition: background-color 0.14s ease-out;
+}
+dialog {
+  background: var(--paper);
+  max-height: 94dvh;
+}
+button,
+summary {
+  overflow-wrap: anywhere;
+}
+.mark {
+  background: #14586b;
+}
+:root {
+  accent-color: var(--accent);
+  scroll-padding-block: 5rem;
+}
+.skip {
+  position: fixed;
+  left: 1rem;
+  top: -8rem;
+  z-index: 10;
+  background: var(--paper);
+  padding: 0.75rem;
+}
+.skip:focus {
+  top: 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+  [aria-current="page"],
+  [aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
 }

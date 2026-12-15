@@ -20,6 +20,7 @@ export async function exportData(include: boolean) {
         "profile",
         "rankingPreset",
         "workspaceView",
+        "theme",
         "reminderDefaults",
       ])
     : undefined;

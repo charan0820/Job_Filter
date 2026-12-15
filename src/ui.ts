@@ -82,4 +82,38 @@ export async function digest(url: string) {
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
-export {names} from "./criteria";
+export { names } from "./criteria";
+const scheme = matchMedia("(prefers-color-scheme: dark)");
+let preference = "system";
+function theme(value: unknown) {
+  preference = value === "dark" || value === "light" ? value : "system";
+  document.documentElement.dataset.scheme =
+    preference === "system" ? (scheme.matches ? "dark" : "light") : preference;
+}
+theme("system");
+scheme.onchange = () => theme(preference);
+void chrome.storage.local.get("theme").then((p) => theme(p.theme));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.theme) theme(changes.theme.newValue);
+});
+export function appearance() {
+  const choice = select(
+    { system: "Use device theme", light: "Light", dark: "Dark" },
+    preference,
+  );
+  choice.setAttribute("aria-label", "Appearance");
+  choice.onchange = () =>
+    void chrome.storage.local
+      .set({ theme: choice.value })
+      .catch(() => notice("Could not save appearance."));
+  return label("Appearance", choice);
+}
+if (!document.body.classList.contains("popup")) {
+  const skip = el("a", "Skip to content", "skip");
+  skip.href = "#app";
+  skip.onclick = (e) => {
+    e.preventDefault();
+    app.querySelector("h1")?.focus();
+  };
+  document.body.prepend(skip);
+}

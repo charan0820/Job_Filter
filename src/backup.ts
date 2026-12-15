@@ -149,7 +149,7 @@ function job(v: unknown) {
 }
 function preferences(v: unknown) {
   check(plainRecord(v));
-  const { rankingPreset, workspaceView, profile } = v;
+  const { rankingPreset, workspaceView, theme, profile } = v;
   check(
     rankingPreset === undefined ||
       (str(rankingPreset) && Object.hasOwn(presets, rankingPreset)),
@@ -160,6 +160,10 @@ function preferences(v: unknown) {
         ["list", "board", "upcoming", "archive"].includes(workspaceView)),
   );
   return {
+    ...(["dark", "light", "system"].includes(String(theme)) &&
+    typeof theme === "string"
+      ? { theme }
+      : {}),
     ...(profile === undefined ? {} : { profile: parseProfile(profile) }),
     ...(rankingPreset ? { rankingPreset } : {}),
     ...(workspaceView ? { workspaceView } : {}),
