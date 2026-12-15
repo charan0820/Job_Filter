@@ -803,3 +803,40 @@ nav svg {
   padding: 0.6rem 1rem;
   font-size: 0.92rem;
 }
+.workspace main > section > .actions:first-child > label {
+  flex: 1 1 16rem;
+}
+.workspace .actions:has([aria-label="Ranking preset"]) label {
+  flex: 1;
+  margin: 0;
+}
+.workspace .actions:has([aria-label="Ranking preset"]) {
+  margin-bottom: 0;
+}
+.workspace .actions:has([aria-label="Ranking preset"]) select {
+  width: 100%;
+}
+.workspace details:has(> .opportunity-filters) {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.workspace .result-row[data-id] h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.workspace .result-row[data-id] p {
+  margin: 0.45rem 0;
+}
+.workspace .result-row[data-id] .actions {
+  margin: 0.35rem 0;
+}
+.workspace .result-row[data-id] label {
+  margin: 0;
+}
+.workspace .result-row[data-id] summary {
+  min-height: 36px;
+  padding: 0.36rem 0;
+}
+.workspace .result-row[data-id] .actions:has(a) a {
+  margin-left: auto;
+}

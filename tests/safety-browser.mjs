@@ -110,6 +110,7 @@ try {
   );
   await control.goto(root + "opportunities.html#list");
   await control.bringToFront();
+  await control.getByText("Filters", { exact: true }).click();
   const filter = control.getByLabel("Job safety", { exact: true });
   await filter.selectOption("urgent");
   const row = control.locator("article");

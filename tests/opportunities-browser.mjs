@@ -147,6 +147,7 @@ try {
   );
   await page.locator("article").first().getByText("Why this rank").click();
   await page.getByText("Technical skills matched · 2").waitFor();
+  await page.getByText("Filters", { exact: true }).click();
   await page
     .getByLabel("Eligibility", { exact: true })
     .selectOption("incompatible");
@@ -378,6 +379,7 @@ try {
   await extSession.send("ServiceWorker.enable");
   await extSession.send("ServiceWorker.stopAllWorkers");
   await page.reload();
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByLabel("Availability", { exact: true }).selectOption("all");
   await page.getByText(/Applied · Closed/).waitFor();
   await browser.close();
@@ -386,6 +388,7 @@ try {
   await restored.send("Extensions.loadUnpacked", { path: fixtureExtension });
   const dashboard = browser.pages()[0];
   await dashboard.goto(root + "opportunities.html#list");
+  await dashboard.getByText("Filters", { exact: true }).click();
   await dashboard
     .getByLabel("Availability", { exact: true })
     .selectOption("all");

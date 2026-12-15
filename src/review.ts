@@ -265,6 +265,7 @@ function review() {
       r.reasonCode === "LOCATION_ASSIGNMENT_AMBIGUOUS",
   ))
     app.append(el("p", r.explanation, "warning"));
+  const correctionsPanel = details("Review additional fields");
   for (const field of fields) {
     if (
       [
@@ -332,9 +333,24 @@ function review() {
           ...listing.evidence.filter((e) => e.field === field).map(quote),
         ),
       );
-    app.append(row);
+    (field === "title" || field === "employer" ? app : correctionsPanel).append(
+      row,
+    );
   }
+  const summary = el(
+    "p",
+    [
+      listing.values.location,
+      listing.values.compensation,
+      listing.values.workMode,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    "hint",
+  );
+  app.querySelector(".source")!.after(summary);
   app.append(
+    correctionsPanel,
     group(
       action("Evaluate listing", results, true),
       ...saveButton(),

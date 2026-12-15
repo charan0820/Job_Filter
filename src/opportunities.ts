@@ -91,6 +91,10 @@ if (location.hash === "#due") {
 }
 const rows = el("section");
 const filters = el("div", undefined, "opportunity-filters");
+const ordering = group(),
+  chips = group(),
+  drawer = details("Filters", filters);
+const filterSet = new Map<HTMLSelectElement, string>();
 for (const [name, control] of [
   ["Eligibility", verdict],
   ["Job safety", safety],
@@ -104,7 +108,34 @@ for (const [name, control] of [
 ] as const) {
   control.setAttribute("aria-label", name);
   control.onchange = paint;
-  filters.append(label(name, control));
+  if (control === preset || control === sort)
+    ordering.append(label(name, control));
+  else {
+    filters.append(label(name, control));
+    filterSet.set(control, name);
+  }
+}
+function reflectFilters() {
+  chips.replaceChildren();
+  for (const [control, name] of filterSet) {
+    const base =
+      control === availability && view.value !== "archive" ? "active" : "all";
+    if (control.value === base) continue;
+    const remove = action(
+      name + " · " + control.selectedOptions[0].textContent + " ×",
+      () => {
+        control.value = base;
+        paint();
+        drawer.querySelector("summary")!.focus();
+      },
+    );
+    remove.setAttribute("aria-label", "Remove " + name + " filter");
+    chips.append(remove);
+  }
+  chips.hidden = !chips.childElementCount;
+  drawer.querySelector("summary")!.textContent = chips.hidden
+    ? "Filters"
+    : "Filters (" + chips.childElementCount + ")";
 }
 const count = el("small");
 const visible: ExportRow[] = [];
@@ -140,6 +171,7 @@ closure.setAttribute("role", "status");
 const showClosed = action("Include closed jobs", () => {
   availability.value = "all";
   paint();
+  drawer.open = true;
   availability.focus();
 });
 import { upcoming } from "./agenda-ui";
@@ -273,9 +305,27 @@ window.addEventListener("hashchange", () => {
   app.querySelector("h1")!.focus();
 });
 listView.append(
-  label("Search opportunities", search),
-  filters,
-  group(count, reset, exportButton, toggle),
+  group(
+    label("Search opportunities", search),
+    action("Import jobs", () => {
+      location.href = "review.html#import";
+    }),
+  ),
+  ordering,
+  drawer,
+  chips,
+  group(
+    count,
+    reset,
+    exportButton,
+    toggle,
+    action("Compare", () => {
+      rows
+        .querySelector<HTMLInputElement>('input[aria-label^="Compare "]')
+        ?.focus();
+      notice("Choose two to four jobs using their Compare checkboxes.");
+    }),
+  ),
   controls,
   closure,
   comparison.tray,
@@ -419,6 +469,7 @@ function paint() {
     workspace.replaceChildren(preferences(clear));
     return;
   }
+  reflectFilters();
   const pipeline = view.value === "board";
   app.classList.toggle("wide", pipeline);
   listView.hidden = pipeline || view.value === "upcoming";
@@ -543,16 +594,28 @@ function paint() {
     const head = el("div", undefined, "row-title");
     head.append(
       el("h2", values.title || "Title unavailable"),
-      el("strong", verdictLabels[r.verdict]),
-      selecting ? choose(j, values.title || "job") : comparison.checkbox(j),
-      action(j.archivedAt ? "Restore job" : "Archive job", () =>
-        perform(
-          j.archivedAt ? "restore" : "archive",
-          new Map([[j.id, j.revision ?? 0]]),
-        ),
+      el(
+        "strong",
+        verdictLabels[r.verdict],
+        r.verdict === "meets_requirements"
+          ? "pass"
+          : r.verdict === "incompatible"
+            ? "fail"
+            : r.verdict === "needs_verification"
+              ? "unknown"
+              : "hint",
       ),
     );
-    row.append(head, el("p", metadata));
+    const selection = selecting
+      ? choose(j, values.title || "job")
+      : comparison.checkbox(j);
+    const archive = action(j.archivedAt ? "Restore job" : "Archive job", () =>
+      perform(
+        j.archivedAt ? "restore" : "archive",
+        new Map([[j.id, j.revision ?? 0]]),
+      ),
+    );
+    row.append(head, el("p", metadata, "source"));
     if (r.safety.length) row.append(safetyPanel(r.safety, true));
     if (repost) {
       const related = details(
@@ -608,6 +671,16 @@ function paint() {
         `Rank ${rank} · ${j.status}${isClosed ? " · Closed / expired" : ""} · Updated ${new Date(j.updated).toLocaleString()}`,
       ),
     );
+    if (values.workMode || values.experience)
+      row.append(
+        el(
+          "p",
+          [values.workMode, values.experience?.slice(0, 140)]
+            .filter(Boolean)
+            .join(" · "),
+          "hint",
+        ),
+      );
     if (j.followUp) {
       const date = new Date(j.followUp + "T12:00:00").toLocaleDateString(
         undefined,
@@ -642,37 +715,37 @@ function paint() {
     breakdown.append(
       el("p", "Last seen " + new Date(j.lastSeen).toLocaleString()),
     );
-    row.append(
-      breakdown,
-      group(
-        action("Application details", () =>
-          applicationDetails(j, edit, editTracking, rank),
-        ),
-        action(j.notes ? "Edit notes" : "Add notes", () =>
-          editTracking(j, "notes"),
-        ),
-        link(
-          "Review evidence",
-          "review.html#opportunity/" + encodeURIComponent(j.id),
-        ),
-        ...(j.url
-          ? [
-              externalLink(
-                new URL(j.url).pathname.replace(/\/$/, "").endsWith("/jobs")
-                  ? "Open source results"
-                  : host === "remoteok.com"
-                    ? "View on Remote OK"
-                    : "Open original posting",
-                j.url,
-                r.safety,
-              ),
-            ]
-          : []),
-        ...(j.apply && j.apply !== j.url
-          ? [externalLink("Open application", j.apply, r.safety)]
-          : []),
-      ),
+    const overview = action(
+      "Application details",
+      () => applicationDetails(j, edit, editTracking, rank),
+      true,
     );
+    const tools = group(overview, selection);
+    if (j.url)
+      tools.append(
+        externalLink(
+          new URL(j.url).pathname.replace(/\/$/, "").endsWith("/jobs")
+            ? "Open source results"
+            : host === "remoteok.com"
+              ? "View on Remote OK"
+              : "Open original posting",
+          j.url,
+          r.safety,
+        ),
+      );
+    const secondary = group(
+      action(j.notes ? "Edit notes" : "Add notes", () =>
+        editTracking(j, "notes"),
+      ),
+      link(
+        "Review evidence",
+        "review.html#opportunity/" + encodeURIComponent(j.id),
+      ),
+      archive,
+    );
+    if (j.apply && j.apply !== j.url)
+      secondary.append(externalLink("Open application", j.apply, r.safety));
+    row.append(tools, breakdown, secondary);
     const status = select(statusOptions, j.status);
     status.setAttribute("aria-label", "Application status");
     status.onchange = async () => {
@@ -714,6 +787,7 @@ function paint() {
       ),
     );
     tracking.open = expanded.has(j.id + "Track application");
+
     row.append(tracking);
     rows.append(row);
   }
