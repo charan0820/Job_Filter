@@ -105,7 +105,7 @@ try {
   );
   assert.equal(enabled.ok, true, JSON.stringify(enabled));
   await source.bringToFront();
-  await page.goto(root + "opportunities.html");
+  await page.goto(root + "opportunities.html#list");
   await page
     .getByRole("heading", { name: "Backend Engineer", exact: true })
     .waitFor();
@@ -139,7 +139,7 @@ try {
   await page.getByRole("button", { name: "Save profile" }).click();
   await source.goto(url + "/backend");
   await source.bringToFront();
-  await page.goto(root + "opportunities.html");
+  await page.goto(root + "opportunities.html#list");
   await page.getByText("Meets requirements", { exact: true }).last().waitFor();
   assert.equal(
     await page.locator("article h2").first().innerText(),
@@ -251,7 +251,7 @@ try {
   await backend.getByText("Track application").click();
   const note = "Follow up on Friday\n<script>untrusted</script>";
   const otherDashboard = await browser.newPage();
-  await otherDashboard.goto(root + "opportunities.html");
+  await otherDashboard.goto(root + "opportunities.html#list");
   await otherDashboard
     .locator("article")
     .filter({ hasText: "Backend Engineer" })
@@ -385,7 +385,7 @@ try {
   const restored = await browser.browser().newBrowserCDPSession();
   await restored.send("Extensions.loadUnpacked", { path: fixtureExtension });
   const dashboard = browser.pages()[0];
-  await dashboard.goto(root + "opportunities.html");
+  await dashboard.goto(root + "opportunities.html#list");
   await dashboard
     .getByLabel("Availability", { exact: true })
     .selectOption("all");
@@ -417,7 +417,9 @@ try {
     "Sales Executive",
   );
   dashboard.once("dialog", (d) => d.accept());
+  await dashboard.locator('nav a[href="#settings"]').click();
   await dashboard.getByRole("button", { name: "Clear opportunities" }).click();
+  await dashboard.locator('nav a[href="#list"]').click();
   await dashboard.getByText(/No opportunities yet/).waitFor();
   await dashboard
     .getByLabel("Application stage", { exact: true })
@@ -482,7 +484,7 @@ try {
       },
     });
   });
-  await unavailable.goto(root + "opportunities.html");
+  await unavailable.goto(root + "opportunities.html#list");
   await unavailable.getByText(/Opportunities could not be read/).waitFor();
   console.log(
     "PASS disable, browser restart, status retention and clearing saved opportunities",

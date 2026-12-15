@@ -168,7 +168,7 @@ export async function importScreen(profile: CandidateProfile, tabId: number) {
       true,
     );
     const dashboard = el("a", "Open Opportunities");
-    dashboard.href = "opportunities.html";
+    dashboard.href = "opportunities.html#list";
     controls.append(label("Select all", toggle), ...choices.map((c) => c.row));
     preview.append(
       el("h2", listings.length + " listings to review"),

@@ -107,7 +107,7 @@ try {
   await page.getByLabel("Analyst").check();
   await page.getByText("Save selected to Opportunities").click();
   await page.getByText("1 saved · 0 already tracked.").waitFor();
-  await page.goto(root + "opportunities.html");
+  await page.goto(root + "opportunities.html#list");
   await page.getByLabel("Availability", { exact: true }).selectOption("closed");
   await page.getByText("Showing 1 of 3").waitFor();
   await page.getByText("Application deadline passed · 2001-01-01").waitFor();

@@ -473,7 +473,7 @@ function results() {
         ? [
             action("Open Opportunities", async () => {
               await chrome.tabs.create({
-                url: chrome.runtime.getURL("opportunities.html"),
+                url: chrome.runtime.getURL("opportunities.html#list"),
               });
             }),
           ]

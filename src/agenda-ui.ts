@@ -1,3 +1,4 @@
+import { externalLink } from "./safety-ui";
 import {
   agenda,
   agendaGroup,
@@ -142,7 +143,26 @@ export function upcoming(
     Date.now(),
     prefs,
   ).filter((e) => filter === "all" || e.kind === filter);
-  if (!events.length) root.append(el("p", "No upcoming events."));
+  if (!events.length)
+    root.append(
+      el("h2", "No upcoming events."),
+      el(
+        "p",
+        "Save a job with a deadline, schedule an interview or set a follow-up.",
+      ),
+      group(
+        action(
+          "Browse jobs",
+          () => {
+            location.hash = "list";
+          },
+          true,
+        ),
+        action("View applications", () => {
+          location.hash = "board";
+        }),
+      ),
+    );
   let last = "";
   for (const e of events) {
     const heading = agendaGroup(e.at);
@@ -164,6 +184,23 @@ export function upcoming(
       ),
       action(titleOf(job), () => applicationDetails(job, edit, tracking, rank)),
     );
+    row.classList.add("event");
+    if (e.kind === "followUp")
+      row.append(
+        group(
+          action("Reschedule", () => tracking(job, "followUp")),
+          action("Complete follow-up", () =>
+            edit("followUp", job.id, "", job.followUp),
+          ),
+        ),
+      );
+    if (e.kind === "interview") {
+      const round = rounds.find((r) => r.id === e.id);
+      if (round?.link)
+        row.append(
+          externalLink("Join interview", round.link, job.evaluation!.safety),
+        );
+    }
     root.append(row);
   }
   return root;

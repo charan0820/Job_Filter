@@ -25,6 +25,13 @@ try {
   await page.reload();
   await page.locator("html[data-scheme=light]").waitFor();
   console.log("PASS system theme and saved override");
+  await page.getByRole("heading", { name: "Upcoming", exact: true }).waitFor();
+  await page.locator('nav a[href="#settings"]').click();
+  await page.getByLabel("Appearance", { exact: true }).selectOption("dark");
+  await page.locator("html[data-scheme=dark]").waitFor();
+  await page.goBack();
+  await page.getByRole("heading", { name: "Upcoming", exact: true }).waitFor();
+  console.log("PASS default workspace, settings and history");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

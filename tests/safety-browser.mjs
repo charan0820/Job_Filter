@@ -93,7 +93,7 @@ try {
   console.log(
     "PASS local board link changes, urgency, popup evidence and save",
   );
-  await control.goto(root + "opportunities.html");
+  await control.goto(root + "opportunities.html#list");
   await control.bringToFront();
   const filter = control.getByLabel("Job safety", { exact: true });
   await filter.selectOption("urgent");

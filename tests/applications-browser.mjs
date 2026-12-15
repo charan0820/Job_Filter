@@ -42,7 +42,7 @@ try {
     });
   });
   assert.ok(saved.ok, JSON.stringify(saved));
-  await page.goto(root + "opportunities.html");
+  await page.goto(root + "opportunities.html#list");
   const button = (name) => page.getByRole("button", { name, exact: true });
   const field = (name) => page.getByLabel(name, { exact: true });
   const text = (name) => page.getByText(name, { exact: true });
@@ -67,7 +67,7 @@ try {
     "PASS saved transition, application date and timeline after reload",
   );
   await page.setViewportSize({ width: 1780, height: 900 });
-  await field("Workspace view").selectOption("board");
+  await page.locator('nav a[href="#board"]').click();
   await field("Move Design Engineer").selectOption("Interviewing");
   await text("Interviewing · 1").waitFor();
   await page.locator(".pipeline article").waitFor();
@@ -102,7 +102,7 @@ try {
   console.log(
     "PASS interview outcomes, multiple rounds and explicit stage movement",
   );
-  await field("Workspace view").selectOption("upcoming");
+  await page.locator('nav a[href="#upcoming"]').click();
   await page.getByText(/Interview · Round 2/).waitFor();
   assert.equal(await page.getByText(/Interview · Round 1/).count(), 0);
   assert.ok(
@@ -126,21 +126,22 @@ try {
   console.log(
     "PASS agenda, default alarm and muting without notifications permission",
   );
-  await field("Workspace view").selectOption("list");
+  await page.locator('nav a[href="#list"]').click();
   await button("Bulk edit").click();
   await button("Select visible").click();
   await field("Bulk action").selectOption("archive");
   page.once("dialog", (d) => d.accept());
   await button("Apply changes").click();
   await text("Showing 0 of 0").waitFor();
-  await field("Workspace view").selectOption("archive");
+  await page.locator('nav a[href="#archive"]').click();
   await button("Restore job").waitFor();
   await button("Undo").click();
   await text("Change undone.").waitFor();
-  await field("Workspace view").selectOption("list");
+  await page.locator('nav a[href="#list"]').click();
   await button("Archive job").waitFor();
   console.log("PASS archive and bulk undo");
 
+  await page.locator('nav a[href="#settings"]').click();
   await button("Backup and restore").click();
   await field("New password").fill("disposable test password");
   await field("Confirm password").fill("disposable test password");
@@ -148,9 +149,11 @@ try {
   await button("Download backup").click();
   const path = await (await downloading).path();
   await button("Close backup").click();
+  await page.locator('nav a[href="#list"]').click();
   await button("Archive job").click();
   await text("Showing 0 of 0").waitFor();
   async function preview() {
+    await page.locator('nav a[href="#settings"]').click();
     await button("Backup and restore").click();
     await field("Backup file").setInputFiles(path);
     await field("Backup password (leave blank for plain JSON)").fill(
@@ -164,6 +167,7 @@ try {
     await button("Merge backup").click();
     await text("Merged 1 records.").waitFor();
     await button("Close backup").click();
+    await page.locator('nav a[href="#list"]').click();
     await button("Archive job").waitFor();
   }
   await preview();
@@ -173,6 +177,7 @@ try {
   await preview();
   await text("0 new · 0 conflicts · 1 unchanged").waitFor();
   await button("Close backup").click();
+  await page.locator('nav a[href="#list"]').click();
   console.log("PASS encrypted backup, default keep and explicit replacement");
   await button("Bulk edit").click();
   await button("Select visible").click();
@@ -186,7 +191,7 @@ try {
   await preview();
   await text("1 new · 0 conflicts · 0 unchanged").waitFor();
   await merge();
-  await field("Workspace view").selectOption("board");
+  await page.locator('nav a[href="#board"]').click();
   await button("Design Engineer").click();
   await text("Round 1 · Passed").waitFor();
   await text("Round 2 · Scheduled").waitFor();

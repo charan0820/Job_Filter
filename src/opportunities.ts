@@ -1,4 +1,4 @@
-import { backupDialog } from "./backup-ui";
+import { navigation, route, preferences } from "./workspace";
 import { operations } from "./bulk";
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
 import { MAX_TEXT } from "./core/model";
@@ -147,14 +147,8 @@ import { reminderDefaults } from "./reminders";
 import { defaults } from "./agenda";
 let eventFilter = "all",
   reminderPrefs = defaults;
-const views = {
-  list: "Opportunities",
-  board: "Application board",
-  upcoming: "Upcoming",
-  archive: "Archive",
-};
-const view = select(views, "list");
-view.setAttribute("aria-label", "Workspace view");
+const navigate = navigation(),
+  view = { value: route() };
 const listView = el("section"),
   workspace = el("section");
 const selected = new Map<string, number>(),
@@ -267,22 +261,17 @@ const controls = group(
   dateLabel,
   action("Apply changes", () => perform(op.value)),
 );
-app.append(
-  group(
-    label("Workspace view", view),
-    action("Backup and restore", backupDialog),
-  ),
-  feedback,
-  workspace,
-  listView,
-);
-view.onchange = async () => {
+app.append(feedback, workspace, listView);
+window.addEventListener("hashchange", () => {
+  if (view.value === route()) return;
+  view.value = route();
   selected.clear();
   selecting = false;
-  availability.value = view.value === "archive" ? "all" : "active";
+  availability.value =
+    view.value === "archive" || location.hash === "#due" ? "all" : "active";
   rerank();
-  await chrome.storage.local.set({ workspaceView: view.value });
-};
+  app.querySelector("h1")!.focus();
+});
 listView.append(
   label("Search opportunities", search),
   filters,
@@ -405,17 +394,15 @@ function editTracking(job: Opportunity, field: "notes" | "followUp") {
   document.body.append(dialog);
   dialog.showModal();
 }
-listView.append(
-  action("Clear opportunities", async () => {
-    if (
-      jobs.length &&
-      confirm(
-        `Delete all ${jobs.length} opportunities, including archives, hidden listings, application statuses and notes?`,
-      )
+const clear = action("Clear opportunities", async () => {
+  if (
+    jobs.length &&
+    confirm(
+      `Delete all ${jobs.length} opportunities, including archives, hidden listings, application statuses and notes?`,
     )
-      await edit("clear");
-  }),
-);
+  )
+    await edit("clear");
+});
 function link(text: string, url: string) {
   const a = el("a", text);
   a.href = url;
@@ -424,6 +411,14 @@ function link(text: string, url: string) {
   return a;
 }
 function paint() {
+  navigate(view.value);
+  if (view.value === "settings") {
+    clearTimeout(dayTimer);
+    listView.hidden = true;
+    workspace.hidden = false;
+    workspace.replaceChildren(preferences(clear));
+    return;
+  }
   const pipeline = view.value === "board";
   app.classList.toggle("wide", pipeline);
   listView.hidden = pipeline || view.value === "upcoming";
@@ -796,13 +791,6 @@ async function start() {
       "workspaceView",
     ]);
     preset.value = presetName(prefs.rankingPreset);
-    if (location.hash === "#upcoming") view.value = "upcoming";
-    if (
-      !location.hash &&
-      typeof prefs.workspaceView === "string" &&
-      Object.hasOwn(views, prefs.workspaceView)
-    )
-      view.value = prefs.workspaceView;
     if (view.value === "archive") availability.value = "all";
     const result = await chrome.runtime.sendMessage({
       type: "refresh-opportunities",

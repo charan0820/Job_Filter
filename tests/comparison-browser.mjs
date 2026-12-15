@@ -57,7 +57,7 @@ try {
     return ids;
   }, names);
   const page = await browser.newPage();
-  await page.goto(root + "opportunities.html");
+  await page.goto(root + "opportunities.html#list");
   const preset = page.getByLabel("Ranking preset");
   await page.getByText("Showing 5 of 5").waitFor();
   await preset.selectOption("pay");

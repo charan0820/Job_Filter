@@ -40,7 +40,7 @@ try {
   await cp(resolve("dist/manifest.json"), path);
   await cdp.send("Extensions.loadUnpacked", { path: temp });
   const page = browser.pages()[0];
-  await page.goto("chrome-extension://" + id + "/opportunities.html");
+  await page.goto("chrome-extension://" + id + "/opportunities.html#list");
   const config = (enable) =>
     page.evaluate(
       (enable) =>
