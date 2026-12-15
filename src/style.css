@@ -889,3 +889,31 @@ dialog.application-panel.job-pane {
     z-index: 1;
   }
 }
+.commands button {
+  width: 100%;
+  margin-top: 0.35rem;
+  text-align: left;
+}
+.workspace nav div button {
+  width: 100%;
+  margin-top: 1.25rem;
+  color: var(--accent);
+}
+.feedback:not(:empty) {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 5;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  max-width: calc(100vw - 2rem);
+}
+.feedback button {
+  margin-left: 0.75rem;
+  color: var(--accent);
+}
+.workspace.split .feedback {
+  right: min(40vw, 39rem);
+}

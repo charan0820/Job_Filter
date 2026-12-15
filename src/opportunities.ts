@@ -1,3 +1,4 @@
+import { commands } from "./actions";
 import { navigation, route, preferences } from "./workspace";
 import { operations } from "./bulk";
 import { allJobs, statuses, type Opportunity } from "./opportunity-store";
@@ -221,14 +222,20 @@ function choose(j: Opportunity, title: string) {
   };
   return label("Select " + title, box);
 }
-async function perform(operation: string, items = selected, token?: string) {
+async function perform(
+  operation: string,
+  items = selected,
+  token?: string,
+  singleValue?: unknown,
+) {
   const targets = Array.from(items, ([id, revision]) => ({ id, revision }));
   const value =
-    operation === "stage"
+    singleValue ??
+    (operation === "stage"
       ? stage.value
       : operation === "followUp"
         ? date.value
-        : undefined;
+        : undefined);
   if (!token) {
     if (!targets.length) throw Error("Select at least one job.");
     const description =
@@ -271,10 +278,18 @@ async function perform(operation: string, items = selected, token?: string) {
           : "Applications updated.",
     ),
   );
+  if (!result.token) {
+    const message = feedback.firstChild;
+    window.setTimeout(() => {
+      if (feedback.firstChild === message) feedback.replaceChildren();
+    }, 4500);
+  }
   if (result.token) {
     const undo = action("Undo", () => perform("undo", selected, result.token));
     feedback.append(undo);
-    window.setTimeout(() => undo.remove(), 30000);
+    window.setTimeout(() => {
+      if (undo.isConnected) feedback.replaceChildren();
+    }, 30000);
   }
   await load();
 }
@@ -294,6 +309,8 @@ const controls = group(
   action("Apply changes", () => perform(op.value)),
 );
 app.append(feedback, workspace, listView);
+feedback.className = "feedback";
+commands();
 function restoreDetail() {
   dismissDetail();
   const state = history.state;
@@ -386,6 +403,24 @@ async function edit(
   value?: unknown,
   original?: unknown,
 ) {
+  if (id && (command === "status" || command === "followUp")) {
+    const j = jobs.find((j) => j.id === id);
+    if (
+      !j ||
+      (command === "status" ? j.status : (j.followUp ?? "")) !== original
+    )
+      throw Error(
+        command === "status"
+          ? "The stage changed. Refresh and try again."
+          : "Another tab changed this date. Reopen the follow-up to see it.",
+      );
+    return perform(
+      command === "status" ? "stage" : value ? "followUp" : "clearDate",
+      new Map([[id, j.revision ?? 0]]),
+      undefined,
+      value,
+    );
+  }
   const result = await chrome.runtime.sendMessage({
     type: "edit-opportunity",
     action: command,

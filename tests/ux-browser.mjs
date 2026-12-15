@@ -52,6 +52,14 @@ try {
   await page.getByText("More tools").click();
   await page.getByText("Edit profile", { exact: true }).waitFor();
   console.log("PASS popup actions");
+  await page.goto(root + "opportunities.html");
+  await page.getByRole("heading", { name: "Upcoming", exact: true }).waitFor();
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Find an action").fill("Go to Jobs");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Jobs", exact: true }).waitFor();
+  console.log("PASS keyboard actions");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
