@@ -489,6 +489,56 @@ function results() {
   );
   offerSave(listing);
 }
+function welcome() {
+  screen(
+    "Welcome to Job Lens",
+    "Choose what matters for your next role. Your profile stays on this device.",
+  );
+  function setup(step: string) {
+    profileForm(
+      profile,
+      (p) => {
+        if (!p) {
+          welcome();
+          return;
+        }
+        profile = p;
+        void chrome.storage.local.set({ setupComplete: true });
+        screen(
+          "Your profile is ready",
+          "You can adjust any priority later in Profile.",
+        );
+        app.append(
+          group(
+            action("Try a sample", sample, true),
+            action("Open workspace", () => {
+              location.href = "opportunities.html";
+            }),
+            action("Paste a listing", () => paste()),
+          ),
+        );
+      },
+      step,
+    );
+  }
+  app.append(
+    group(
+      action("Import my résumé", () => setup("resume"), true),
+      action("Enter details manually", () => setup("basics")),
+    ),
+    el(
+      "small",
+      "Choose a PDF, DOCX or TXT file. You review suggestions before saving.",
+    ),
+    group(
+      action("Try a sample", sample),
+      action("Skip for now", async () => {
+        await chrome.storage.local.set({ setupComplete: true });
+        location.href = "opportunities.html";
+      }),
+    ),
+  );
+}
 async function start() {
   const route = location.hash.slice(1);
   if (!route.startsWith("opportunity/"))
@@ -500,7 +550,8 @@ async function start() {
     issue =
       "The saved profile could not be loaded. Open Edit profile to replace or clear it.";
   }
-  if (route === "profile") editProfile();
+  if (route === "setup" && !profile) welcome();
+  else if (route === "profile" || route === "setup") editProfile();
   else if (route === "import" || route.startsWith("import/")) {
     const { importScreen } = await import("./import-ui");
     await importScreen(profile ?? emptyProfile(), Number(route.split("/")[1]));

@@ -298,6 +298,7 @@ try {
     console.log("PASS revoked", origin, "and blocked feed re-enable");
   }
   await page.goto("chrome-extension://" + id + "/review.html#profile");
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   await page
     .getByLabel("Internship duration priority")
     .selectOption("required");

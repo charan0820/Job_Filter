@@ -73,6 +73,7 @@ try {
     [],
   );
   assert.deepEqual(await storage(), {});
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   await page.getByRole("button", { name: "Load demo values" }).click();
   await page.getByText("Suggest profile details from a résumé").click();
   await page.getByLabel("Or choose a résumé file").setInputFiles({
@@ -274,6 +275,7 @@ try {
   await page.getByLabel("Job title (optional)").fill("Backend Engineer");
   await page.getByLabel("Employer (optional)").fill("Revised Works");
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   assert.equal(await page.getByLabel("Listing text").inputValue(), pasted);
   await page
@@ -411,13 +413,16 @@ try {
   await page.getByRole("button", { name: "Evaluate listing" }).click();
   await page.getByRole("heading", { name: "Meets requirements" }).waitFor();
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   await page
     .getByLabel("Location (comma-separated)", { exact: true })
     .fill("Pune");
   await page.getByText("Unsaved profile changes", { exact: true }).waitFor();
+  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   assert.deepEqual(await storage(), data);
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Clear saved profile" }).click();
   await page.getByText("Saved profile cleared.").waitFor();
@@ -432,6 +437,7 @@ try {
   await page.getByText("Profile saved on this device.").waitFor();
   assert.equal((await storage()).profile.version, 1);
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   await page.getByLabel("Work authorization priority").selectOption("required");
   await page.getByLabel("Country of work").selectOption("india");
   await page.getByLabel("Visa sponsorship needs").selectOption("future");
@@ -457,6 +463,7 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Review another listing" }).click();
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   assert.equal(
     await page.getByLabel("Visa sponsorship needs").inputValue(),
     "future",
@@ -487,6 +494,7 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Review another listing" }).click();
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   await page.getByLabel("Certifications (comma-separated)").fill("CCNA");
   assert.equal(
     await page
@@ -522,6 +530,7 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Review another listing" }).click();
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   assert.equal(
     await page.getByLabel("Graduation percentage").inputValue(),
     "70.5",
@@ -549,6 +558,7 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Review another listing" }).click();
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   assert.equal(
     await page.getByLabel("Total education gap in months").inputValue(),
     "13",
@@ -598,6 +608,7 @@ try {
   }
   await page.getByRole("button", { name: "Review another listing" }).click();
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   assert.equal(
     await page.getByLabel("Remaining notice in days").inputValue(),
     "15",
@@ -664,6 +675,7 @@ try {
     "PASS professional experience profile, required and preferred thresholds, scoped uncertainty and evidence",
   );
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   await page
     .getByRole("combobox", { name: /^Location priority/ })
     .selectOption("required");
@@ -689,6 +701,7 @@ try {
   await page.getByText(/required · PAY_BELOW_MINIMUM/).waitFor();
   await page.getByRole("button", { name: "Review another listing" }).click();
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   console.log("PASS saved minimum stipend and below-minimum verdict");
   await page.getByLabel("Pay policy").selectOption("amount_required");
   await page.getByRole("button", { name: "Save profile" }).click();

@@ -728,3 +728,25 @@ nav svg {
 .pipeline section {
   flex-basis: min(17rem, 85vw);
 }
+.inactive-setting {
+  display: none !important;
+}
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  z-index: 1;
+}
+.save-bar p {
+  margin: 0 auto 0 0;
+}
+.setting {
+  padding-block: 1.4rem;
+}
+@media (max-height: 460px) {
+  .save-bar {
+    position: static;
+  }
+}

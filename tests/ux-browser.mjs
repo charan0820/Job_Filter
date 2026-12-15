@@ -32,6 +32,21 @@ try {
   await page.goBack();
   await page.getByRole("heading", { name: "Upcoming", exact: true }).waitFor();
   console.log("PASS default workspace, settings and history");
+  await page.goto(root + "review.html#setup");
+  await page.getByText("Enter details manually").click();
+  const section = page.getByLabel("Profile section", { exact: true });
+  assert.equal(await section.inputValue(), "basics");
+  await page.getByLabel("Target roles priority").selectOption("preferred");
+  await page.getByLabel("Target roles (comma-separated)").fill("Engineer");
+  await section.selectOption("education");
+  await section.selectOption("career");
+  assert.equal(
+    await page.getByLabel("Target roles (comma-separated)").inputValue(),
+    "Engineer",
+  );
+  await page.getByText("Save profile", { exact: true }).click();
+  await page.getByText("Your profile is ready").waitFor();
+  console.log("PASS quick setup and preserved edits");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

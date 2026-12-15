@@ -48,9 +48,55 @@ const resumeLabels: Record<ResumeField, string> = {
 export function profileForm(
   current: CandidateProfile | undefined,
   done: (p: CandidateProfile | undefined) => void,
+  initial = "career",
 ) {
   const p = structuredClone(current ?? emptyProfile());
   const original = JSON.stringify(p);
+  let active = initial;
+  const categories = {
+    career: ["target", "excluded", "employment"],
+    skills: ["experience", "certifications"],
+    education: [
+      "marks",
+      "degree",
+      "graduationYear",
+      "cgpa",
+      "branch",
+      "backlogs",
+      "studentStatus",
+      "educationGap",
+    ],
+    location: ["location", "workMode", "compensation"],
+    availability: [
+      "authorization",
+      "duration",
+      "joining",
+      "notice",
+      "shifts",
+      "relocation",
+      "agreement",
+    ],
+    basics: ["target", "location", "workMode", "compensation"],
+  };
+  const labels = {
+    basics: "Quick setup",
+    career: "Career preferences",
+    skills: "Skills and experience",
+    education: "Education",
+    location: "Location and compensation",
+    availability: "Availability and eligibility",
+    resume: "Résumé intelligence",
+    all: "All sections",
+  };
+  const changed = () => JSON.stringify(p) !== original;
+  const protect = (event: BeforeUnloadEvent) => {
+    if (changed()) event.preventDefault();
+  };
+  window.addEventListener("beforeunload", protect);
+  function leave(value: CandidateProfile | undefined) {
+    window.removeEventListener("beforeunload", protect);
+    done(value);
+  }
   function render() {
     screen(
       "Candidate profile",
@@ -58,7 +104,13 @@ export function profileForm(
     );
     const targets = new Map<ResumeField, HTMLInputElement>();
     const resumeSlot = el("section");
-    app.append(resumeSlot);
+    const picker = select(labels, active);
+    picker.setAttribute("aria-label", "Profile section");
+    const overview = el("p", undefined, "hint"),
+      error = el("p", undefined, "warning");
+    error.setAttribute("role", "alert");
+    app.append(label("Profile section", picker), overview, error, resumeSlot);
+    const sections = new Map<string, HTMLElement>();
     for (const key of filters) {
       const section = el("section", undefined, "setting");
       section.append(el("h2", names[key]));
@@ -458,6 +510,7 @@ export function profileForm(
           ),
         );
       }
+      sections.set(key, section);
       app.append(section);
     }
     const skillSection = el("section");
@@ -722,7 +775,42 @@ export function profileForm(
         notice("");
       }
     };
-    resumeSlot.append(panel);
+    const next = action("Continue to basics", () => {
+      picker.value = "basics";
+      show();
+      picker.focus();
+    });
+    resumeSlot.append(panel, next);
+    function show() {
+      active = picker.value;
+      const visible: string[] =
+        categories[active as keyof typeof categories] ?? [];
+      for (const [key, section] of sections) {
+        section.hidden = active !== "all" && !visible.includes(key);
+        const priority = section.querySelector("select")!;
+        for (const child of Array.from(section.children).slice(2))
+          if (child instanceof HTMLElement)
+            child.classList.toggle(
+              "inactive-setting",
+              active !== "all" && priority.value === "ignored",
+            );
+      }
+      resumeSlot.hidden = active !== "resume" && active !== "all";
+      next.hidden = active !== "resume";
+      if (active === "resume") panel.open = true;
+      skillSection.hidden = active !== "skills" && active !== "all";
+      overview.textContent =
+        active === "resume"
+          ? "Accept only the details you want to keep."
+          : Array.from(sections.values()).filter(
+              (section) =>
+                !section.hidden &&
+                section.querySelector("select")!.value !== "ignored",
+            ).length +
+            " priorities enabled in this view. Choose Mandatory for a deal-breaker or Preferred for a preference.";
+    }
+    picker.onchange = show;
+    show();
     const dirty = el("p", "", "hint");
     const updateDirty = () => {
       dirty.textContent =
@@ -730,25 +818,57 @@ export function profileForm(
     };
     updateDirty();
     app.oninput = updateDirty;
-    app.onchange = updateDirty;
+    app.onchange = () => {
+      show();
+      updateDirty();
+    };
     app.onclick = updateDirty;
     const save = action(
       "Save profile",
       async () => {
-        const validated = parseProfile(p);
+        error.textContent = "";
+        const invalid = Array.from(sections.values()).flatMap((section) =>
+          Array.from(
+            section.querySelectorAll<HTMLInputElement>("input:invalid"),
+          ),
+        )[0];
+        if (invalid) {
+          picker.value = "all";
+          show();
+          invalid.focus();
+          invalid.reportValidity();
+          error.textContent = invalid.validationMessage;
+          return;
+        }
+        let validated: CandidateProfile;
+        try {
+          validated = parseProfile(p);
+        } catch (e) {
+          picker.value = "all";
+          show();
+          error.textContent = String(e);
+          error.tabIndex = -1;
+          error.focus();
+          return;
+        }
         await saveProfile(validated);
-        done(validated);
+        leave(validated);
         notice("Profile saved on this device.");
       },
       true,
     );
+    const footer = group(
+      dirty,
+      save,
+      action("Cancel", () => {
+        if (!changed() || confirm("Discard unsaved profile changes?"))
+          leave(current);
+      }),
+    );
+    footer.classList.add("save-bar");
     app.append(
       skillSection,
-      dirty,
-      group(
-        save,
-        action("Cancel", () => done(current)),
-      ),
+      footer,
       group(
         action("Load demo values", () => {
           Object.assign(p, demoProfile());
@@ -763,7 +883,7 @@ export function profileForm(
           )
             return;
           await clearProfile();
-          done(undefined);
+          leave(undefined);
           notice("Saved profile cleared.");
         }),
       ),

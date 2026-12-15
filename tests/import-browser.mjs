@@ -53,6 +53,7 @@ try {
     "PASS local rich-paste import, selection, tracking removal, no requests",
   );
   await page.goto(root + "review.html#profile");
+  await page.getByLabel("Profile section", { exact: true }).selectOption("all");
   for (const name of [
     "Degrees",
     "Graduation year",
