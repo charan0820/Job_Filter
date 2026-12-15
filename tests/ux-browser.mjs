@@ -47,6 +47,11 @@ try {
   await page.getByText("Save profile", { exact: true }).click();
   await page.getByText("Your profile is ready").waitFor();
   console.log("PASS quick setup and preserved edits");
+  await page.goto(root + "popup.html");
+  await page.getByText("Capture current listing").waitFor();
+  await page.getByText("More tools").click();
+  await page.getByText("Edit profile", { exact: true }).waitFor();
+  console.log("PASS popup actions");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -251,7 +251,7 @@ blockquote p {
   display: none;
 }
 .popup {
-  width: 340px;
+  width: 376px;
 }
 .popup main {
   padding: 1rem;
@@ -749,4 +749,34 @@ nav svg {
   .save-bar {
     position: static;
   }
+}
+.popup main {
+  min-height: 0;
+  padding: 1.1rem;
+}
+.popup main :is(details, section) button {
+  width: 100%;
+  margin-block: 0.25rem;
+}
+.popup h1 {
+  margin-top: 1rem;
+  font-size: 1.32rem;
+}
+.popup .intro,
+.popup .actions {
+  font-size: 0.93rem;
+}
+.popup .actions > * {
+  flex: auto;
+}
+.popup main > details {
+  border-top: 1px solid var(--line);
+}
+.match-verdict {
+  font-weight: 600;
+  color: var(--accent);
+  margin: 0.4rem 0;
+}
+.popup #notice {
+  padding: 0.7rem;
 }

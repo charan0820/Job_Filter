@@ -1,26 +1,11 @@
-import {
-  app,
-  action,
-  notice,
-  screen,
-  el,
-  digest,
-  select,
-  label,
-  details,
-} from "./ui";
-import {
-  boards,
-  manualBoards,
-  leverBoard,
-  leverPermission,
-} from "./lever-source";
+import { app, action, notice, screen, el, digest, group, details } from "./ui";
+import { boards, leverBoard, leverPermission } from "./lever-source";
 import { loadProfile } from "./profile";
 import { safetyPanel } from "./safety-ui";
 import { browseBoard, screenedPostingUrl } from "./browse-board";
 import { pilotPage, pilotPermission } from "./discovery";
 import { dueCounts } from "./reminders";
-import { remotePage, remotePermission, remoteUrl } from "./remote-source";
+import { remotePage, remotePermission } from "./remote-source";
 async function openDashboard(due = false) {
   await chrome.tabs.create({
     url: chrome.runtime.getURL(
@@ -72,52 +57,57 @@ async function start() {
   } catch (e) {
     notice(String(e));
   }
-  const dashboard = action("Opportunities", () => openDashboard());
+  const dashboard = action("Workspace", () => openDashboard());
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const browsing = browseBoard(tab?.url);
   const boardName = browsing?.name;
+  const context = el("section"),
+    more = details(
+      "More tools",
+      action("Import multiple listings", () => open("import")),
+      action("Try a sample", () => open("sample")),
+      action("Settings and feeds", async () => {
+        await chrome.tabs.create({
+          url: chrome.runtime.getURL("opportunities.html#settings"),
+        });
+        window.close();
+      }),
+    );
+  const capture = action(
+    boardName ? "Screen highlighted job" : "Capture current listing",
+    async () => {
+      if (!tab?.id || !tab.url) {
+        await open("unavailable");
+        return;
+      }
+      await open(
+        (boardName ? "screen/" : "capture/") +
+          tab.id +
+          "/" +
+          (await digest(tab.url)),
+      );
+    },
+    !boardName,
+  );
+  const setup = action(saved ? "Edit profile" : "Set up profile", () =>
+    open(saved ? "profile" : "setup"),
+  );
+  const first =
+    !saved && !(await chrome.storage.local.get("setupComplete")).setupComplete;
+  if (!first) more.append(setup);
+  app.querySelector("h1")!.textContent = boardName || "Review a listing";
+  app.querySelector(".intro")!.textContent = boardName
+    ? "Check the current job or highlight one description."
+    : saved
+      ? "Compare this page with your saved requirements."
+      : "Set your preferences or try a listing first.";
   app.append(
-    el(
-      "p",
-      saved ? "Profile saved on this device" : "No profile configured",
-      "profile-status",
-    ),
-    ...(boardName
-      ? [
-          el(
-            "small",
-            "Highlight one job description on " +
-              boardName +
-              " to check it against your profile.",
-          ),
-        ]
-      : []),
-    action(
-      boardName ? "Screen highlighted job" : "Capture current listing",
-      async () => {
-        if (!tab?.id || !tab.url) {
-          await open("unavailable");
-          return;
-        }
-        await open(
-          (boardName ? "screen/" : "capture/") +
-            tab.id +
-            "/" +
-            (await digest(tab.url)),
-        );
-      },
-      true,
-    ),
+    context,
+    ...(first ? [setup] : []),
+    capture,
     action("Paste a listing", () => open("paste")),
-    action("Import multiple listings", () => open("import")),
-    dashboard,
-    action(saved ? "Edit profile" : "Set up profile", () => open("profile")),
-    action("Try a sample", () => open("sample")),
-    el(
-      "p",
-      "Your profile and discovered opportunities stay on this device.",
-      "hint",
-    ),
+    group(dashboard),
+    more,
   );
   void showFollowUps(dashboard);
   if (browsing && tab.id) {
@@ -151,10 +141,15 @@ async function start() {
         ? title
         : "Open a job description to see its verdict on the Job Lens toolbar icon.",
     );
-    app.prepend(toggle, status);
+    context.append(status);
+    if (on) more.append(toggle);
+    else {
+      toggle.classList.add("primary");
+      context.append(toggle);
+    }
     if (on && tab.url) {
       const match = el("div");
-      toggle.before(match);
+      context.prepend(match);
       // Refresh warnings without silently changing what the user agreed to save.
       let initialToken: string | undefined;
       const showMatch = async () => {
@@ -168,7 +163,9 @@ async function start() {
           notice(
             "The listing changed. Reopen Job Lens to save the updated match.",
           );
-        status.textContent = snapshot.title;
+        status.textContent = "";
+        match.append(el("p", snapshot.title, "match-verdict"));
+        more.prepend(capture);
         if (snapshot.postingTitle)
           match.append(el("strong", snapshot.postingTitle));
         match.append(safetyPanel(snapshot.safety ?? [], true));
@@ -229,7 +226,7 @@ async function start() {
     settings.leverDiscovery === true &&
     (await chrome.permissions.contains({ origins: [leverPermission] }));
   if (feed)
-    dashboard.before(
+    context.append(
       action("Preview Remote OK jobs", () => open("import/" + tab.id)),
     );
   if (
@@ -237,7 +234,7 @@ async function start() {
     (oneTime || !(leverOn && (board.original || settings.leverExpanded)))
   ) {
     if (oneTime)
-      dashboard.before(
+      context.append(
         el("small", "Paytm is one-time only. Check each page separately."),
       );
     const check = (internshipsOnly: boolean) =>
@@ -257,30 +254,8 @@ async function start() {
           notice(result.result + " Open Opportunities to review.");
         },
       );
-    dashboard.before(check(false), check(true));
+    context.append(check(false), check(true));
   }
-  const choices = [...boards, ...manualBoards];
-  const picker = select(
-    Object.fromEntries(choices.map((b) => [b.url, b.label])),
-    board?.url ?? boards[0].url,
-  );
-  app.append(
-    details(
-      "India employer feeds",
-      label("Employer", picker),
-      el(
-        "small",
-        leverOn
-          ? "Enabled feeds import all roles on opening. Use the Internships only filter in Opportunities."
-          : "Open a public JSON feed, then reopen Job Lens to check all jobs or just internships. Locations vary by role.",
-      ),
-      action("Open employer feed", async () => {
-        const selected = choices.find((b) => b.url === picker.value)!;
-        await chrome.tabs.create({ url: selected.url });
-        window.close();
-      }),
-    ),
-  );
   for (const source of [
     {
       key: "remote",
@@ -304,7 +279,7 @@ async function start() {
     const on =
       settings[source.key + "Discovery"] === true &&
       (await chrome.permissions.contains(access));
-    if (!source.here && !on) continue;
+    if (!source.here) continue;
     const result = settings[source.key + "Result"];
     if (source.key === "lever" && on && !settings.leverExpanded)
       app.append(
@@ -347,13 +322,6 @@ async function start() {
       ),
     );
   }
-  if (!feed)
-    app.append(
-      action("Open Remote OK feed", async () => {
-        await chrome.tabs.create({ url: remoteUrl });
-        window.close();
-      }),
-    );
   if (tab?.url && pilotPage(tab.url)) {
     const access = { origins: [pilotPermission] };
     const on =
@@ -378,12 +346,6 @@ async function start() {
         },
       ),
     );
-  } else if (!feed && !board && !boardName)
-    app.append(
-      el(
-        "small",
-        "Use capture or paste here. Discovery supports selected Lever feeds, Remote OK and the local pilot.",
-      ),
-    );
+  }
 }
 void start();
