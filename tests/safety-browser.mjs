@@ -40,6 +40,7 @@ try {
   const control = browser.pages()[0];
   await control.goto(root + "review.html#paste");
   const popup = await browser.newPage();
+  const panel = await browser.newPage();
   const board = await browser.newPage();
   await board.goto(url);
   const state = async (badge, phrase) =>
@@ -57,6 +58,20 @@ try {
       { timeout: 12000, polling: 150 },
     );
   await state("Setup", "No mandatory");
+  await panel.goto(root + "panel.html");
+  await panel.getByRole("button", { name: "Save current match" }).waitFor();
+  await control.bringToFront();
+  await panel
+    .getByText(/Open a supported job listing/)
+    .first()
+    .waitFor();
+  assert.equal(
+    await panel.getByRole("button", { name: "Save current match" }).count(),
+    0,
+  );
+  await board.bringToFront();
+  await panel.getByRole("button", { name: "Save current match" }).waitFor();
+  console.log("PASS panel follows active tab and clears stale listing");
   await board
     .locator("#apply")
     .evaluate((a) => (a.href = "https://bit.ly/fixture?token=private"));

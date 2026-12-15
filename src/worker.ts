@@ -497,7 +497,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const saveCurrent =
     internal &&
     msg.type === "save-current-match" &&
-    new URL(sender.url!).pathname === "/popup.html";
+    ["/popup.html", "/panel.html"].includes(new URL(sender.url!).pathname);
   if (
     saveCurrent ||
     (msg.type === "save-listing" &&

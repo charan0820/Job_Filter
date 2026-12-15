@@ -59,6 +59,13 @@ async function start() {
   }
   const dashboard = action("Workspace", () => openDashboard());
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab && chrome.sidePanel?.open)
+    app.querySelector("header")!.append(
+      action("Open panel", async () => {
+        await chrome.sidePanel.open({ windowId: tab.windowId });
+        window.close();
+      }),
+    );
   const browsing = browseBoard(tab?.url);
   const boardName = browsing?.name;
   const context = el("section"),

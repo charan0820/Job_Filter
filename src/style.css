@@ -780,3 +780,26 @@ nav svg {
 .popup #notice {
   padding: 0.7rem;
 }
+.panel main {
+  padding: 1rem;
+  min-height: 100dvh;
+}
+:is(.popup, .panel) header button {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+.panel h1 {
+  font-size: 1.38rem;
+}
+.panel h2 {
+  font-size: 1.07rem;
+}
+.panel button.primary {
+  width: 100%;
+  position: sticky;
+  top: 0.4rem;
+}
+.panel #notice {
+  padding: 0.6rem 1rem;
+  font-size: 0.92rem;
+}

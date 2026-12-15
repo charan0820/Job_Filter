@@ -301,6 +301,7 @@ import type { SafetyFinding } from "./core/safety";
       .join("\n")
       .slice(0, 64000);
   }
+  let cleared = false;
   async function scan() {
     timer = 0;
     if (document.hidden || stopped) return;
@@ -316,6 +317,12 @@ import type { SafetyFinding } from "./core/safety";
     if (key === previous) return;
     previous = key;
     try {
+      if (!text && screened) {
+        cleared = true;
+        void chrome.runtime
+          .sendMessage({ type: "match-cleared" })
+          .catch(() => {});
+      }
       const response = await chrome.runtime.sendMessage({
         type: "browse-verdict",
         page,
@@ -328,6 +335,7 @@ import type { SafetyFinding } from "./core/safety";
         previous === key &&
         !stopped &&
         !(
+          !cleared &&
           screened?.page === page &&
           screened.text === text &&
           JSON.stringify(screened.links) === JSON.stringify(links) &&
@@ -335,6 +343,7 @@ import type { SafetyFinding } from "./core/safety";
           screened.title === response.title
         )
       ) {
+        cleared = false;
         screened = {
           page,
           text,

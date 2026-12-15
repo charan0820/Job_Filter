@@ -3,7 +3,8 @@
   "name": "Job Lens",
   "description": "Review a job listing against your own requirements, locally.",
   "version": "0.1.0",
-  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "permissions": ["activeTab", "scripting", "storage", "alarms", "sidePanel"],
+  "side_panel": { "default_path": "panel.html" },
   "optional_permissions": ["notifications"],
   "optional_host_permissions": [
     "http://127.0.0.1/*",
