@@ -2,9 +2,22 @@
 
 Job Lens is a local Chrome extension for reviewing job listings against a saved candidate profile. It separates mandatory compatibility, technical mentions, preference alignment and missing information. Open each requirement to inspect the exact listing evidence.
 
+## Start here
+
+Reload the unpacked extension after building. Open **Set up profile** in the toolbar to import a résumé or enter preferences manually. You can also try a sample or skip setup. In **Profile**, choose a section and a priority to reveal its fields. Choose **All sections** for the complete editor. Saving accepted suggestions never uploads a résumé.
+
+- **Upcoming** is home. Open an event to review it or add a follow-up to a saved job.
+- **Jobs** is the list of opportunities. Search by role or employer, expand **Filters**, or select a job to review its evidence and application. Use **Compare** for two to four jobs.
+- **Applications** keeps your board. **Archive** holds jobs you’ve put aside.
+- **Settings** manages appearance, reminders, source access, backups and clearing local data. Appearance follows the device until you select Light or Dark.
+
+Use **Open panel** on a supported job page to follow the active listing in that window. Automatic screening requires an individual site grant. Keep the panel open while switching listings. Check the title before saving. A new selection invalidates the previous save action. Access to additional websites is never required for manual review.
+
+On workspace pages, press **Ctrl+K** or **Cmd+K** outside a text field to search actions. Use arrow keys and Enter to select, Escape to close, or the **Actions** button in navigation. Use Tab and Shift+Tab to move between controls. Closing a detail pane returns you to the list. Recent stage changes, follow-ups and archive actions offer Undo for up to 30 seconds.
+
 ## India employer feeds
 
-Open **India employer feeds** in Job Lens, choose Meesho, Fam (formerly FamPay), CRED, Wayground, Hevo Data, Merkle Science, Weekday or Drivetrain, then select **Open employer feed**. The browser shows the employer’s public JSON data. Open Job Lens again on that tab.
+Under **Settings → Open a feed**, select the employer. The browser shows the employer’s public JSON data. Open Job Lens again on that tab.
 
 - **Check … jobs once** adds up to 100 postings to Opportunities using temporary tab access. You can review the original posting and open a verified Lever application link when available.
 - **Check internships only** limits a one-time check to roles explicitly labelled intern or internship in the title or employment type. It does not restrict the country. Use **Role type → Internships only** in Opportunities to filter saved jobs.
@@ -17,11 +30,11 @@ The employer picker uses the [Lever Postings API](https://github.com/lever/posti
 
 ## Automatic discovery on Remote OK
 
-Choose **Open Remote OK feed** in the popup. On the [public JSON feed](https://remoteok.com/api), open Job Lens again, choose **Enable Remote OK discovery** and grant Chrome site access. The raw JSON page is expected. Job Lens checks up to 100 identifiable postings from that page against your profile and adds them to **Opportunities**. Subsequent visible feed visits refresh matching IDs while preserving tracking and edits. The popup shows the last result.
+Choose **Settings → Open a feed → Remote OK**. On the [public JSON feed](https://remoteok.com/api), open Job Lens again, choose **Enable Remote OK discovery** and grant Chrome site access. The raw JSON page is expected. Job Lens checks up to 100 identifiable postings from that page against your profile and adds them to **Jobs**. Subsequent visible feed visits refresh matching IDs while preserving tracking and edits. The popup shows the last result.
 
 For a narrower feed, use **Import multiple listings → Import from Remote OK** and enter tags such as python or react. You can also [open a filtered feed](https://remoteok.com/api?tag=python). See [Remote OK’s feed documentation](https://www.remoteok.com/faq).
 
-Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. On Unstop, Indeed (India or US), a Naukri job detail page, LinkedIn Jobs or Internshala, open Job Lens, choose **Enable automatic screening** for the site and allow site access. Pin the toolbar icon. Opening a job or switching its detail panel updates the badge. **Fit** meets your requirements, **Miss** fails a requirement, **Check** needs verification, and **Setup** means you need mandatory criteria. An ellipsis means the description is unavailable. Hover for the reason. Screening runs locally. Choose **Save current match** in the popup to keep the screened evidence and original posting link in Opportunities. A repeat save keeps the existing record. If the listing changes while the popup is open, reopen Job Lens to save the new match. Use the popup toggle to disable it. For several jobs, choose **Import multiple listings** and paste the copied cards to screen the batch. Choose which results to save. See the [development roadmap](docs/roadmap.md).
+Discovery starts off. **Disable Remote OK discovery** stops future collection and keeps existing records. Manual preview remains available without a persistent grant. On Unstop, Indeed (India or US), a Naukri job detail page, LinkedIn Jobs or Internshala, open Job Lens, choose **Enable automatic screening** for the site and allow site access. Pin the toolbar icon. Opening a job or switching its detail panel updates the badge. **Fit** meets your requirements, **Miss** fails a requirement, **Check** needs verification, and **Setup** means you need mandatory criteria. An ellipsis means the description is unavailable. Hover for the reason. Screening runs locally. Choose **Save current match** in the popup to keep the screened evidence and original posting link in Opportunities. A repeat save keeps the existing record. If the listing changes while the popup is open, reopen Job Lens to save the new match. Disable screening under **More tools** or **Settings**. For several jobs, choose **Import multiple listings** and paste the copied cards to screen the batch. Choose which results to save. See the [development roadmap](docs/roadmap.md).
 
 ## Job safety
 
@@ -73,11 +86,11 @@ In **Edit profile**, set your maximum internship duration in weeks or months and
 
 Job Lens recognizes explicit lines such as “Duration: 4 months”, “Join by 15 June 2027” and “Apply by 1 Jun 2027”. Use a four-digit year and either a named month or YYYY-MM-DD. Ambiguous numeric dates stay unconfirmed.
 
-Application status is separate from your compatibility verdict. Date-only deadlines stay open through the local calendar day. Timestamps with an explicit time zone use the publisher’s cutoff. **Opportunities → Availability → Exclude closed** hides expired jobs and explicit closures. You can still save expired jobs for your records. The extension checks the information captured from the listing and does not revisit the site to confirm whether applications reopened.
+Application status is separate from your compatibility verdict. Date-only deadlines stay open through the local calendar day. Timestamps with an explicit time zone use the publisher’s cutoff. **Jobs → Filters → Availability → Exclude closed** hides expired jobs and explicit closures. You can still save expired jobs for your records. The extension checks the information captured from the listing and does not revisit the site to confirm whether applications reopened.
 
 ## Import multiple listings
 
-Choose **Import multiple listings** in the popup and paste up to 50 jobs. Job Lens recognizes linked cards in some rich clipboard formats from LinkedIn, Naukri, Internshala, Indeed and Unstop. Indeed links need a job key in the URL. Unstop links need a job or internship path ending in a numeric ID. Check the detected boundaries, titles and links. If your browser copies plain text, put each posting URL on a separate line and separate jobs with a line containing only `---`. Add labels such as `Title:`, `Company:`, `Location:` and `Stipend:` where needed. Choose **Preview listings**, select the jobs you want and save them to **Opportunities**. Bulk import evaluates the cards you paste.
+Choose **More tools → Import multiple listings** in the popup and paste up to 50 jobs. Job Lens recognizes linked cards in some rich clipboard formats from LinkedIn, Naukri, Internshala, Indeed and Unstop. Indeed links need a job key in the URL. Unstop links need a job or internship path ending in a numeric ID. Check the detected boundaries, titles and links. If your browser copies plain text, put each posting URL on a separate line and separate jobs with a line containing only `---`. Add labels such as `Title:`, `Company:`, `Location:` and `Stipend:` where needed. Choose **Preview listings**, select the jobs you want and save them to **Jobs**. Bulk import evaluates the cards you paste.
 
 For a live sample, open the [Remote OK feed](https://remoteok.com/api), click the extension and choose **Preview Remote OK jobs**. Save selections before changing pages. Saved jobs link back to Remote OK. After building, run `npm run test:import` locally or `npm run test:import -- --live` to include the live feed.
 
@@ -129,7 +142,7 @@ Under **Edit profile → Compensation**, select Mandatory or Preferred and **Min
 
 ## Rank and compare opportunities
 
-In **Opportunities**, choose a **Ranking preset**. Job Lens remembers your last preset locally. Every preset ranks confirmed matches first, then jobs needing verification, jobs with no mandatory requirements and incompatible jobs. Within each group the presets use these priorities.
+In **Jobs**, choose a **Ranking preset**. Job Lens remembers your last preset locally. Every preset ranks confirmed matches first, then jobs needing verification, jobs with no mandatory requirements and incompatible jobs. Within each group the presets use these priorities.
 
 | Preset | Priorities |
 | --- | --- |
@@ -148,7 +161,7 @@ Closed and expired jobs stay in storage. **Availability** lets you include them 
 
 ## Manage applications
 
-In **Opportunities**, switch **Workspace view** to **Application board**. Untouched discoveries stay in the list. Move a card by dragging it or using its stage menu. Moving to Applied records the first application date. Open a card to correct that date, review history or schedule interviews. Existing records retain their known dates without inventing past transitions.
+Choose **Applications** in workspace navigation. Untouched discoveries stay in the list. Move a card by dragging it or using its stage menu. Moving to Applied records the first application date. Open a card to correct that date, review history or schedule interviews. Existing records retain their known dates without inventing past transitions.
 
 Use **Add interview** for each round. Specify the time zone, duration, format, meeting link or location, preparation notes and outcome. Saving a round changes the application stage only when you choose to move it. Resolve ambiguous daylight-saving times by entering the equivalent time in another zone.
 
@@ -158,7 +171,7 @@ Use **Add interview** for each round. Specify the time zone, duration, format, m
 
 ### Local backup and restore
 
-Open **Backup and restore** to export all jobs, archived records, corrections, notes, history and interviews. Optionally include your profile, ranking preset, workspace view and reminder defaults. Access grants and desktop notification consent stay on the device. The export limit is 40 MiB before encryption. The default format uses AES-256-GCM with a fresh salt and IV and a PBKDF2-SHA-256 key derived over 600,000 iterations. Keep your password separately. Plain JSON exposes all included personal information to anyone with the file.
+Open **Settings → Backup and restore** to export all jobs, archived records, corrections, notes, history and interviews. Optionally include your profile, ranking preset, appearance and reminder defaults. Access grants and desktop notification consent stay on the device. The export limit is 40 MiB before encryption. The default format uses AES-256-GCM with a fresh salt and IV and a PBKDF2-SHA-256 key derived over 600,000 iterations. Keep your password separately. Plain JSON exposes all included personal information to anyone with the file.
 
 Choose a file and **Preview merge**. New records are added and identical records skipped. Conflicts default to **Keep current**. **Use backup** replaces that record together with its history and interviews. Review profile and preference replacement separately. Records are merged in one database transaction, then optional settings are applied separately. Job Lens recalculates screening locally.
 
@@ -166,7 +179,7 @@ Choose a file and **Preview merge**. New records are added and identical records
 
 Build and reload the unpacked extension. Run `npm run pilot` and open [the local careers page](http://127.0.0.1:41739/job-lens-pilot/jobs). Open the toolbar popup and choose **Enable discovery on this site**. Chrome requests optional loopback access. The collector checks the exact pilot origin, port and job-page path.
 
-1. Open **Opportunities** from the popup to see the discovered cards. Visit the backend posting to supply the details missing from its card. The dashboard updates its existing row.
+1. Open **Jobs** from the popup to see the discovered cards. Visit the backend posting to supply the details missing from its card. The dashboard updates its existing row.
 2. Expand **Why this rank** to inspect the tie-breakers. Switch the ranking preset to explore different priorities.
 3. Select **Review evidence** to use the worksheet. **Save corrections to opportunity** updates the saved edits and rank. For jobs on other sites, capture or paste a listing, evaluate it, then choose **Save to Opportunities**. Check the optional original posting URL before saving. A repeated URL opens the existing record for review. Without a URL, Job Lens checks for the same captured fields, title and employer edits. Unsaved worksheets stay temporary.
 4. Expand **Track application** to record progress or mark a posting closed. Application progress survives closure, profile edits and browser restarts. Use **Delete opportunity** for one record or **Clear opportunities** for the whole list. Disabling discovery stops collection and preserves saved records.
@@ -192,6 +205,9 @@ The Job Lens toolbar counts overdue and due follow-ups and upcoming alerts. Chro
 | `npx playwright install chromium` | Install the matching Chrome for Testing binary for the browser suite. |
 | `npm run test:browser` | Exercise the built dist in a disposable browser profile with a loopback fixture server. Build first. |
 | `npm run test:safety` | Verify safety badges, link changes on five board fixtures, popup evidence, filtering and confirmation in a disposable browser. Build first. |
+| `npm run test:ux` | Check themes, navigation, keyboard commands, onboarding and popup tools. |
+| `npm run test:accessibility` | Check WCAG rules with local axe-core, the accessibility tree, forced colors and reflow. |
+| `npm run test:notifications` | Verify Chrome notification registration with a pre-granted disposable test profile. |
 | `npm run test:applications` | Check history, board controls, interviews, reminders, archives, bulk undo, deletion and encrypted restore in disposable Chrome. Build first. |
 | `npm run test:comparison` | Check selection, evidence, responsive layout, CSV ranks, safety confirmations, live updates and preset persistence in disposable Chrome. Build first. |
 | `npm run test:opportunities` | Exercise the local pilot, ranked dashboard, evidence and tracking in disposable Chrome. If the pilot is already running, use `npm run test:opportunities -- --reuse-pilot`. |

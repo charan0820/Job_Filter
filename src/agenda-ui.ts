@@ -134,8 +134,45 @@ export function upcoming(
   const kind = select({ all: "All events", ...eventNames }, filter);
   kind.setAttribute("aria-label", "Event type");
   kind.onchange = () => change(kind.value);
+  const choices = Array.from(ranked.values(), ({ job }) => job);
+  const add = action("Add follow-up", () => {
+    const d = el("dialog");
+    d.setAttribute("aria-label", "Choose a job");
+    const picker = select(
+      Object.fromEntries(
+        choices.map((j, i) => [
+          String(i),
+          [titleOf(j), j.corrections.employer || j.capture.values.employer]
+            .filter(Boolean)
+            .join(" · "),
+        ]),
+      ),
+      "0",
+    );
+    d.append(
+      label("Choose a job", picker),
+      group(
+        action(
+          "Continue",
+          () => {
+            d.close();
+            tracking(choices[Number(picker.value)], "followUp");
+          },
+          true,
+        ),
+        action("Cancel", () => d.close()),
+      ),
+    );
+    d.onclose = () => d.remove();
+    document.body.append(d);
+    d.showModal();
+  });
   root.append(
-    group(label("Event type", kind), action("Reminder defaults", settings)),
+    group(
+      label("Event type", kind),
+      ...(choices.length ? [add] : []),
+      action("Reminder defaults", settings),
+    ),
   );
   const events = agenda(
     [...ranked.values()].map((r) => r.job),
@@ -184,6 +221,7 @@ export function upcoming(
       ),
       action(titleOf(job), () => applicationDetails(job, edit, tracking, rank)),
     );
+    row.dataset.job = job.id;
     row.classList.add("event");
     if (e.kind === "followUp")
       row.append(

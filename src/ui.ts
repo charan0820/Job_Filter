@@ -21,7 +21,8 @@ export function action(
   const b = el("button", label, primary ? "primary" : "");
   b.type = "button";
   b.onclick = async () => {
-    b.disabled = true;
+    if (b.getAttribute("aria-busy") === "true") return;
+    b.setAttribute("aria-busy", "true");
     try {
       await run();
     } catch (e) {
@@ -29,7 +30,7 @@ export function action(
         e instanceof Error ? e.message : "The action could not be completed.",
       );
     } finally {
-      b.disabled = false;
+      b.removeAttribute("aria-busy");
     }
   };
   return b;
@@ -117,3 +118,32 @@ if (!document.body.classList.contains("popup")) {
   };
   document.body.prepend(skip);
 }
+document.addEventListener(
+  "invalid",
+  (event) => {
+    const control = event.target;
+    if (!(
+      control instanceof HTMLInputElement ||
+      control instanceof HTMLTextAreaElement ||
+      control instanceof HTMLSelectElement
+    ))
+      return;
+    const error = el("small", control.validationMessage, "warning");
+    error.id = "error-" + crypto.randomUUID();
+    const previous = control.getAttribute("aria-errormessage");
+    if (previous) document.getElementById(previous)?.remove();
+    control.setAttribute("aria-invalid", "true");
+    control.setAttribute("aria-errormessage", error.id);
+    control.after(error);
+    control.addEventListener(
+      "input",
+      () => {
+        control.removeAttribute("aria-invalid");
+        control.removeAttribute("aria-errormessage");
+        error.remove();
+      },
+      { once: true },
+    );
+  },
+  true,
+);

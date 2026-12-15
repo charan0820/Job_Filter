@@ -17,13 +17,15 @@ async function openDashboard(due = false) {
 async function showFollowUps(after: HTMLButtonElement) {
   try {
     const counts = await dueCounts();
+    if (counts.upcoming)
+      after.textContent = "Upcoming · " + counts.upcoming + " alerts";
     after.after(
-      action(
-        counts.upcoming
-          ? "Upcoming · " + counts.upcoming + " alerts"
-          : "Upcoming",
-        () => open("upcoming"),
-      ),
+      action("Jobs", async () => {
+        await chrome.tabs.create({
+          url: chrome.runtime.getURL("opportunities.html#list"),
+        });
+        window.close();
+      }),
     );
     const labels = [];
     if (counts.overdue) labels.push(counts.overdue + " overdue");
@@ -57,7 +59,7 @@ async function start() {
   } catch (e) {
     notice(String(e));
   }
-  const dashboard = action("Workspace", () => openDashboard());
+  const dashboard = action("Upcoming", () => openDashboard());
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && chrome.sidePanel?.open)
     app.querySelector("header")!.append(

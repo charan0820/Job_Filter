@@ -60,6 +60,34 @@ try {
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: "Jobs", exact: true }).waitFor();
   console.log("PASS keyboard actions");
+  await page.goto(root + "review.html#paste");
+  await page.evaluate(() =>
+    chrome.runtime.sendMessage({
+      type: "save-listing",
+      capture: {
+        source: "manual_text",
+        values: { title: "UX verification" },
+        evidence: [],
+      },
+      corrections: {},
+    }),
+  );
+  await page.goto(root + "opportunities.html#board");
+  const move = page.getByLabel("Move UX verification");
+  await move.selectOption("Applied");
+  await page.getByText("Applied · 1", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByText("Saved · 1", { exact: true }).waitFor();
+  await page.locator('nav a[href="#upcoming"]').click();
+  await page.getByText("Add follow-up", { exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("Follow-up date", { exact: true }).fill("2035-06-09");
+  await page.getByText("Save date", { exact: true }).click();
+  await page.getByText("Complete follow-up").click();
+  await page.getByText("No upcoming events.").waitFor();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByText("Complete follow-up").waitFor();
+  console.log("PASS individual stage and follow-up undo");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

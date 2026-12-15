@@ -366,6 +366,16 @@ let jobs: Opportunity[] = [];
 let currency = "INR";
 let ranked = rankJobs([], "balanced", currency);
 function rerank() {
+  const pane = document.querySelector<HTMLDialogElement>(".job-pane[open]");
+  if (
+    pane &&
+    !jobs.some(
+      (j) =>
+        j.id === pane.dataset.job &&
+        Boolean(j.archivedAt) === (view.value === "archive"),
+    )
+  )
+    pane.close();
   const scoped = jobs.filter(
     (j) => Boolean(j.archivedAt) === (view.value === "archive"),
   );
@@ -509,6 +519,16 @@ function link(text: string, url: string) {
   a.rel = "noopener noreferrer";
   return a;
 }
+function refreshAgenda() {
+  if (
+    workspace.contains(document.activeElement) ||
+    document.querySelector("dialog[open]")
+  ) {
+    dayTimer = window.setTimeout(refreshAgenda, 15000);
+    return;
+  }
+  paint();
+}
 function paint() {
   navigate(view.value);
   if (view.value === "settings") {
@@ -539,7 +559,7 @@ function paint() {
       ),
     );
     clearTimeout(dayTimer);
-    dayTimer = window.setTimeout(paint, 60000);
+    dayTimer = window.setTimeout(refreshAgenda, 60000);
     return;
   }
   if (pipeline) {
@@ -548,7 +568,7 @@ function paint() {
     workspace.replaceChildren(lanes);
     lanes.scrollLeft = scroll;
     clearTimeout(dayTimer);
-    dayTimer = window.setTimeout(paint, 60000);
+    dayTimer = window.setTimeout(refreshAgenda, 60000);
     return;
   }
   const now = new Date();
@@ -878,14 +898,14 @@ function paint() {
         "p",
         jobs.length
           ? "No opportunities match your search and filters."
-          : "No opportunities yet. Evaluate a listing and choose Save to Opportunities, or enable discovery on the local careers pilot.",
+          : "No opportunities yet. Save a match from the toolbar or import a listing to get started.",
       ),
     );
 }
 search.oninput = paint;
 let dayTimer = 0;
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) paint();
+  if (!document.hidden && !app.contains(document.activeElement)) paint();
 });
 let revision = 0;
 async function load() {
@@ -915,12 +935,10 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   else if (m.type === "opportunity-progress") notice(m.message);
 });
 async function start() {
+  app.setAttribute("aria-busy", "true");
   notice("Checking saved opportunities…");
   try {
-    const prefs = await chrome.storage.local.get([
-      "rankingPreset",
-      "workspaceView",
-    ]);
+    const prefs = await chrome.storage.local.get("rankingPreset");
     preset.value = presetName(prefs.rankingPreset);
     if (view.value === "archive") availability.value = "all";
     const result = await chrome.runtime.sendMessage({
@@ -931,6 +949,8 @@ async function start() {
     restoreDetail();
   } catch (e) {
     notice(String(e));
+  } finally {
+    app.removeAttribute("aria-busy");
   }
 }
 void start();

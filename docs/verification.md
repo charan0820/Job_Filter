@@ -1,4 +1,19 @@
-# Milestone 1 verification
+# Job Lens verification
+
+## UX and accessibility checkpoint · December 15, 2026
+
+Run the build, unit tests and lint before the browser suites. Use disposable Chrome profiles. The UX suite checks onboarding, section switching, the actions menu, keyboard navigation, theme persistence and undo. The safety suite exercises the panel page against an active fixture, including clearing stale results when switching tabs. The notifications suite grants permission only in its temporary manifest and checks Chrome’s notification registry.
+
+The accessibility suite uses local axe-core rules, Chromium accessibility snapshots, keyboard focus restoration, forced colors and 640px and 320px reflow checks. It covers the popup, panel, setup, profile, sample worksheet, Upcoming, Jobs, application details, board and settings. Passing those checks does not establish complete WCAG conformance.
+
+Live checks verified screening and repeat saves on Internshala and Unstop. Indeed India, Indeed US and Naukri returned HTTP 403. LinkedIn returned HTTP 429 on the job detail page. All five boards have repeatable local fixtures.
+
+### Remaining desktop verification
+
+- With Narrator and NVDA, follow onboarding, open a match, change a stage, undo it and return to the originating control. Confirm spoken labels, section changes, safety findings and errors.
+- Check Chrome’s native side panel at multiple widths, including a job change while the previous evidence is expanded. Verify Save follows the visible title.
+- At native 200% and 400% zoom, confirm controls remain reachable and the comparison table scrolls independently.
+- Opt in to notifications, check the Windows banner and open Upcoming from it. Disable notifications and verify no further banner is shown.
 
 ## Board verification checkpoint · December 2026
 

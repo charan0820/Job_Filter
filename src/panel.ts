@@ -13,7 +13,10 @@ import { boardLinks } from "./core/safety-links";
 screen("Live match", "Open a job description on a supported board.");
 const heading = app.querySelector("h1")!,
   message = app.querySelector(".intro")!,
-  body = el("section");
+  body = el("section"),
+  footer = el("footer");
+body.tabIndex = 0;
+body.setAttribute("aria-label", "Match details");
 app.querySelector("header")!.append(
   action("Workspace", async () => {
     await chrome.tabs.create({
@@ -21,14 +24,17 @@ app.querySelector("header")!.append(
     });
   }),
 );
-app.append(body);
+app.append(body, footer, document.querySelector("#notice")!);
+message.setAttribute("role", "status");
 let revision = 0,
   active: number | undefined;
 function clear(reason: string) {
+  message.removeAttribute("aria-label");
   heading.textContent = "Live match";
   message.textContent = reason;
+  footer.replaceChildren();
   body.replaceChildren();
-  notice(reason);
+  notice("");
 }
 async function refresh() {
   const current = ++revision;
@@ -80,7 +86,7 @@ async function refresh() {
       [v.employer, v.location, v.employment].filter(Boolean).join(" · ") ||
       board.name;
     const verdict = verdictLabels[r.verdict];
-    notice(heading.textContent + " · " + verdict);
+    message.setAttribute("aria-label", heading.textContent + " · " + verdict);
     const reason =
       r.hardFilters.find((x) => x.status === "fail") ??
       r.hardFilters.find((x) => x.status === "unknown");
@@ -104,6 +110,11 @@ async function refresh() {
       },
       true,
     );
+    footer.append(
+      screenedPostingUrl(tab.url)
+        ? save
+        : el("p", "Open the individual posting to save."),
+    );
     body.append(
       safetyPanel(r.safety, true),
       el("h2", verdict),
@@ -114,9 +125,6 @@ async function refresh() {
             ? "All mandatory checks passed."
             : "Set mandatory criteria in Profile for a verdict."),
       ),
-      screenedPostingUrl(tab.url)
-        ? save
-        : el("p", "Open the individual posting to save."),
       el("h2", "At a glance"),
       el(
         "p",
@@ -155,6 +163,7 @@ async function refresh() {
             "None identified"),
       ),
     );
+    body.scrollTop = 0;
     window.scrollTo(0, 0);
   } catch {
     if (current === revision)

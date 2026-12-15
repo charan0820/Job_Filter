@@ -74,8 +74,15 @@ Only read pages the user opens. Keep each live source opt-in, avoid background c
 - [x] Bulk edit, archive, restore, undo reversible batches and confirm permanent deletion.
 - [x] Export password-protected or plain backups and preview conflicts before merging locally.
 
+## 7. Interface and accessibility · Implemented, manual checks pending
+
+- [x] Offer guided setup, profile groups, system themes and compact toolbar controls.
+- [x] Follow active matches in an optional panel and keep the job list and application details together.
+- [x] Start with Upcoming, expose search and keyboard actions, and support reversible stage and follow-up edits.
+- [x] Add automated accessibility, focus, reflow and notification coverage.
+- [ ] Verify spoken output with Narrator and NVDA, Windows banner delivery and native Chrome zoom on a desktop.
+
 ## Remaining phases
 
-7. **Interface and accessibility** — onboarding, side panel, keyboard workflows, undo, visual refinement and assistive technology testing.
 8. **Reliability and security** — broaden the benchmark to 100+ listings, test large collections, audit permissions, dependencies and hostile inputs.
 9. **Release** — prepare privacy disclosures, Chrome Web Store packaging, screenshots and update checks. Assess other browsers separately.

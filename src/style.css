@@ -917,3 +917,50 @@ dialog.application-panel.job-pane {
 .workspace.split .feedback {
   right: min(40vw, 39rem);
 }
+button[aria-busy="true"] {
+  cursor: progress;
+}
+[aria-invalid="true"] {
+  border-color: var(--negative);
+}
+.workspace main > section > .actions:first-child {
+  align-items: flex-end;
+}
+.workspace main > section > .actions:first-child label {
+  margin: 0;
+}
+.workspace main > section > .actions:first-child button {
+  margin-bottom: 0;
+}
+.workspace main > section > .actions:has([aria-label="Ranking preset"]) {
+  margin-top: 1rem;
+}
+.panel button.primary {
+  position: static;
+}
+.panel footer:not(:empty) {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+@media (min-height: 540px) {
+  .panel main:has(footer:not(:empty)) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .panel main > section {
+    overflow: auto;
+    flex: 1;
+    min-height: 9rem;
+    padding-inline: 0.3rem;
+  }
+  .panel #notice {
+    position: static;
+    margin: 0;
+  }
+}
+@media (max-width: 375px) {
+  .popup {
+    width: 320px;
+  }
+}
